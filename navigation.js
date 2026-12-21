@@ -5,6 +5,7 @@ import {rulerSeal} from './court.js'
 import {emblem} from './council.js'
 import {R,B,items,goal,modes,roman,eras,main,isUnit} from './world.js'
 import {eligible,fee,missing,owned} from './sim.js'
+import {fieldMap} from './field-map.js'
 import {fieldStrip} from './full-panel.js'
 
 export const relief=n=>'<i aria-hidden="true" class="relief" style="background-position:'+((n%6)*20)+'% '+Math.floor(n/6)*100/3+'%"></i>'
@@ -15,13 +16,12 @@ const blocks=[
 // Both the desktop command bar and the touch layout share one preference.
 export const navSwitch=()=>button('navigation',
  '<svg viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="1.55" aria-hidden="true"><rect x="1.75" y="2" width="20.5" height="16" rx="1.2"/><path d="M2 12h20m-14 0v6m8-6v6"/></svg><span></span>','navSwitch')
-const miniButton=(a,i,t)=>button(a,ico(i),'mapButton',t)
 export function makeHUD(s,p,hint){
  const deck=blocks.map((array,j)=>'<section class="deck"><header>'+button(j?'catalog-Military':'catalog-Economy','<span>'+(j?'Military':'Economy')+'</span><span class="deckMore">'+ico('forward')+'</span>','','View '+(j?'military':'economic')+' buildings')+'</header><div class="matrix">'+array.map(([id,n])=>{
  const i=B[id]
  return button('place-'+i.id,relief(n)+'<small>'+roman[i.req]+'</small>','medal '+(j?(n<16?'recruit':'defend'):n===6||n===8||n===11?'craft':'civil'),hint(i,p))
  }).join('')+'</div></section>').join('')
- const resources=R.map((k,j)=>'<button data-act="council" id="r'+j+'">'+emblem(j)+'<b></b><small></small></button>').join('')
+ const resources=supplyRows(false)
  const tools=[['build','hammer','Build','B'],['army','battle','Army','F'],['shieldWall','shieldWall','Shield Wall','Shift + Z'],['hero','shield','Heroes','F1'],['walls','wall','Walls','N'],['council','people','Council','C'],['age','monument','Advance','M'],['codex','book','Codex','J']]
  return '<div class="battleTop"><section class="missions" aria-label="Objectives"><div class="targetHeader">'+button('goals',ico('battle')+'<strong>'+modes[s.cfg.mode]+'</strong><span id="tally"></span><span class="fold">⌄</span>','','Toggle objectives')+'</div><div class="targetList"><p id="objective"></p><div id="steps"></div></div></section><div class="feed"></div></div>'+
  '<header class="eraHUD">'+button('age','<span id="eraNo"></span>','ageSeal','Advance the era · M')+'<div class="timeHUD">'+button('freeze',ico('pause'),'','Pause or play · Space')+'<div id="clock"></div>'+button('speed','','','Cycle speed · 1× is 30% slower than before. Other speeds are 50% slower.')+'</div><div class="floating" hidden></div></header>'+
@@ -30,8 +30,7 @@ export function makeHUD(s,p,hint){
  '<div class="commandline"><section class="supplies"><header>'+button('workers',ico('people')+'<b id="population"></b>','','Select workers · G')+button('idle',ico('worker')+'<b id="idleCount"></b>','','Find idle worker · I')+'</header>'+resources+'</section>'+
  '<div class="bottomHub">'+fieldStrip()+'<nav class="toolbelt" aria-label="Battle commands">'+tools.map(([a,i,t,k])=>button(a,ico(i)+'<span>'+t+'</span><kbd>'+k+'</kbd>',a==='hero'?'fullOnly':'',t+' · '+k)).join('')+'</nav><section class="dock"></section></div>'+
  '<div class="decks">'+deck+'</div><section class="production" aria-label="Production queue"></section></div>'+
- '<section class="cartography"><nav class="mapKey" aria-label="Jump to settlement"></nav><nav class="mapbar">'+button('base','','nameBadge','Return to manor · H').replace('<button','<button id="nameplate"')+miniButton('river','river','Visit next bridge · O / Riverbank · Shift + O')+miniButton('zoomOut','minus','Zoom out')+miniButton('zoomIn','plus','Zoom in')+miniButton('expand','fullscreen','Expand or shrink map · V')+'</nav>'+
- '<div class="minibox"><div class="compass"><canvas id="mini" width="600" height="600" aria-label="Battlefield map"></canvas></div>'+button('orient','N','north','Reset camera to north')+button('spin','↻','spin','Rotate map 45 degrees')+'</div></section>'
+ fieldMap(s,false)
 }
 export function updateGoals(s,p){
  const fallen=s.players.slice(1).filter(t=>t.dead).length
@@ -57,21 +56,66 @@ export function updateGoals(s,p){
  const progress=steps.filter(v=>v[2]).length
  return {tally:s.cfg.mode==='free'?progress+'/'+steps.length:fallen+' / '+(s.players.length-1),todo,html:'<div class="stepMeter"><span>Objectives</span><meter min="0" max="'+steps.length+'" value="'+progress+'" aria-label="Objectives completed"></meter><b>'+progress+' / '+steps.length+'</b></div>'+steps.map(([action,t,ok])=>button(action,'<i>'+(ok?'✓':'')+'</i>'+t,ok?'complete':'',t)).join(''),rivals}
 }
-export function resources(s,p,people,hud,hint,facts){
- let totals={},idle=0
+// The pack still belongs to the carried resource while returning to a depot.
+// harvest may already point at the worker's next assignment.
+export function workResource(s,u){
+ if(u.up||u.gone||u.dead||u.hp<=0)return
+ if(u.task==='gather')return u.job||s.index.get(u.target)?.type
+ if(u.task==='drop')return u.job||s.index.get(u.harvest)?.type
+}
+const handMark='<svg class="handMark" viewBox="0 0 16 28" aria-hidden="true"><circle cx="8" cy="4" r="3.3"/><path d="M5 8h6q3 .5 3.3 4l.8 5-2 .4-2-6 .4 7-.6 9H8.9L8 19l-.9 8.4H5L4.5 18l.4-6.6-2 6-2-.4.8-5Q2 8.5 5 8Z"/></svg>'
+const handsButton=(k,j,compact)=>button('gatherers-'+k,(compact?emblem(j):'')+'<span>'+handMark+'<small>0</small></span>','workHands','Select '+k+' workers')
+function supplyRows(full){
+ return R.map((k,j)=>{
+  const split=full&&j<5
+  const main='<button type="button" data-act="council" id="r'+j+'">'+emblem(j)+'<b></b>'+(split?'':'<small></small>')+'</button>'
+  return split?'<div class="workRow">'+main+handsButton(k,j,false)+'</div>':main
+ }).join('')
+}
+export function syncWorkforce(hud,full){
+ const sidebar=hud.querySelector('.supplies')
+ if(sidebar){
+  if(!!sidebar.querySelector('.workRow')===full)return
+  const head=sidebar.querySelector('header')
+  while(head.nextSibling)head.nextSibling.remove()
+  head.insertAdjacentHTML('afterend',supplyRows(full))
+ }else if(full&&!hud.querySelector('.workPocket')){
+  hud.querySelector('.pLeaders').insertAdjacentHTML('afterend','<section class="workPocket fullOnly" aria-label="Select gatherers by resource"><h3>Select gatherers</h3><div>'+R.slice(0,5).map((k,j)=>handsButton(k,j,true)).join('')+'</div></section>')
+ }
+}
+export function resources(s,p,people,hud,hint,facts,selection=[]){
+ const totals={},selected=new Set(selection),matches={}
+ let idle=0
  for(const u of people){
- const k=u.task==='drop'?s.index.get(u.harvest)?.type:u.task==='gather'?u.job:null
- if(k)totals[k]=(totals[k]||0)+1
- if(!u.up&&(!u.task||u.task==='idle'))idle++
+  const k=workResource(s,u)
+  if(k){
+   totals[k]=(totals[k]||0)+1
+   if(selected.has(u))matches[k]=(matches[k]||0)+1
+  }
+  if(!u.up&&(!u.task||u.task==='idle'))idle++
  }
  const value=(el,txt)=>{if(el.textContent!==String(txt))el.textContent=txt}
  value(hud.querySelector('#idleCount'),idle)
  hud.querySelector('[data-act="idle"]').classList.toggle('ready',idle>0)
+ const full=hud.dataset.navigation==='full'
  for(let j=0;j<R.length;j++){
- const k=R[j],e=hud.querySelector('#r'+j),qty=Math.floor(p.stock[k]),gain=p.inc?.[k]||0
- value(e.querySelector('b'),qty)
- value(e.querySelector('small'),j<5?totals[k]||0:'+'+gain.toFixed(1))
- e.dataset.tip='<b>'+cap(k)+' · '+qty+'</b><br>'+facts[j]+'<br>Net income '+(gain>=0?'+':'')+gain.toFixed(2)+'/s'+(j<5?' · '+(totals[k]||0)+' workers':'')+(j>=1&&j<=4?'<br>Wood and ore · Shared limit 0.5/s per source':'')+'<br>Open settlement council · C'
+  const k=R[j],e=hud.querySelector('#r'+j),qty=Math.floor(p.stock[k]),gain=p.inc?.[k]||0
+  const hands=full&&j<5&&hud.querySelector('[data-act="gatherers-'+k+'"]')
+  const count=totals[k]||0,workers=count+(count===1?' worker':' workers')
+  const income=(gain>=0?'+':'')+gain.toFixed(2)+'/s'
+  value(e.querySelector('b'),qty)
+  const small=e.querySelector('small')
+  if(small)value(small,j<5?count:(gain>=0?'+':'')+gain.toFixed(1))
+  const stats='<b>'+cap(k)+' · '+qty+'</b><br>Net income '+income+(j<5?' · '+workers:'')
+  e.dataset.tip=stats+'<br>'+facts[j]+(j>=1&&j<=4?'<br>Wood and ore · Shared limit 0.5/s per source':'')+'<br>Open settlement council · C'
+  e.setAttribute('aria-label',cap(k)+' '+qty+' · Open settlement council')
+  if(hands){
+   value(hands.querySelector('small'),count)
+   hands.classList.toggle('empty',!count)
+   hands.setAttribute('aria-pressed',String(count>0&&matches[k]===count&&selected.size===count))
+   hands.setAttribute('aria-label','Select '+count+' '+k+(count===1?' worker':' workers')+' · Net income '+income)
+   hands.dataset.tip=stats+'<br>'+(count?'Select workers gathering or delivering '+k:'No workers assigned to '+k)
+  }
  }
  for(const btn of hud.querySelectorAll('.matrix button')){
  const i=items[+btn.dataset.act.split('-')[1]],lack=missing(p,fee(p,i))

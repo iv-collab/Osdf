@@ -1,16 +1,64 @@
 # Empire Skirmish
 
-**Shield Wall · 2.10.0** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
+**Battle Ranks · 2.11.0** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
 
 ## Download and play
 
 Get the ready-to-play files from [the latest release](https://github.com/iv-collab/Osdf/releases/latest). Choose Browser for a single offline HTML game, Windows for the WebView2 desktop version or Android for the signed APK. The complete package includes all three editions and the source. Extract ZIP files before playing.
 
-For maximum visual detail on a capable computer, choose **Settings → Rendering → 4K · Ray shadows** before the match. The high-resolution materials and in-game film are included in every edition. If performance drops, choose **High detail** or **Automatic**.
+For maximum visual detail on a capable computer, choose **Settings → Rendering → 4K · HDR lighting** before the match. The high-resolution materials and in-game film are included in every edition. If performance drops, choose **High detail** or **Automatic**.
 
-![Castle town with the full battle panel](docs/battle.jpg)
+![Castle town in 4K](docs/town-4k.jpg)
 
 [Field controls](docs/field-guide.txt) · [Villagers](docs/people.jpg) · [Group orders](docs/orders.jpg) · [Era progression](docs/progression.jpg) · [Volcanoes](docs/volcano.jpg)
+
+## Battle Ranks 2.11.0
+
+### Trading villages and independent strongholds
+
+Start a **new match** to place up to four castles. Choose **Castle style** and **Stronghold HP**, or leave both random for a mix of designs and 25,000–50,000 HP. Automatic uses available land. A fixed count can enlarge a crowded map.
+
+Look for a **[trading village](docs/trading-village.jpg)** 20–30 m from each castle. Four settlers walk between the chapel, mill, fields, well and market. Click the village or its diamond on the expanded map. You can also open **[Strongholds](docs/village-trade.jpg)** with **Shift + U** and choose the nearby castle.
+
+Choose **Connect trade** to earn **1 gold per game second**. Each market offers a free, independent route. Connect all four for 4 gold per second. Trade continues if the castle falls. The village stays neutral throughout a siege.
+
+![Four in-game strongholds, clockwise from upper left, Ivory Crown, Ironwatch, Obsidian Spire and Whitecross](docs/strongholds.jpg)
+
+* **Keep your distance.** An independent garrison attacks any unit within 10 m of its walls. Six archers hold the towers and parapets. Four wardens and an epic hero guard the gate. Expect ballista bolts and boiling oil.
+* **Buy loyalty.** From Epoch V, pay 1,000 treasury gold per castle for one game year (9 minutes). The garrison now attacks only your enemies. Pay again at expiry to restore protection. Village trade and Viking peace are separate agreements.
+* **Take the keep.** Order your troops to attack it. Surviving defenders join the victor with their skills, ranks and gear intact. Move a soldier or hero within 3 m of the hoard to collect random epic weapons, an artefact, an Immortal Stone and a crystal with Auto-loot.
+
+### A river you can cross in winter
+
+In open water, look for ripples around fish, currents along the banks and wakes that follow a ship through turns. Stone clusters interrupt the flow. Winter locks ships in place and opens routes across the ice. **Select the thaw timer to find everyone on the ice, then order them to land or a bridge.** Exposed units drown when spring arrives. Embarked passengers stay safe and ships can resume sailing.
+
+[River and longship in 4K](docs/river-4k.jpg) · [Castle town in 4K](docs/town-4k.jpg) · [Winter crossing](docs/winter.jpg)
+
+### Graphics and animation
+
+Both **Native · up to 4K** and **4K · HDR lighting** load 4096 × 4096 stone, timber and plaster scans on capable devices. The game also includes the smaller texture sets. Troops, mounts and engines have finer surface detail, with movement that responds to their stance and the slope underfoot. Watch cranes hoist loads during construction and flags cast moving shadows.
+
+For a 3840 × 2160 render on a 16:9 screen, choose **4K · HDR lighting** and turn on **Weather, particles and light**. Other aspect ratios fit within the same pixel bounds. Supported WebGL 2 devices process light in a floating-point buffer and tone-map it for SDR display. This mode needs more video memory. Automatic and Performance remain available for slower devices.
+
+### Command the field
+
+- **[Full navigation](docs/full-battle.jpg)** adds an era grid, worker counts, build requirements and alerts on the right. Use Shift + 1 through Shift + 8 to browse an era, or Shift + N to switch navigation styles.
+- **[Map](docs/city-map.jpg)** opens with V or a tap on the minimap. Zoom, rotate, pan or jump to your city, selection or an alert. Look for red swords during attacks, gold shields within 20 m of a wall and purple diamonds within 10 m of other buildings.
+- **Orders** include box selection by the map, X to cancel a selection’s orders and a triple-tap or triple-click to stop just one unit. Select a building or its ruins to [assign a crew](docs/crew.jpg) to repair, finish or rebuild it.
+- **Ranks** show up to five chevrons beside soldiers and six stars beside heroes. **[Archery](docs/archery.jpg)** offers eight era skills and training costs. [Ranged weapons](docs/ranged-weapons.jpg) differ in armour penetration, aim time, reload and favoured targets.
+- **Auto-loot** sends spoils within 3 m to nearby soldiers and heroes, leaving deliberately dropped bags alone. Use Bag or Orders to change this separately from Auto-equip.
+
+### Defend or negotiate
+
+Independent cities fire at armed intruders within 10 m. Guards stay behind intact walls, pursue up to 20 m outside after a breach and return to rebuild while the castle stands. Peaceful visitors can still trade.
+
+Viking clans develop their own defences, districts and fleets up to 100 units. Burned buildings can yield legendary weapons, artefacts and Immortal Stones. From **Era IV**, open **Vikings** with Shift + J and [buy peace](docs/treaty.jpg) for **1,000 gold per clan per season**. Auto-renew is optional. A season lasts 135 game seconds.
+
+Older saves retain existing armies. Clans need room to expand and waterfront for docks. A ruin already removed from a previous save cannot be restored.
+
+### Design references
+
+The [water guide](https://support.ageofempires.com/hc/en-us/articles/6588308453396-Ultimate-Water-Guide) informed shoreline blending and flow. [AoE4 World unit data](https://github.com/aoe4world/data/tree/main/units) informed unit roles. [Poly Haven](hdtextures/credits.txt) provided the CC0 material scans. The game uses its own models, rules and combat values.
 
 ## Shield Wall 2.10.0
 
@@ -36,7 +84,7 @@ Use **Pause → Choose MP3** or **Settings → Choose MP3**. On desktop you can 
 
 ## Legends 2.9.0
 
-- **[Army orders](docs/army.jpg)** let you select the entire army with Ctrl + A, including wall defenders. Use [Upgrade skills → Train all](docs/training.jpg) to teach one rank to each eligible soldier. Auto-fit all equips gear from each unit’s own bag. Auto on loot keeps checking as they collect equipment.
+- **[Army orders](docs/army.jpg)** let you select the entire army with Ctrl + A, including wall defenders. Use [Upgrade skills → Train all](docs/training.jpg) to teach one rank to each eligible soldier. Auto-fit all equips gear from each unit’s own bag. Auto-equip keeps checking as they collect equipment.
 - **[Obsidian armour](docs/obsidian.jpg)** gives your ruler a black crest, lion clasps and a laurel shield. In [Ruler & arms](docs/royal-style.jpg), choose Obsidian, Crown or Random. The choice stays with the ruler on reload and leaves combat stats unchanged.
 - **[Immortal Stones](docs/Rimeward.jpg)** keep a soldier alive beyond two eras. Carry one in the unit’s bag. Activate Bloodfire for 35% more damage, Rimeward for 35% less damage taken, or Roseheart to heal 35% of maximum health. The first two effects last 12 seconds. All three share a 60-second cooldown.
 - **[Bag → Trade → Supplies](docs/bag.jpg)** lets you order a stone for 1,000 gold and 1,000 food. The buyer walks to the Exchange before paying. Explore relic sites to find a free stone. Combat and hazards can still kill the bearer.
@@ -106,7 +154,7 @@ leaves them at their posts until you issue a movement order.
 In Upgrade skills, choose a skill and press Train all. Each eligible
 unit spends one point for one rank. To unlock Fury on fresh recruits,
 train Keen Edge first. Press F6 to activate the group's assigned skills.
-Auto-fit all checks each unit’s own bag. Turn on Auto on loot to repeat
+Auto-fit all checks each unit’s own bag. Turn on Auto-equip to repeat
 the check on pickups, purchases and level-ups.
 
 Choose Attack and point at a target. To recover equipment after a

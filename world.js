@@ -1,3 +1,4 @@
+import {balanceRanged} from './ranged.js'
 import D from './data.json'
 import {watershed,bankRoads} from './lakes.js'
 import {extendAges} from './late.js'
@@ -92,10 +93,16 @@ items.forEach((i,j)=>{
  if(i.ship)i.radius=1.35;else if(i.siege||i.role==='elephant')i.radius=1;else if(i.horse)i.radius=.68
  i.pop=i.m?.Pop==='0'&&roster.includes(i)?0:Math.min(4,parseInt(i.m?.Pop)||1)
 })
+balanceRanged(items)
 export const B=all('buildings'),main=B[0],worker=by('civilians','Worker')
 export function warrior(era,cls){return items.find(i=>i.s==='warriors'&&i.e===era&&+i.x===cls)}
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),clamp=(n,a,b)=>Math.max(a,Math.min(n,b)),rand=seed=>()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-export const ranks=all('ranks'),rank=u=>[5,15,35,70,120].filter(k=>u.kills>=k).length
+export const ranks=all('ranks'),rankSteps=[0,5,15,35,70,120]
+export function rank(u){
+ let grade=0
+ while(grade+1<rankSteps.length&&u.kills>=rankSteps[grade+1])grade++
+ return grade
+}
 // North and south crossings bracket a disputed central ford. Each river uses a
 // different pair of wavelengths, with an independent widening of the channel.
 const regions={

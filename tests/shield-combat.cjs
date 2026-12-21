@@ -266,7 +266,8 @@ test('The starting company can rally inside its citadel and reform across the ri
  assert.equal(formWall(s,group,draft).count,group.length)
  wait(s,()=>group.every(u=>u.wallTier===1))
  assert.ok(group.every(u=>u.x<s.map.river(u.z)))
- const position={x:94,z:83}
+ // Keep the crossing outside Stonehaven’s 10 m sentry perimeter.
+ const position={x:82,z:78}
  assert.equal(formWall(s,group,draft,position).count,group.length)
  assert.ok(group.every(u=>!u.wallProtection))
  wait(s,()=>group.every(u=>u.wallTier===1),420)

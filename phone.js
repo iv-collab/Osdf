@@ -1,6 +1,7 @@
 import {button,esc,ico} from './ui.js'
 import {emblem} from './council.js'
-import {R,modes,maps} from './world.js'
+import {fieldMap} from './field-map.js'
+import {R,modes} from './world.js'
 import {isLine} from './walls.js'
 import {relief,navSwitch} from './navigation.js'
 
@@ -8,7 +9,6 @@ import {relief,navSwitch} from './navigation.js'
 export const phone=/Android|iPhone|iPad/i.test(navigator.userAgent)||navigator.maxTouchPoints>0||matchMedia('(any-pointer:coarse)').matches
 if(phone)document.documentElement.classList.add('phone')
 const svg=path=>'<svg class="ico" viewBox="0 0 64 64" aria-hidden="true" stroke-width="4">'+path+'</svg>'
-const box=svg('<path d="M7 23V8h16M40 8h16v15M56 40v16H40M23 56H7V40"/><path fill="currentColor" d="M22 22l25 11-11 4-5 11Z"/>')
 const more=svg('<g fill="currentColor"><circle cx="11" cy="32" r="4"/><circle cx="32" cy="32" r="4"/><circle cx="53" cy="32" r="4"/></g>')
 const flag=svg('<path d="M13 57V7m1 4c15-12 25 12 40 1v25c-15 12-25-12-40 0" fill="#ae4e34"/><path d="M6 57h15"/>')
 const lines=svg('<path d="M9 15h46M9 32h46M9 49h46"/>')
@@ -23,7 +23,7 @@ export function makePhoneHUD(s,p){
  '<nav class="pStock" aria-label="Resources">'+supplies+'</nav>'+
  button('age','<span id="eraNo"></span>','pAge','Advance the era')+
  '<div class="pTime">'+button('freeze',ico('pause'),'','Pause or play')+'<b id="clock"></b>'+button('speed','','','Game speed')+navSwitch()+button('pause',lines,'pMenu','Battle menu')+'</div></header>'+
- '<div class="pSide">'+button('goals',flag+'<b id="tally"></b>','','Objectives')+button('selectbox',box,'','Drag to select troops')+button('clearPick',ico('close'),'pClear','Clear selection')+button('douse',ico('river'),'pRescue','Send two workers to fight fire')+'</div>'+
+ '<div class="pSide">'+button('goals',flag+'<b id="tally"></b>','','Objectives')+button('clearPick',ico('close'),'pClear','Clear selection')+button('douse',ico('river'),'pRescue','Send two workers to fight fire')+'</div>'+
  '<div class="pLenses" aria-label="Zoom controls">'+button('zoomIn',ico('plus'),'','Zoom in')+button('zoomOut',ico('minus'),'','Zoom out')+'</div>'+
  '<section class="blueprint" hidden aria-label="Construction preview"><div class="siteCost"></div><div class="siteActions">'+
  button('cancel',ico('close')+'<span>Cancel</span>','discard','Cancel placement')+
@@ -42,8 +42,7 @@ export function makePhoneHUD(s,p){
  '<section class="pGroups"><h3>Army groups</h3><nav id="teams" aria-label="Army groups"></nav></section>'+
  '<section class="pQueue"><h3>Production</h3><div class="production"></div></section>'+
  '<h3>Other realms</h3><nav class="roster"></nav></div></div>'+
- '<section class="cartography"><div class="pChart"><div class="minibox"><div class="compass"><canvas id="mini" width="600" height="600" aria-label="Battlefield map"></canvas></div>'+button('orient','N','north','Face north')+button('expand','','pMapTap','Open the battlefield map')+'</div>'+
- '<aside><header><h2>'+esc(maps[s.cfg.biome])+'</h2>'+button('expand',ico('close'),'pX','Back to battle')+'</header><p>Tap the map to move the camera.</p><nav class="mapKey"></nav><nav class="pSpots">'+group([['walls','wall','Gates'],['river','river','Bridge'],['waterline','river','Riverbank'],['orient','target','North'],['zoomOut','minus','Zoom out'],['zoomIn','plus','Zoom in']])+'</nav></aside></div></section>'
+ fieldMap(s,true)
 }
 export function phonePrompt(paused,plan,start,mode){
  let text=plan?isLine(plan)?start?'Tap the wall end':'Tap or drag to draw a wall':'Tap to place '+esc(plan.title):

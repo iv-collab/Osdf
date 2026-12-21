@@ -56,39 +56,11 @@ export function riverLife(scene,map,low){
    tri(u,v,[x+g*C(a),y+(k<6?.12:.18),z+g*S(a)],k<6?'#f1f0cf':'#f6c68b',1)
   }
  }
- // Small wet outcrops on the lake shelf, with a pale top facet and moss
- // on their landward edge. Keep every cluster out of the sailing lane.
- function skerry(x,z,r){
-  const n=low?5:7,h=r*(.45+R()*.73),sand=map.biome==='oasis'
-  const top=sand?'#c9ac85':'#969480',lip=sand?'#7b6250':'#585651',moss=R()<.28?'#677145':top
-  const rim=[],base=[],apex=[x+r*.08,h,z-r*.14]
-  for(let i=0;i<n;i++){
-   const a=2*pi*i/n,d=r*(.69+.38*R())
-   rim.push([x+d*C(a)*.64,h*(.35+.53*R()),z+d*S(a)*.71])
-   base.push([x+d*C(a),-.063,z+d*S(a)])
-  }
-  for(let j=0;j<n;j++){
-   const i=(j+1)%n
-   tri(rim[j],apex,rim[i],j<2?moss:top,0)
-   tri(base[j],rim[j],rim[i],lip,0);tri(base[j],rim[i],base[i],lip,0)
-  }
- }
- for(const lake of map.lakes||[])for(const side of [-1,1]){
-  for(let z=lake.z-.75*lake.rz;z<lake.z+.75*lake.rz;z+=5+R()*5){
-   if(R()>.69)continue
-   const n=low?3:6
-   for(let j=0;j<n;j++){
-    const t=z+(R()-.5)*1.48,r=(j?.092:.28)+R()*(j?.19:.14)
-    skerry(map.river(t)+side*(map.half(t)-.07-R()*.44),t,r)
-   }
-  }
-  flush()
- }
  for(const side of [-1,1]){
   let end=48
   for(let z=2;z<map.size;z+=R()*2.9+1.6){
    if(z>=end){flush();end+=48}
-   if(map.bridges.some(b=>Math.abs(b-z)<4.4))continue
+   if(map.bridges.some(b=>Math.abs(b-z)<4.4)||(map.lakes||[]).some(l=>l.berths?.some(q=>q.side===side&&Math.abs(q.z-z)<5.4)))continue
    const edge=z=>map.river(z)+side*map.half(z)
    for(let j=0;j<(low?3:7);j++){
     let t=z+R()*1.8-1,x=edge(t)-side*(R()*.6+.02),h=.44+R()*.74
@@ -131,19 +103,26 @@ export function riverLife(scene,map,low){
  `)
  }
  scene.add(margin)
- const rings=new T.Group();scene.add(rings)
+ const rings=new T.Group();rings.name='Current ripples';scene.add(rings)
  const insects=damselflies(scene,map,low,time)
  // A 1,440 m river can have about 900 ripples. Animate paired rings
  // together in 48 m reaches so the CPU only updates the shared clock.
- const ripple=new T.MeshBasicMaterial({color:0xe9f9ff,transparent:true,opacity:.56,depthWrite:false})
+ const ripple=new T.MeshBasicMaterial({color:0xd9f4f3,transparent:true,opacity:.61,depthWrite:false})
  ripple.onBeforeCompile=shader=>{
    shader.uniforms.lifeTime=time
-   shader.vertexShader='uniform float lifeTime; attribute vec3 cycle; varying float fade;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+   shader.vertexShader='uniform float lifeTime; attribute vec3 cycle; attribute vec2 drift; varying float fade, rim;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
      float a=mod(lifeTime+cycle.x,cycle.y)-cycle.z;
-     fade=a>0.&&a<1.93?1.-a/1.93:0.;
-     vec3 transformed=fade>0.?vec3(position.x*(.12+.46*a)+.067*a,0.,position.z*(.13+.5*a)+.14*a):vec3(0.);
+     float theta=atan(position.z,position.x);
+     float ripple=sin(theta*5.+cycle.x+2.3*a)+.47*sin(theta*11.-a*3.1);
+     fade=smoothstep(.0,.11,a)*(1.-smoothstep(.06,2.1,a))*(.64+.29*ripple);
+     rim=length(position.xz);
+     vec3 transformed=vec3(0.);
+     if(fade>0.){
+       vec2 circle=position.xz*(vec2(.107,.124)+a*vec2(.44,.49))*(1.+.031*ripple);
+       transformed.xz=circle+drift*a;
+     }
    `)
-   shader.fragmentShader='varying float fade;\n'+shader.fragmentShader.replace('#include <color_fragment>','diffuseColor.a*=fade;')
+   shader.fragmentShader='varying float fade, rim;\n'+shader.fragmentShader.replace('#include <color_fragment>','diffuseColor.a*=fade*(1.-smoothstep(.004,.044,abs(rim-.958)));')
  }
  const reaches=new Map()
  for(let i=0;i<Math.floor((map.size-10)/3.18);i++){
@@ -155,13 +134,17 @@ export function riverLife(scene,map,low){
  }
  const pose=new T.Matrix4()
  for(const spots of reaches.values()){
-   const geo=new T.RingGeometry(.943,1,44).rotateX(-pi/2)
+   const geo=new T.RingGeometry(.916,1,low?36:64).rotateX(-pi/2)
    const clocks=new T.InstancedBufferAttribute(new Float32Array(spots.length*6),3)
+   const drift=new T.InstancedBufferAttribute(new Float32Array(spots.length*4),2)
    geo.setAttribute('cycle',clocks)
+   geo.setAttribute('drift',drift)
    const mesh=new T.InstancedMesh(geo,ripple,spots.length*2)
    let i=0
    for(const p of spots)for(let j=0;j<2;j++){
      mesh.setMatrixAt(i,pose.makeTranslation(p.x,.011,p.z))
+     const v=(map.biome==='alpine'?.29:.21)*Math.min(1,7/map.half(p.z))
+     drift.setXY(i,v*(map.river(p.z+.5)-map.river(p.z-.5)),v)
      clocks.setXYZ(i++,p.phase,p.cycle,j*.31)
    }
    mesh.computeBoundingSphere();mesh.boundingSphere.radius+=.7

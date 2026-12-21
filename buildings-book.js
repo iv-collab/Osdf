@@ -27,7 +27,8 @@ const fallback=i=>'<span class="pic">'+ico(i.i)+'</span>'
 const clean=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim()
 const actions=(act,body,cls='',attrs='')=>'<button type="button" class="'+cls+'" data-act="'+act+'" '+attrs+'>'+body+'</button>'
 
-export function buildingBook(s,p,tab='all',index=null,pic=fallback,benefits=[]){
+// The Full command deck and the guide read the same live build rules.
+export function buildingIndex(s,p,definitions=items){
  const native=new Map(norseBuildings(p).map(n=>[n.item.id,n]))
  const built=new Map(),progress=new Map()
  let people=0
@@ -39,12 +40,7 @@ export function buildingBook(s,p,tab='all',index=null,pic=fallback,benefits=[]){
   into.set(u.def,1+(into.get(u.def)||0))
  }
  const showName=i=>native.get(i.id)?.name||i.title
- const image=i=>{
-  const key=native.get(i.id)?.key
-  const src=key&&ravenArt['raven-'+(key==='hall'?'longhouse':key)]
-  return src?'<span class="pic rFace"><img src="'+src+'" alt=""></span>':pic(i,p.era)
- }
- const catalog=items.filter(i=>isBuild(i)&&eligible(p,i)).map(i=>{
+ const catalog=definitions.filter(i=>isBuild(i)&&eligible(p,i)).map(i=>{
   const era=native.get(i.id)?.req||i.req
   const name=showName(i),group=category(i),price=fee(p,i)
   const priceGap=missing(p,price)
@@ -54,6 +50,15 @@ export function buildingBook(s,p,tab='all',index=null,pic=fallback,benefits=[]){
     (!people?'Train a worker first':priceGap?'Need '+priceGap:'')
   return {i,era,name,group,price,lock,count:built.get(i.id)||0,building:progress.get(i.id)||0}
  }).sort((a,b)=>a.era-b.era||priority(a.i)-priority(b.i)||a.name.localeCompare(b.name,'en'))
+ return {native,built,progress,showName,catalog}
+}
+export function buildingBook(s,p,tab='all',index=null,pic=fallback,benefits=[]){
+ const {native,built,progress,showName,catalog}=buildingIndex(s,p)
+ const image=i=>{
+  const key=native.get(i.id)?.key
+  const src=key&&ravenArt['raven-'+(key==='hall'?'longhouse':key)]
+  return src?'<span class="pic rFace"><img src="'+src+'" alt=""></span>':pic(i,p.era)
+ }
  const requested=index!=null?catalog.find(a=>a.i.id===+index):null
  if(!groups.some(g=>g[0]===tab))tab='all'
  if(requested&&tab!=='all'&&requested.group[0]!==tab)tab=requested.group[0]

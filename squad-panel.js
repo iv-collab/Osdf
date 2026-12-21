@@ -1,7 +1,7 @@
 import {armySelection} from './group-training.js'
 import {pointsLeft} from './talents.js'
 import {items} from './world.js'
-import {canPack,bagSize} from './treasure.js'
+import {collector,canPack,bagSize} from './treasure.js'
 import {ico,button,esc} from './ui.js'
 import {readyFor,missingRole,sweepRadius} from './squad-orders.js'
 import {describeFighter} from './combat.js'
@@ -14,7 +14,7 @@ const options=[
  ['gather','grain','Gather','Choose a resource, fish or livestock.'],
  ['assist','hammer','Assist','Build, repair or douse a friendly structure.'],
  ['healGroup','medicross','Treat','Send medics to wounded companions in this group.'],
- ['stop','stop','Stop','Cancel orders and return to normal duties.']
+ ['stop','stop','Stop','Cancel orders and clear selection. Triple-tap one unit to stop only that unit.']
 ]
 export const prompts={
  loot:'Loot · Choose a bag, body or area ('+sweepRadius+' m)',
@@ -96,10 +96,13 @@ export function squadPanel(s,group,pic,feedback=''){
  const army=armySelection(s,s.players[0]),everyone=new Set(group)
  const full=army.length===everyone.size&&army.every(u=>everyone.has(u))
  const enabled=packs.filter(u=>u.autoEquip).length,points=packs.reduce((n,u)=>n+pointsLeft(u),0)
+ const field=packs.filter(collector),picking=field.filter(u=>u.autoCollect!==false).length
+ const pickup=field.length?`<button type="button" data-act="autoCollect" aria-pressed="${picking===field.length?true:picking?'mixed':false}"><i></i><span>Auto-loot · 3 m<small>${picking} of ${field.length} on</small></span></button>`:''
  const training=packs.length?`<div class="sqPrep">
    <button type="button" data-act="trainGroup">${ico('star')}<span>Upgrade skills<small>${points} points available</small></span></button>
    <button type="button" data-act="fitGroup">${ico('shield')}<span>Auto-fit all<small>${packs.length} field bag${packs.length===1?'':'s'}</small></span></button>
-   <button type="button" data-act="lootGroup" aria-pressed="${enabled===packs.length?true:enabled?'mixed':false}"><i></i><span>Auto on loot<small>${enabled} of ${packs.length} on</small></span></button>
+   <button type="button" data-act="lootGroup" aria-pressed="${enabled===packs.length?true:enabled?'mixed':false}"><i></i><span>Auto-equip<small>${enabled} of ${packs.length} on</small></span></button>
+   ${pickup}
   </div><div class="sqFeedback" role="status">${feedback?esc(feedback):'Each unit uses its own skill points and gear.'}</div>`:''
  const title=half?'Unit orders':'Group orders'
  return `<section class="sqContent">

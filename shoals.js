@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {items,rand} from './world.js'
 import {castPose,schoolPose} from './riverMotion.js'
+import {attackPhase} from './attack-motion.js'
 
 const {cos:C,sin:S,PI,max,min,abs,sqrt}=Math,turn=2*PI
 const clip=a=>min(1,max(0,a))
@@ -11,7 +12,7 @@ const between=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)]
 const white=0xe6fcff, peach=0xf08f43
 // Metre-long trout in local +Z, profile stations are (length, centre height,
 // half breadth, half depth). All fins, gills, eyes and markings share a mesh.
-function trout(show,id=0){
+function trout(show,id=0,detail=false){
  const rng=rand((id|0)^4281)
  const stations=[
   [-.322,0,.009,.038],[-.275,.002,.025,.048],[-.215,.005,.041,.067],
@@ -48,7 +49,7 @@ function trout(show,id=0){
   if(y>.67)c.lerp(ink,.52*ease((y-.64)*3))
   return c.multiplyScalar(.94+.12*rng())
  }
- grid(show?40:12,show?65:12,(u,t)=>{
+ grid(show?40:detail?20:12,show?65:detail?26:12,(u,t)=>{
   const z=mix(-.322,.443,t),a=u*turn,[mid,w,d]=profile(z)
   return v([S(a)*w,mid+C(a)*d,z],tint(z,C(a)))
  },true)
@@ -78,7 +79,7 @@ function trout(show,id=0){
    // Broad enough to remain visible at fishing distance.
    egg(side*.066,.041,.319,.003,.006,.006,0xffffff,4)
    grid(1,7,(a,t)=>v(flank(.251+a*.015-.046*S(t*PI),.64-1.42*t,side,.002),pigment(0x88503a)))
-   for(let j=0;j<13;j++){
+   for(let j=0;j<(detail?24:13);j++){
     const z=-.21+.412*rng(),y=.18+.67*rng()
     grid(4,1,(u,t)=>v(flank(z+.011*t*C(turn*u),y+.067*t*S(turn*u),side,.002),ink),true)
    }
@@ -112,11 +113,19 @@ function scales(clock){
  const mat=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x9daaad,shininess:27})
  mat.onBeforeCompile=shader=>{
   shader.uniforms.troutTime=clock
-  shader.vertexShader='uniform float troutTime;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+  shader.vertexShader=`uniform float troutTime;
+  #ifdef USE_INSTANCING
+    attribute vec3 stroke;
+    varying float submerged, glint;
+  #endif
+  `+shader.vertexShader.replace('#include <begin_vertex>',`
    vec3 transformed=position;
    float t=troutTime*9.2;
    #ifdef USE_INSTANCING
-     t += float(gl_InstanceID)*4.193;
+     // Keep each tail in phase as other schools enter and leave view.
+     t=t*stroke.y+stroke.x;
+     submerged=stroke.z;
+     glint=.5+.5*sin(t*.71+position.z*13.+position.y*8.);
    #endif
    float flex=1.-smoothstep(-.74,.22,position.z);
    transformed.x+=.145*flex*sin(t+position.z*5.2);
@@ -129,6 +138,14 @@ function scales(clock){
    transformed.z+=.021*fin*sin(1.46*t);
    transformed.y-=.014*smoothstep(.337,.445,position.z)*(1.-step(.004,position.y))*(.5+.5*sin(t));
   `)
+  if(mat.transparent){
+   shader.fragmentShader='varying float submerged, glint;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    outgoingLight=mix(outgoingLight,outgoingLight*vec3(.69,.86,.92)+vec3(.012,.065,.088),submerged);
+    outgoingLight+=vec3(.16,.27,.25)*pow(glint,5.)*submerged;
+    diffuseColor.a*=1.-submerged*.39;
+    #include <opaque_fragment>
+   `)
+  }
  }
  return mat
 }
@@ -165,6 +182,29 @@ function batch(scene,low){
   point(a,k,alpha);point(b,k,alpha);point(c,k,alpha)
  }
  function quad(a,b,c,d,k,alpha){tri(a,b,c,k,alpha);tri(a,c,d,k,alpha)}
+ // Draw a narrow translucent crest above two feathered skirts. Centre
+ // vertices carry the energy of the wave, the edges blend into the river.
+ function ridge(a,b,w,k,alpha,broken=false){
+  if(count+12>cap||alpha<.012)return
+  const x=b[0]-a[0],z=b[2]-a[2],d=Math.hypot(x,z)
+  if(d<.003)return
+  if(broken){
+   // Feather the ends of isolated foam flecks as well as their sides.
+   const mid=between(a,b,.5),dx=w*z/d,dz=-w*x/d
+   const u=[mid[0]+dx,.008,mid[2]+dz],v=[mid[0]-dx,.008,mid[2]-dz]
+   for(const [p,q] of [[a,u],[u,b],[b,v],[v,a]]){
+    point(mid,k,alpha);point(p,k,0);point(q,k,0)
+   }
+   return
+  }
+  for(const sign of [-1,1]){
+   const dx=sign*w*z/d,dz=-sign*w*x/d
+   const side=p=>[p[0]+dx,.008,p[2]+dz]
+   const u=side(a),v=side(b)
+   point(a,k,alpha);point(b,k,alpha);point(v,k,0)
+   point(a,k,alpha);point(v,k,0);point(u,k,0)
+  }
+ }
  function bar(a,b,r,k,alpha=1,w=r){
   const dx=b[0]-a[0],dz=b[2]-a[2],d=Math.hypot(dx,dz)||.001
   const side=(p,s)=>[p[0]+s*dz/d,p[1],p[2]-s*dx/d]
@@ -207,7 +247,7 @@ function batch(scene,low){
   }
  }
  return {
-  bar,ring,splash,bobber,
+  bar,ring,splash,bobber,ridge,
   start(){count=0},
   send(){
    o.visible=count>0;geom.setDrawRange(0,count)
@@ -217,21 +257,118 @@ function batch(scene,low){
  }
 }
 
+// Keep a short visual history of each hull. A change of course bends the
+// trail instead of rotating the entire wake with the new compass bearing.
+// Render samples live outside the simulation and disappear with the ship.
+function sailing(map,paint,low){
+ const log=new WeakMap(),mint=0xd9f4f3
+ const wet=(x,z)=>z>=0&&z<=map.size&&(!map.wet||map.wet(x,z))
+ return (u,obj,t,w,near)=>{
+  const {m,o}=obj
+  if(w.winter){
+   log.delete(u)
+   // Feed the rig a still clock to lock both ordinary boats and Viking
+   // sweeps to the ice. Keep a ranged attack's own release phase intact.
+   const firing=u.action==='attack'
+   m.userData.tick?.(0,firing?'attack':'idle',firing?attackPhase(u,t,false,false):0,0,u)
+   o.rotation.set(0,u.angle||0,0,'YXZ')
+   return
+  }
+  const {x,z}=o.position,yaw=o.rotation.y
+  const sx=S(yaw),sz=C(yaw),id=u.id*2.399963
+  let a=log.get(u)
+  if(!a||t<a.t||t-a.t>.48||Math.hypot(x-a.x,z-a.z)>1.4+(t-a.t)*14){
+   const initial=u.action==='walk'?Math.hypot(u.x-(u.oldX??u.x),u.z-(u.oldZ??u.z))*10:0
+   a={x,z,t,yaw,speed:initial,samples:[],bank:0}
+   log.set(u,a)
+  }
+  const dt=t-a.t
+  if(dt>0){
+   const d=Math.hypot(x-a.x,z-a.z),turn=Math.atan2(S(yaw-a.yaw),C(yaw-a.yaw))
+   const response=1-Math.exp(-dt*7)
+   a.speed+=(min(11,d/dt)-a.speed)*response
+   a.bank+=(max(-.084,min(.084,-turn/dt*.031))-a.bank)*response
+   Object.assign(a,{x,z,t,yaw})
+  }
+  const power=ease((a.speed-.07)/3.2)
+  const phase=x*.37+z*.91-t*1.63+id,sea=.34+(w.wind||0)*.62+(w.rain||0)*.4
+  o.rotation.x=.021*sea*C(phase)-.024*power
+  o.rotation.z=.034*sea*S(phase*.83)+a.bank*power
+  const history=a.samples
+  while(history.length&&t-history[history.length-1].t>2.65)history.pop()
+  if(power<.01&&!history.length)return
+  const type=items[u.def],light=type.role==='fishing'||type.n==='Fire raft'||u.viking==='knarr'
+  const heavy=/Galleon|Carrack|Frigate|Galleass/.test(type.n)
+  const length=light?1.8:heavy?3.48:2.86,beam=light?.62:heavy?1.08:.81
+  const previous=history[0]
+  if(power>.01&&(!previous||t-previous.t>=(low?.18:.12))){
+   history.unshift({x,z,sx,sz,t,power})
+  }
+  for(const sign of [-1,1]){
+   let last=null
+   // Bow wave rises toward the shoulder. Tiny droplets arc outward on
+   // fast vessels and the stern wash divides into two divergent ridges.
+   if(power>.01)for(let k=0;k<=7;k++){
+    const f=k/7,along=length*(1.025-f)
+    const cross=sign*beam*(.09+1.12*f**.71+.035*S(phase*3+k*.8))
+    const h=.025+power*(.043+.093*S(PI*f))
+    const q=[x+sx*along+sz*cross,h,z+sz*along-sx*cross]
+    if(last&&wet(q[0],q[2]))paint.ridge(last,q,.124,mint,power*.81)
+    last=q
+    if(near&&power>.34&&k<6){
+     const v=(t*2.58+k*.618+u.id*.36)%1,spread=sign*v*(.16+.38*power)
+     const px=q[0]+spread*sz-sx*v*.61,pz=q[2]-spread*sx-sz*v*.61
+     const y=h+power*v*(.91-1.09*v)
+     if(y>.01&&wet(px,pz))paint.bar([px,y,pz],[px+.031*sx,y+.027,pz+.031*sz],.022,white,.78*power*(1-v))
+    }
+   }
+   const n=low?12:19
+   for(let j=1;j<=n;j++){
+    const q=history[j-1]
+    if(!q)break
+    const age=t-q.t,trail=min(9,Math.hypot(x-q.x,z-q.z))
+    const wash=phase*.67+age*6.43+sign*1.49
+    const cross=sign*(beam*1.17+.235*trail+.16*age+.074*C(wash))
+    const px=q.x+q.sz*cross,pz=q.z-q.sx*cross+age*.21
+    const energy=q.power*(1-ease(age/2.5))*(1-ease((trail-6)/3))
+    if(!wet(px,pz)||energy<.015){last=null;continue}
+    const edge=[px,.016+.061*energy*(.78+.22*S(wash)),pz]
+    if(last)paint.ridge(last,edge,.099+.083*age,mint,energy*(.48+.21*S(wash)))
+    last=edge
+    if(!near)continue
+    const stern=length*(.93+.18*S(wash*.51))
+    const swirl=wash+q.t*9.71,span=sign*(.062+(.17+.14*age)*(.98+C(swirl)))
+    const ax=q.x+q.sz*span-q.sx*stern,az=q.z-q.sx*span-q.sz*stern+age*.21
+    if(wet(ax,az)){
+     const len=.48+.22*C(swirl*1.73),scatter=.091*S(swirl)
+     paint.ridge([ax,.034,az],[ax-q.sx*len+q.sz*scatter,.019,az-q.sz*len-q.sx*scatter],.132+.055*S(swirl*2),mint,.67*energy,true)
+     paint.ridge([ax+.11*q.sz,.029,az-.11*q.sx],[ax-.18*q.sx,.024,az-.18*q.sz],.049,white,.6*energy,true)
+    }
+   }
+  }
+ }
+}
+
 export function shoals(scene,s,low=false){
- const budget=low?5:7,maxShoals=max(30,s.wild?.length||0)
- const clock={value:0},g=trout(false),m=scales(clock)
+ const budget=low?5:9,maxShoals=max(30,s.wild?.length||0)
+ const clock={value:0},g=trout(false,0,!low),m=scales(clock)
+ const stroke=new T.InstancedBufferAttribute(new Float32Array((maxShoals*budget+32)*3),3).setUsage(T.DynamicDrawUsage)
+ g.setAttribute('stroke',stroke)
+ m.transparent=true;m.forceSinglePass=true
  const fishes=new T.InstancedMesh(g,m,maxShoals*budget+32)
  fishes.name='River trout';fishes.count=0;fishes.receiveShadow=true;fishes.frustumCulled=false
  fishes.instanceMatrix.setUsage(T.DynamicDrawUsage)
  const paint=batch(scene,low),body=new T.Object3D(),color=new T.Color()
+ const sail=sailing(s.map,paint,low)
  const point=xyz(0,0,0),hiddenTools=new Set(),rodHands=new WeakMap()
  const firstCast=new Map(),feeding=new Map()
  scene.add(fishes)
- function place(x,y,z,heading,pitch,roll,sz,ky,c,light=1){
+ function place(x,y,z,heading,pitch,roll,sz,ky,c,light=1,beat=0,depth=0){
   if(fishes.count>=fishes.instanceMatrix.count)return
   body.position.set(x,y,z);body.rotation.set(-pitch,heading,roll,'YXZ')
   body.scale.set(sz,sz*ky,sz);body.updateMatrix()
   fishes.setMatrixAt(fishes.count,body.matrix)
+  stroke.setXYZ(fishes.count,beat,1.26-.48*sz,depth)
   fishes.setColorAt(fishes.count++,color.set(c).multiplyScalar(light))
  }
  const {bar,ring,splash}=paint
@@ -349,7 +486,6 @@ export function shoals(scene,s,low=false){
  function swim(n,t,ice,close){
   const phase=n.id*2.399963,drift=.043*C(phase+t*2.4)
   const x=n.x,z=n.z
-  const rad=min(1.56,n.r||1.55)
   if(ice){
    // A hand-cut fishing hole with pale chipped edges and darker water within.
    ring(x,z,.012,.82,.72,.82,0x1e546a,.93)
@@ -361,10 +497,12 @@ export function shoals(scene,s,low=false){
    }
   }
   const pulse=ease((n.amount/(n.max||250))*.82)
-  const count=ice?2:close?min(budget,4+Math.round(3*pulse)):3
+  const count=ice?2:close?min(budget,4+Math.round((n.lake?6:5)*pulse)):3
   for(let j=0;j<count;j++){
-   const {px,pz,az,height,roll,pitch,feed,flick,level,size,breaching:jump,h,orbit:orbital,rx,rz}=schoolPose(n,j,t,ice,feeding.get(n))
-   place(px,.037+height,pz,az,pitch,roll,size,.59+.41*flick,jump?0xffffff:0x9fe5ee,level)
+   const {px,pz,az,height,roll,pitch,feed,flick,level,size,breaching:jump,h}=schoolPose(n,j,t,ice,feeding.get(n),s.map)
+   const depth=(1-ease(height*11))*(.88+.12*S(phase+j*3+t*1.94))
+   const tint=jump?0xffffff:j%3===0?0xc1ebee:j%3===1?0x84b9b2:0xbadbb0
+   place(px,.035+height,pz,az,pitch,roll,size,.63+.37*flick,tint,level,phase%turn+j*4.17,depth)
    if(feed>.07&&!ice){
     const u=px+S(az)*.34*size,v=pz+C(az)*.34*size
     ring(u,v,.038,.14+.14*feed,.132+.134*feed,.017,white,.85*feed)
@@ -375,21 +513,22 @@ export function shoals(scene,s,low=false){
     const a=S(az),b=C(az),e=.15*size
     const l=[px-a*.43*size+.064,.01,pz-b*.43*size+.04],w=[px+a*.32*size+.064,.01,pz+b*.32*size+.04]
     bar(l,w,.094*size,0x12313e,.39,.118*size)
-    if(!jump&&j<4){
+    if(!ice&&!jump&&j<4){
      for(const side of [-1,1]){
       const lead=[px+.256*size*a+side*e*b*.38,.026,pz+.256*size*b-side*e*a*.38]
       const trail=[px-.487*size*a+side*e*b*1.46,.026,pz-.487*size*b-side*e*a*1.46]
       const mid=between(lead,trail,.42)
       mid[0]+=.046*b*side;mid[2]-=.046*a*side
-      bar(lead,mid,.016,white,.53+drift)
-      bar(mid,trail,.016,white,.37+drift,.003)
+      bar(lead,mid,.012,white,.32+drift)
+      bar(mid,trail,.012,white,.19+drift,.003)
      }
     }
    }
    if(!ice&&j===0&&h<1.91){
     const splashAt=(start,amp,age)=>{
-     const q=orbital-(h-start)*1.52,l=C(q)*rx,w=S(q)*rz,o=.35*S(phase+(t-h+start)*.72)
-     splash(x+l*C(o)-w*S(o),z+l*S(o)+w*C(o),age,amp)
+     if(age<0||age>1)return
+     const q=schoolPose(n,0,t-h+start,false,null,s.map)
+     splash(q.px,q.pz,age,amp)
     }
     splashAt(0,.63,h/.88)
     splashAt(.72,1.1,(h-.72)/1.18)
@@ -423,9 +562,14 @@ export function shoals(scene,s,low=false){
     if(n.species!=='fish'||n.amount<=0||!inView(n))continue
     swim(n,t,s.w.winter,half<(low?38:61))
    }
+   if(objects)for(const u of s.things){
+    if(u.kind!=='u'||u.hp<=0||!items[u.def]?.ship)continue
+    const obj=objects.get(u.id)
+    if(obj?.o.visible)sail(u,obj,t,s.w,half<(low?35:65))
+   }
    fishes.visible=fishes.count>0
    if(fishes.count){
-    for(const attr of [fishes.instanceMatrix,fishes.instanceColor]){
+    for(const attr of [fishes.instanceMatrix,fishes.instanceColor,stroke]){
      attr.clearUpdateRanges();attr.addUpdateRange(0,fishes.count*attr.itemSize);attr.needsUpdate=true
     }
    }

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {rungPitch} from './scale.js'
+import {prepareMasonryScans,masonryFinish} from './masonryScans.js'
 
 // All measures are in world metres. +Z is the protected face, +X runs along the wall.
 const TAU=Math.PI*2, sin=Math.sin, cos=Math.cos, max=Math.max, min=Math.min
@@ -69,7 +70,9 @@ function fly(shader){
  `)
 }
 function surface(hurt){
+ const scans=!!prepareMasonryScans()
  const mat=new T.MeshStandardMaterial({map:atlas,bumpMap:atlas,bumpScale:.023,roughness:.87,vertexColors:true,side:T.DoubleSide})
+ mat.customProgramCacheKey=()=>scans?'fort_scans':'fort_atlas'
  mat.onBeforeCompile=s=>{
   fly(s)
   s.uniforms.uHurt=hurt
@@ -121,6 +124,7 @@ function surface(hurt){
    float forged=step(vMapUv.y,.5)*step(vMapUv.x,.5);
    roughnessFactor=(roughnessFactor-.31*forged)*(1.-.52*uAir.w);
   `)
+  if(scans)masonryFinish(s,true)
  }
  return mat
 }

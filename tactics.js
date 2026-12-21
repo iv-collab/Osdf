@@ -1,3 +1,4 @@
+import {rangedFamily,rangedMatchup,rangedBonuses} from './ranged.js'
 // Rival headquarters. Only IDs, numbers and points cross the save boundary.
 // Orders still pass through the same navigation, combat and production as player orders.
 import {items,B,roster,dist,clamp,isTech} from './world.js'
@@ -337,6 +338,14 @@ export function recruit(s,p,{troops,foeArmy,buildings,choices,produce,fee,bank,g
    if(isTech(i)||i.civ||i.ship||!parseFloat(i.m.Attack)||!paid(i)||p.pop+p.queued+i.pop>p.cap)continue
    const job=i.siege?'battery':parseFloat(i.m.Range)>7?'bow':i.horse?'horse':'line'
    let score=weight[job]+Math.min(1.25,parseFloat(i.m.Attack)/36)
+   const family=rangedFamily(i)
+   if(family){
+    // Reward useful counters, but conserve resources needed for the next age.
+    const advantage=foeArmy.reduce((a,v)=>a+rangedMatchup(family,items[v.def],v)-1,0)/Math.max(1,foeArmy.length)
+    const cost=Object.entries(fee(p,i)).reduce((a,[k,n])=>a+n*(1+n/Math.max(1,p.stock[k]-(bank[k]||0),n)),0)
+    const dps=parseFloat(i.m.Attack)/rangedBonuses(i).cycle
+    score+=advantage*(1+skill)+Math.min(.6,6*dps/cost)
+   }
    if(job==='battery'){
     if(/Ladder|Mantlet|Siege tower/.test(i.title)||byRole(job)>=Math.ceil(target*.25))continue
     score+=i.role==='siege-ram'?(gate&&caesar?3:-2):caesar?0:1.6

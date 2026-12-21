@@ -37,7 +37,7 @@ export function fitSelection(s,p,units,automatic){
   slots+=n
   if(n)improved++
  }
- const prefix=automatic===false?'Auto on loot disabled':automatic===true?'Auto on loot enabled':'Auto-fit'
+ const prefix=automatic===false?'Auto-equip disabled':automatic===true?'Auto-equip enabled':'Auto-fit'
  const result=automatic===false?group.length+' units':slots?improved+' of '+group.length+' improved · '+slots+(slots===1?' slot':' slots'):group.length+(group.length===1?' bag':' bags')+' checked · Best gear worn'
  return {total:group.length,slots,improved,note:group.length?prefix+' · '+result:'No eligible bags'}
 }

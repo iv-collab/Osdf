@@ -1,3 +1,6 @@
+import {villageLayer} from './village-sprite.js'
+import {strongholdLayer,strongholdDetails} from './stronghold-sprite.js'
+import {bankPainter,frozenChannel,currents,boatFoam} from './river-canvas.js'
 import {bagModel,dropTier,sackRadius} from './drop-bag.js'
 import {readyWall} from './shield-rig.js'
 import {royalModel} from './glory.js'
@@ -101,7 +104,7 @@ function mapArt(s){
  const {biome}=m,palette=landscapes[biome],alpine=biome==='alpine',steppe=biome==='steppe',delta=biome==='delta';
  const [green,gold,deep,shallow,road,flowers]=palette||[null,null,[41,116,129],[89,170,155],[194,158,106],['#ffe9ac','#f6d051']];
  const reeds=[],lilies=[],petals=[];
- const streets=streetArt(s);
+ const streets=streetArt(s),stoneBanks=bankPainter(m);
  const noise=Float32Array.from({length:65536},()=>R()-.5);
  function sample(x,z,k){
   const i=floor(x/(1<<k)),j=floor(z/(1<<k)),a=(x-(i<<k))/(1<<k),b=(z-(j<<k))/(1<<k);
@@ -140,6 +143,11 @@ function mapArt(s){
     if(bank<.47+d*.15){
      const t=clamp((bank+(delta?3.5:2.42))*(delta?.24:.34)+.18*b+.12*a,0,1);
      r=deep[0]+(shallow[0]-deep[0])*t+grain;g=deep[1]+(shallow[1]-deep[1])*t+grain;bl=deep[2]+(shallow[2]-deep[2])*t+grain;
+     // Refracted bands over the shallow shelf, baked with the bed so
+     // their position stays fixed while the ripples pass overhead.
+     const glint=clamp(1-abs(bank+1.62)*.39,0,1)*clamp(1-abs(b+h*.46+a*.6)*11,0,1)
+     const depth=clamp((-bank-1.6)*.32,0,1)
+     r+=24*glint-21*depth;g+=39*glint-20*depth;bl+=27*glint-9*depth
      if(w>9){
       const basin=clamp((w-9)/5,0,1),t=-bank+3*a+1.6*b;
       const shelf=basin*clamp(1-abs(t-3)*.22,0,1),abyss=basin*clamp((t-5)/10,0,1);
@@ -192,6 +200,7 @@ function mapArt(s){
   }
   ctx.putImageData(im,0,0);
   const L=N/S;
+  stoneBanks(ctx,X,Z,L,S);
   // Deterministic flower patches, including clusters crossing tile edges.
   for(let row=max(0,floor(tz*step)-1);row<=(tz+1)*step;row++)
   for(let col=max(0,floor(tx*step)-1);col<=(tx+1)*step;col++){
@@ -302,7 +311,7 @@ function skinAt(a,matrices,i,p,n){
  n.normalize();
 }
 // Rasterize only on a change of viewing sector or equipment. Cached sprites then cost one drawImage.
-function renderAsset(root,yaw,tilt,ppm,ownerYaw,fort=false,unit=false,damage=0,winter=false,norseHall=false,landmark=false,portrait=null){
+function renderAsset(root,yaw,tilt,ppm,ownerYaw,fort=false,unit=false,damage=0,winter=false,norseHall=false,landmark=false,portrait=null,overlay=false){
  root.updateMatrixWorld(true);
  const ca=cos(yaw),sa=sin(yaw),ct=cos(tilt),st=sin(tilt),meshes=[],p=new T.Vector3(),n=new T.Vector3();
  const sun=portrait?new T.Vector3(-.78,1,1.08).normalize().applyAxisAngle(new T.Vector3(0,1,0),yaw):
@@ -340,10 +349,15 @@ function renderAsset(root,yaw,tilt,ppm,ownerYaw,fort=false,unit=false,damage=0,w
   }
   meshes.push({a,color,vert,index:geom.index?.array,material});
  });
+ // Reserve room for moving parts which can swing outside the static silhouette.
+ if(root.userData.spriteBounds)for(const [x,y,z] of root.userData.spriteBounds){
+  const u=(x*ca-z*sa)*ppm,v=((x*sa+z*ca)*st-y*ct)*ppm;
+  x0=min(x0,u);x1=max(x1,u);y0=min(y0,v);y1=max(y1,v);
+ }
  x0=portrait?portrait.x:floor(x0)-2;y0=portrait?portrait.y:floor(y0)-2;
  const W=portrait?portrait.width:Math.ceil(x1-x0)+2,H=portrait?portrait.height:Math.ceil(y1-y0)+2;
  if(!(W>0&&H>0&&W*H<3000000))return;
- const ctx=portrait?.ctx||paper(W,H),pix=portrait?.image||ctx.createImageData(W,H),dst=pix.data;
+ const ctx=overlay?null:portrait?.ctx||paper(W,H),pix=overlay?new ImageData(W,H):portrait?.image||ctx.createImageData(W,H),dst=pix.data;
  const dep=(portrait?.depth||new Float32Array(W*H)).fill(-1e9);
  if(portrait)dst.fill(0);
  for(let {a,color:C,vert:P,index:I,material:tex} of meshes){
@@ -403,7 +417,7 @@ function renderAsset(root,yaw,tilt,ppm,ownerYaw,fort=false,unit=false,damage=0,w
   const f=1-(portrait?.046:.114)*a;
   for(let k=0;k<3;k++)dst[i*4+k]*=f;
  }
- ctx.putImageData(pix,0,0);
+ if(!overlay)ctx.putImageData(pix,0,0);
  if(portrait)return;
  // Preserve depth at sprite resolution for individual troops behind crenels or inside arches.
  let depth;
@@ -411,6 +425,7 @@ function renderAsset(root,yaw,tilt,ppm,ownerYaw,fort=false,unit=false,damage=0,w
   depth=new Int16Array(dep.length);
   for(let i=0;i<depth.length;i++)depth[i]=dep[i]<-1e6?-32768:round(dep[i]*512/ppm);
  }
+ if(overlay)return {x:x0/ppm,y:y0/ppm,pixels:pix,depth};
  let roof;
  if(!unit&&root.name!=='Masonry bridge'){
   // Keep opaque bounds for each screen column. Flames sit on the roof or
@@ -425,7 +440,7 @@ function renderAsset(root,yaw,tilt,ppm,ownerYaw,fort=false,unit=false,damage=0,w
    roof[i*2]=top;roof[i*2+1]=end;
   }
  }
- const print=(unit||ppm<=48||landmark)&&tilt>.1&&root.name!=='Masonry bridge'?contactPrint(meshes,ppm,yaw+ownerYaw,st,ct,unit||landmark&&ppm>=48):null;
+ const print=(unit||ppm<=48||landmark||root.userData.contact)&&tilt>.1&&root.name!=='Masonry bridge'&&root.name!=='Stronghold mechanism'?contactPrint(meshes,ppm,yaw+ownerYaw,st,ct,unit||landmark&&ppm>=48):null;
  return {img:ctx.canvas,print,x:x0/ppm,y:y0/ppm,w:W/ppm,h:H/ppm,depth,roof,ppm,pixels:unit?pix:null};
 }
 export function rasterFolk(model,yaw,tilt,ppm,viewport){
@@ -810,8 +825,8 @@ function water(ctx,art,s,focus,scale,time,draws,project){
  const st=sin(focus.tilt),ct=cos(focus.tilt),sa=sin(focus.angle),ca=cos(focus.angle);
  const b=m.bases[0],origin=project(b.x,b.z,.85-m.land(b.x,b.z));
  const width=innerWidth,height=innerHeight;
- const flow=time*(.69+.38*wind+.52*rain);
- const factor=min(.65,1100/width,760/height),W=Math.ceil(width*factor),H=Math.ceil(height*factor);
+ const flow=time*.71;
+ const factor=width<960?min(.65,760/height):min(.91,1720/width,972/height),W=Math.ceil(width*factor),H=Math.ceil(height*factor);
  const zReach=(width*abs(sa)+height*abs(ca)/st)*.5/scale+3;
  const z0=max(-32,focus.z-zReach),z1=min(m.size+32,focus.z+zReach);
  const first=floor(z0/32),end=Math.ceil(z1/32);
@@ -837,16 +852,27 @@ function water(ctx,art,s,focus,scale,time,draws,project){
  ctx.translate(-b.x,-b.z);
  const world=ctx.getTransform();
  ctx.clip(art.river);
+ if(ice){
+  frozenChannel(ctx,art,first,end,scale);
+  ctx.restore();return
+ }
+ // Broad sky reflected in the water, with a warmer horizon and deeper
+ // blue beneath the camera. The precise bank polygon clips the gradient.
+ const sky=ctx.createLinearGradient(focus.x-14*sa,focus.z-14*ca,focus.x+14*sa,focus.z+14*ca);
+ sky.addColorStop(0,'#c6ecff58');sky.addColorStop(.52,'#389eae14');sky.addColorStop(1,'#0e395047');
+ ctx.fillStyle=sky;ctx.fill(art.river);
+
  if(!mirror||mirror.canvas.width!==W||mirror.canvas.height!==H)mirror=paper(W,H);
  const g=mirror;
  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,W,H);
  g.setTransform(factor,0,0,-factor,0,0);
  let top=height,bottom=0,x0=width,x1=0;
- for(const {v,pic,q,r,lift,motion} of draws){
+ for(const {v,pic,q,r,lift=0,motion} of draws){
   if(!pic||v.site)continue;
   const bridge=v.kind==='bridge',size=v.kind==='node'?r:scale;
   if(!bridge&&abs(v.x-m.river(v.z))-m.half(v.z)>5+size*(pic.w+pic.h)/scale)continue;
-  // A bridge needs the correct perspective on the underside of its arches.
+  // Site sprites omit lift, so the default above keeps their reflected
+  // bounds finite. For bridges sample the underside of each arch.
   const p=bridge?sprite(s,v,{angle:focus.angle,tilt:-focus.tilt},time)||pic:pic;
   const y=q.y+scale*ct*(bridge?.95:2*(max(.02,m.land(v.x,v.z))+lift));
   const left=q.x+p.x*size,up=y-size*(p.y+p.h);
@@ -867,40 +893,38 @@ function water(ctx,art,s,focus,scale,time,draws,project){
  if(n>0&&bottom>top){
   // Distort the small mirror first. A single clipped blit avoids applying
   // an antialiased bank mask to hundreds of full-resolution scanlines.
-  if(ice)ctx.globalAlpha=.112;
-  else{
    if(!ripples||ripples.canvas.width!==W||ripples.canvas.height!==H)ripples=paper(W,H);
    ripples.clearRect(0,0,W,H);
-   const strip=max(1,round(scale*factor*.093)),wave=(.8+wind+rain)*scale*factor*.042;
+   const strip=max(1,round(scale*factor*.057),floor(H/350)),wave=(.94+wind+rain)*scale*factor*.065;
    for(let row=max(0,floor(top*factor));row<min(H,bottom*factor);row+=strip){
     const k=(row/factor-origin.y)/scale;
     const chop=sin(k*6.7+flow*3)+.77*sin(k*19.1-flow*4.2)+.54*cos(k*43+flow);
-    ripples.globalAlpha=clamp(.53-.127*wind+.079*chop-.09*rain,.19,.68);
+    ripples.globalAlpha=clamp(.66-.127*wind+.083*chop-.09*rain,.24,.8);
     ripples.drawImage(g.canvas,a,row,n,strip,chop*wave+a,row,n,strip);
    }
-  }
-  ctx.drawImage((ice?g:ripples).canvas,0,0,W/factor,H/factor);
+  ctx.drawImage(ripples.canvas,0,0,W/factor,H/factor);
  }
  ctx.setTransform(world);
+ currents(ctx,m,first,end,z0,z1,time,scale,wind,rain);
  for(let layer=0;layer<5;layer++){
-  ctx.globalAlpha=ice?.27:layer===0?.12:.17+.102*layer;
+  ctx.globalAlpha=layer===0?.12:.17+.102*layer;
   ctx.strokeStyle=layer===0?'#142e40':layer===1?'#91d5cd':'#edfff8';
   ctx.lineWidth=layer===0?.127:.041+wind*.021;
   ctx.beginPath();
   for(let cell=first;cell<end;cell++)for(let j=layer;j<240;j+=5){
-   const i=cell*240+j,z=cell*32+(j*.279+(ice?0:flow*(1+.114*cos(i))))%32;
+   const i=cell*240+j,side=sin(i*2.3999+sin(i*1.684)*8.252),z=cell*32+(j*.279+flow*(1-.55*side*side))%32;
    if(z<z0||z>z1)continue;
-   const x=m.river(z)+sin(i*2.3999+sin(i*1.684)*8.252)*m.half(z)*.984;
+   const x=m.river(z)+side*m.half(z)*.984;
    const ax=x-b.x,az=z-b.z,u=origin.x+(ax*ca-az*sa)*scale,h=origin.y+(ax*sa+az*ca)*scale*st;
    if(u< -scale||u>width+scale||h< -scale||h>height+scale)continue;
-   const crest=ice?.45:.54+.46*sin(flow*2+i*19);
+   const crest=.54+.46*sin(flow*2+i*19);
    const length=(.23+((i*17)%47)/47)*crest*(layer>2?.48:1.04);
    const dy=.112*cos(i*.212);
    ctx.moveTo(x,z);ctx.quadraticCurveTo(x+.49*length,z+dy-.065,x+length,z+dy);
   }
   ctx.stroke();
  }
- if(!ice){
+ {
   ctx.lineWidth=.064;ctx.strokeStyle='#c9ede9';ctx.globalAlpha=.6;
   ctx.setLineDash([.38,.69,.12,1.3,1,.44]);ctx.lineDashOffset=-flow;
   for(const sign of [-1,1]){
@@ -912,24 +936,8 @@ function water(ctx,art,s,focus,scale,time,draws,project){
    ctx.stroke();
   }
   ctx.setLineDash([]);
-  // Successive arcs spread from the hull and drift downstream as they fade.
-  for(const {v} of draws)if(v.kind==='u'&&items[v.def].ship&&v.action==='walk'){
-   ctx.save();ctx.translate(v.x,v.z);ctx.rotate(-v.angle);
-   const bow=items[v.def].req>=7?2.36:1.55;
-   ctx.strokeStyle='#e7ffff';
-   for(let j=0;j<7;j++){
-    const a=(time*.83+v.id*.164+j/7)%1;
-    const v0=bow-.68-a*5.45,w=.54+1.12*a;
-    ctx.globalAlpha=.54*(1-a);
-    ctx.lineWidth=.039+.106*(1-a);
-    ctx.beginPath();
-    for(let d of [-1,1]){
-     ctx.moveTo(d*w*.78,v0);
-     ctx.quadraticCurveTo(d*(w+.07),v0-.26,d*(w+.24),v0-.92);
-    }
-    ctx.stroke();
-   }
-   ctx.restore();
+  for(const {v,q} of draws)if(v.kind==='u'&&items[v.def].ship&&v.action==='walk'&&!(v.frozen>s.time)){
+   boatFoam(ctx,v,q,screen,scale,ca,sa,st,time,items[v.def].req>=7||isNorthShip(v.viking))
   }
   if(rain>.01){
    ctx.lineWidth=.058;ctx.strokeStyle='#dcfcff';
@@ -1177,16 +1185,18 @@ function industry(ctx,s,el,scale,focus,time){
 export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs){
  if(!last||last.map!==s.map){
   if(last)for(const model of last.forts.values())model.userData.dispose?.();
-  last?.relics?.clear();last?.villagers?.clear();
+  last?.relics?.clear();last?.villagers?.clear();last?.villages?.clear();last?.castles?.clear();
   last=mapArt(s);
   last.villagers=villagers();
   last.relics=relicLayer(renderAsset);
+  last.castles=strongholdLayer(renderAsset);
+  last.villages=villageLayer(renderAsset);
  }
  const st=sin(focus.tilt),ct=cos(focus.tilt),sa=sin(focus.angle),ca=cos(focus.angle);
  ctx.save();
  last.streets.sync();
  drawGround(ctx,last,s,project,scale,focus,time);
- const draws=[],walls=[],troops=[];
+ const draws=[],walls=[],troops=[],clearings=[];
  // Discard distant resources before asking the terrain for their elevation.
  const halfWidth=innerWidth/(2*scale),halfHeight=innerHeight/(2*scale);
  const nearby=v=>{
@@ -1195,14 +1205,19 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs){
  };
  function add(v){
   if(v.gone||v.amount<=0||v.hidden)return;
-  const unit=v.kind==='u'||v.kind==='horse',fort=v.kind==='b'&&isFort(items[v.def]);
+  const unit=v.kind==='u'||v.kind==='horse',castle=v.kind==='b'&&v.stronghold;
+  const village=v.kind==='b'&&v.village,fort=castle||village||v.kind==='b'&&isFort(items[v.def]);
   const b=v.kind==='b'&&!fort;
   const r=scale*(b?footprint(items[v.def]):v.kind==='drop'?sackRadius:v.r);
-  const edge=v.kind==='horse'?scale*2.6:v.type==='wood'?r*5.4:fort?scale*((v.span||5.6)*.5+2):b?2*items[v.def].radius*buildingScale(items[v.def])*scale:r*2;
+  const edge=village?scale*6.2:castle?scale*8.9:v.kind==='horse'?scale*2.6:v.type==='wood'?r*5.4:fort?scale*((v.span||5.6)*.5+2):b?2*items[v.def].radius*buildingScale(items[v.def])*scale:r*2;
   let x=v.x,z=v.z,lift=0;
   if(unit){
    if(v.action==='climb'){x+=.1*sin(v.angle||0);z+=.1*cos(v.angle||0)}
    lift=(v.lift||0)*blend+(v.oldLift??v.lift??0)*(1-blend);
+   if(v.rampart){
+    const base=s.players[v.team]
+    lift=v.rampart+max(.02,s.map.land(base.x,base.z))-max(.02,s.map.land(x,z))
+   }
    if(v.action==='walk'||v.action==='climb'){
     x+=((v.oldX??x)-x)*(1-blend);z+=((v.oldZ??z)-z)*(1-blend);
    }
@@ -1210,14 +1225,22 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs){
   const q=project(x,z,lift);
   if(q.x<-edge||q.x>innerWidth+edge||q.y<-edge||q.y>innerHeight+max(edge*2,r*5.5))return;
   const el={v,q,r,lift,y:q.y+lift*ct*scale-(v.kind==='bridge'?r*1.24:0)};
+  // Thin only the near-side canopy that crosses the market or gate in
+  // screen space. Keep the tree, its resource, motion and shadow intact.
+  if(scale>20){
+   if(village)clearings.push({x:q.x,y:q.y-.39*ct*scale,rx:scale*2.7*(v.villageScale||1),ry:scale*1.9*(v.villageScale||1)})
+   if(castle&&ca>.25)clearings.push({x:q.x-5*sa*scale,y:q.y+scale*(5*ca*st-ct),rx:scale*2.08,ry:scale*1.84})
+  }
   const node=v.kind==='node';
   const resident=v.kind==='u'&&!v.riding&&folkRole(v)
-  if(v.kind==='drop')el.pic=satchelSprite(v,focus)
+  if(village)el.pic=last.villages(s,v,focus,time,scale,prefs?.effects!==false)
+  else if(castle)el.pic=last.castles(s,v,focus)
+  else if(v.kind==='drop')el.pic=satchelSprite(v,focus)
   else if(resident)el.pic=last.villagers.draw(s,v,focus,time,x,z,scale)
   else if(v.kind!=='ruin'&&v.kind!=='corpse')el.pic=v.kind==='horse'?looseImage(v,focus,time):node?resource(v.type,v.id,s.w.season,s.map.biome):(fishingSprite(s,v,focus,time,(rig,...args)=>{rig.scale.multiplyScalar(unitScale(items[v.def],v));return renderAsset(rig,...args)})??sprite(s,v,focus,time,prefs));
   if(v.type==='wood')el.motion=treeMotion(v,s.w,time,ca,sa*st)
   if(el.pic?.depth&&!v.site){
-   if(v.kind==='u'&&items[v.def].ship)q.y+=scale*.075*sin(time*1.67+v.id)*ct;
+   if(v.kind==='u'&&items[v.def].ship){if(!s.w.winter)q.y+=scale*.075*sin(time*1.67+v.id)*ct;}
    else if(!resident&&v.kind==='u'&&v.action==='walk'&&!items[v.def].siege)q.y-=scale*.092*unitScale(items[v.def],v)*abs(sin(time*6.4+v.id));
    el.left=q.x/scale+el.pic.x;el.top=q.y/scale+el.pic.y;
    el.z=(x*sa+z*ca)*ct+(max(.02,s.map.land(x,z))+lift)*st;
@@ -1288,13 +1311,22 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs){
   }
   if(v.site)ctx.globalAlpha=.79;
   const img=el.near?behindStone(el,el.near):pic.img;
-  if(tree)drawTree(ctx,pic,x,y,size,el.motion,denseStand)
+  if(tree){
+   for(const c of clearings){
+    if(y<c.y||abs(x-c.x)>c.rx+1.9*size)continue
+    const d=Math.hypot((x-c.x)/(c.rx+size),(y+pic.y*size*.56-c.y)/(c.ry+1.78*size))
+    ctx.globalAlpha=min(ctx.globalAlpha,max(.17,(d-.33)*1.47))
+   }
+   drawTree(ctx,pic,x,y,size,el.motion,denseStand||ctx.globalAlpha<1)
+  }
   else ctx.drawImage(img,0,0,pic.img.width,pic.img.height,x+size*pic.x,y+size*pic.y*fraction,size*pic.w,size*pic.h*fraction);
   ctx.globalAlpha=1;
+  if(v.stronghold&&v.kind==='b'&&!v.site)strongholdDetails(ctx,el,s,scale,time,prefs?.effects!==false)
   if(v.kind==='sanctum'){relicLight(ctx,el,scale,time,prefs?.effects!==false);continue}
   if(v.kind==='u'&&prefs?.effects!==false&&(v.vigil||v.omen?.until>s.time)&&(!el.near||visibleFeet(el,scale)))omenLight(ctx,v,q,scale,time,st,ct,s)
   if((v.kind==='b'||v.kind==='bridge')&&!v.site)fire(ctx,s,el,project,scale,focus,time);
-  if(v.viking||v.norse||v.nettedUntil>s.time)vikingCanvas(ctx,s,el,scale,focus,time);
+  if(v.village){if(prefs?.effects!==false)industry(ctx,s,el,scale,focus,time)}
+  else if(v.viking||v.norse||v.nettedUntil>s.time)vikingCanvas(ctx,s,el,scale,focus,time);
   else if(v.kind==='u'||v.kind==='b')industry(ctx,s,el,scale*(v.kind==='u'?unitScale(items[v.def],v):1),focus,time);
   if(v.kind==='u'&&v.action==='work')fishWork(ctx,el,s,project,scale,focus,time);
 

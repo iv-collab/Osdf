@@ -1,5 +1,5 @@
-Empire Skirmish · Shield Wall
-Windows x64   /   Version 2.10.0
+Empire Skirmish · Battle Ranks
+Windows x64   /   Version 2.11.0
 
 PLAY
 1. Right-click the downloaded ZIP file and choose Extract All.
@@ -11,11 +11,128 @@ How to Play explains the controls and objectives. Select a hero or an
 elite unit and choose Inspect to open the 3D gallery. Rotate the models,
 watch combat animations or compare farm and granary levels.
 
+Independent strongholds and village trade
+-----------------------------------------
+Start a new match and choose Strongholds, Castle style and Stronghold HP.
+Pick up to four castles. Their health ranges from 25,000 to 50,000 HP.
+Automatic places castles according to the map size and available land.
+Requesting a fixed count can increase the map size on crowded maps.
+
+Each castle has a peaceful village 20–30 m from its centre. Look for a
+church, windmill and striped stall. Tap the village, its diamond on the
+expanded map, or open Strongholds (Shift + U) and choose a castle.
+Select Connect trade. Each connected market pays 1 gold per game second.
+The link costs nothing, survives a siege and stays in your save. Visit
+centres the camera on the village. Find on map shows the castle.
+
+Keep everyone, including workers, more than 10 m from independent walls.
+Six archers guard the towers and walls. A hero and four wardens protect
+the gate. Beware of ballista bolts and boiling oil near the walls.
+
+After Epoch IV, open Strongholds and pay 1,000 treasury gold. For one
+game year (9 minutes), that garrison attacks only your enemies. Pay
+again on expiry to restore loyalty. Each castle decides separately.
+Trading with a village gives no protection from the castle.
+
+To lay siege, select troops and order them to attack the keep. Defeat
+it to recruit the survivors with their equipment, skills and ranks.
+Send a soldier or hero within 3 m of the hoard to collect random epic
+weapons, an artefact, an Immortal Stone and a crystal with Auto-loot.
+
 NAVIGATION
 Full navigation is the default. Choose Heroes to open the roster.
 Choose Short on the battlefield for more map space, then Full to restore
 the extra controls. You can also choose Full or Short under Settings >
 Navigation. Both layouts use the same saves and keyboard shortcuts.
+
+BUILDING GRID AND WORKERS
+In Full navigation, the building grid shows Economy and Military
+shortcuts. Click an era or press Shift + 1 through Shift + 8 to see
+its buildings. Click a lock to check the requirements. Right-click a
+tile to find an existing building of that type. Click the hammer to
+return to quick builds. Press B to open the full catalogue.
+
+Click a worker count beside a resource to select its gatherers.
+Select a resource on the map and choose Send worker to assign the
+nearest available villager. Press I to find an idle worker.
+
+STOPPING ORDERS
+Triple-click or triple-tap the same unit to stop that unit alone and
+clear the selection. To cancel orders for the whole selection, choose
+Stop or press X. This also clears the selection.
+
+BATTLEFIELD MAP
+Press V to expand the map. Drag to pan and scroll to zoom, or choose
+1×, 2× or 4×. Click a point to move the camera.
+City returns to your settlement. Selection frames your chosen units.
+The 45° button rotates the map. Choose N to face north again.
+
+Full navigation shows attack, fire and nearby enemy notifications
+beside the map. Choose an active threat to visit the danger. Choose
+it again to cycle through attack or intrusion sites. For a fire,
+choose Douse fire to send two available workers.
+
+Attack     Red crossed swords mark enemy strikes for 6 seconds.
+Wall       Gold shields warn of enemies within 20 m of a wall or gate.
+Building   Purple diamonds warn of enemies within 10 m of a building.
+
+WINTER CROSSINGS
+Winter freezes ships in place. Land units can walk across the ice.
+The Thaw countdown shows the time left and how many of your units
+are exposed. Click the countdown to select them. Move them to a bank
+or bridge before the timer reaches zero. Units left on the ice drown
+when spring begins. Bridge decks are safe. Ships can sail again.
+
+REPAIRS AND REBUILDING
+Select a damaged building and choose Repair, or select its ruins and
+choose Rebuild. For unfinished construction or an upgrade, choose
+Builders. Pick villagers by name, distance and current task.
+Use Nearest, Idle or All to choose a crew quickly. Select a villager
+again to remove them, or choose Clear to start over. Check the cost,
+then choose Send crew. Only the chosen villagers receive the order.
+
+Crews spend wood as they repair. With limited wood, they can make
+partial repairs. Fire crews can put out flames even if the wood store
+is empty. Rebuilding requires the full cost of a new foundation.
+
+BATTLE RANKS
+Warriors and named heroes earn promotions from their own kills. A new
+warrior starts at Soldier with no chevrons. A named hero starts with
+one star. Each promotion adds one chevron or star. Select a fighter
+to see their rank badge next to the portrait.
+
+Rank       Kills needed    Warrior chevrons    Hero stars
+Soldier          0                 0                1
+Veteran          5                 1                2
+Officer         15                 2                3
+Captain         35                 3                4
+General         70                 4                5
+Hero           120                 5                6
+
+At Hero rank a regular warrior has five chevrons. This title does
+not unlock a named hero's powers. Rank is separate from skill training. A saved
+unit keeps its kills when you update the game.
+
+RANGED COMBAT
+Select a ranged fighter and open Archery or press Shift + Y. Choose an
+era to check the weapon, training cost and skill. Choose Train to queue
+a fighter at a military building of that era. Choose Activate to use
+the selected era's skill. For a mixed force, choose Use skills on
+the battlefield to activate each ready shooter's own skill.
+
+Era    Skill            Effect
+I      Steady Aim       Extra range and damage
+II     Fire Arrows      Set buildings and troops on fire
+III    Bodkin Volley    Pierce armour and deal more damage
+IV     Pinning Shot     Slow targets and extend range
+V      Powder Charge    Add fire and damage
+VI     Rolling Volley   Fire faster
+VII    Rifled Shot      Extend range and pierce armour
+VIII   Deadeye          Increase damage and range
+
+The fighter's own era determines the skill. Use bows and slings against
+light infantry, crossbows and guns against heavy troops, and rifles
+against enemy shooters. Keep vulnerable archers behind your shields.
 
 SHIELD WALL
 Select at least two shield bearers on foot. Click Shield Wall or
@@ -43,7 +160,15 @@ troops and Ctrl + A selects the entire army.
 Open Orders, choose Upgrade skills, then select a skill and Train all.
 Each eligible soldier spends one of their own points. Auto-fit all
 checks each selected unit's bag for upgrades without buying items.
-Auto on loot repeats the check after purchases, pickups and level-ups.
+Auto-equip repeats the check after purchases, pickups and level-ups.
+
+AUTO-LOOT
+Field soldiers and heroes collect loot within 3 m while following
+their orders. This starts enabled. Toggle Auto-loot in Bag for one
+fighter or in Orders for a group. Gold and crafting materials can
+still be collected when a bag is full. Extra gear stays on the field
+for another unit. Dropped personal satchels require manual pickup.
+Turn on Auto-equip separately to wear newly collected upgrades.
 
 ROYAL POWERS
 Open Ruler & arms before the match to choose Crown, Obsidian or
@@ -67,14 +192,32 @@ Choose up to four Viking tribes for a new skirmish. Each tribe sends
 a separate winter raid. The first raid starts after three seasons and
 the others follow at 25-second intervals. Open Vikings under More or
 press Shift + J, then select a tribe. Find camp locates its longhouse.
-Destroy that longhouse to stop that tribe's raids. Free Build stays
-peaceful even when your saved settings include Viking tribes.
+Destroy the original longhouse to stop that tribe's raids. Burnt clan
+buildings can leave epic weapons, artifacts or Immortal Stones. Free
+Build stays peaceful even when your settings include Viking tribes.
+
+Viking villages grow, research upgrades, fortify their borders and
+raise fleets. Each clan can support up to 100 units, including ships
+and passengers. Expand Village report to inspect the garrison, ships,
+buildings, research and sagas. Select a row to locate it on the map.
+
+From Era IV, choose Buy peace to pay one clan 1,000 gold for one
+season (2 minutes 15 seconds). Other clans are unaffected. Auto-renew
+pays again at expiry if you have enough gold. Switching it off keeps
+the current season paid. Peace ends if the next payment fails.
 
 You can also choose up to four volcanoes. Selecting a volcano on a small
 map expands the map to 3x. Choosing a smaller map turns volcanoes off.
 Tap the volcano clock or press Shift + V repeatedly to visit each crater.
 Lava burns everything within 30 metres for 18 seconds every two game
 years. Move troops outside the rings when the warning appears.
+
+FREE CITY DEFENCES
+Keep armed troops more than 10 m from a free city's walls. Its guards
+fire on nearby intruders even during peace. Workers visiting a market
+can pass safely. After a breach, guards can pursue intruders up to
+20 m outside. When fighting ends, the city spends its own resources
+to restore buildings and replace defenders.
 
 PEOPLE AND GROUP ORDERS
 Open People to inspect your villagers. You can also use Shift + T on
@@ -122,7 +265,7 @@ Saving the battle preserves the timers.
 GEAR AND INVENTORY
 Select a hero, soldier or worker, press U and choose Bag.
 Choose Auto-equip now to fit the best gear the unit can wear at its
-level. Enable Auto on loot to repeat the check after pickups, purchases
+level. Enable Auto-equip to repeat the check after pickups, purchases
 and level-ups. Heavy equipment slows movement and attacks. Weapons have
 the biggest effect on attack speed. Items in the bag add no weight.
 
@@ -209,16 +352,18 @@ action and F8 to return to the battle.
 
 HD GRAPHICS
 Open Settings and choose a Rendering option before starting or resuming
-a battle. Try High detail on a desktop. For Ultra HD, choose Native to
-match your display resolution up to 4K. Press F11 to fill the screen.
-For a higher rendering cost, choose 4K and Ray shadows with effects on.
-This option traces contact shadows in screen space on supported WebGL 2
-devices. It works independently of NVIDIA RTX and DLSS.
+a battle. Press F11 to fill the screen. Native matches your display
+resolution up to 4K.
 
-High detail and Native use 2K materials. Turn on Weather, particles and
-light for ambient occlusion and bloom on supported graphics cards.
-Ambient occlusion adds shadow where objects meet. Bloom gives bright
-objects a soft glow.
+Choose Native · up to 4K or 4K · HDR lighting for 4K stone, timber and
+plaster textures. They require WebGL 2 with support for 4096-pixel
+textures. High detail uses 2K textures.
+
+With effects enabled, 4K · HDR lighting uses a high dynamic range
+buffer on supported devices. Ray shadows add contact detail, and tone
+mapping fits bright and dark areas to a standard SDR display.
+Turn on Weather, particles and light for soft highlights and deeper
+shadows where surfaces meet.
 
 If motion stutters during a siege, try Performance. On a phone, start
 with Balanced or use Performance to reduce battery use. Rendering changes
@@ -288,11 +433,11 @@ Choose Build, select a building and tap a valid spot to place it directly.
 For a wall, tap its two endpoints or drag from start to finish.
 
 SAVES
-Use Save game in the battle menu before quitting. To upgrade from 2.9.0,
-2.8.0, 2.7.0, 2.6.0, 2.5.0, 2.4.2, 2.4.1 or 2.4.0, close the game and
-extract the new ZIP to a fresh folder. Choose Continue on the same Windows
-account. This edition shares a local save with earlier Windows editions
-of Epochs of Empire.
+Use Save game in the battle menu before quitting. To upgrade from 2.10.0,
+2.9.0, 2.8.0, 2.7.0, 2.6.0, 2.5.0, 2.4.2, 2.4.1 or 2.4.0, close the
+game and extract the new ZIP to a fresh folder. Choose Continue on the
+same Windows account. This edition shares a local save with earlier
+Windows editions of Epochs of Empire.
 You can move the game folder without moving the save.
 
 %LOCALAPPDATA%\Epochs of Empire\WebView

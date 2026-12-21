@@ -1,3 +1,4 @@
+import {bankFlow,waveSlopes} from './river-detail.js'
 import {vents} from './caldera.js'
 import {siteWear} from './relic-ground.js'
 import {stoneFacet,headlands as escarpment} from './stonework.js'
@@ -47,17 +48,19 @@ function fields(){
 }
 // A tiling crack pattern, fixed in world coordinates after the river freezes.
 function frost(){
- const N=256,m=16,R=seeded(2817),points=Array.from({length:m*m},()=>[R(),R()]),bytes=new Uint8Array(N*N*4);
+ const N=512,m=16,R=seeded(2817),points=Array.from({length:m*m},()=>[R(),R(),R()]),bytes=new Uint8ClampedArray(N*N*4);
  for(let z=0;z<N;z++)for(let x=0;x<N;x++){
     let u=x*m/N,v=z*m/N,a=u|0,b=v|0,d0=8,d1=8,shade=0;
     for(let i=a-1;i<=a+1;i++)for(let j=b-1;j<=b+1;j++){
       const p=points[((j+m)%m)*m+(i+m)%m],d=(u-i-p[0])**2+(v-j-p[1])**2;
-      if(d<d0){d1=d0;d0=d;shade=p[1]}else if(d<d1)d1=d;
+      if(d<d0){d1=d0;d0=d;shade=.11+p[2]*.74-.34*(u-i-p[0])-.14*(v-j-p[1])}else if(d<d1)d1=d;
     }
     const idx=4*(z*N+x);
-    bytes[idx]=255*smooth(1-10*(Math.sqrt(d1)-Math.sqrt(d0)));bytes[idx+1]=shade*255;bytes[idx+3]=255;
+    const rim=Math.sqrt(d1)-Math.sqrt(d0)
+    bytes[idx]=255*smooth(1-11*rim);bytes[idx+1]=255*shade*(.46+.54*smooth(6*rim));
  }
- return dataTexture(bytes,N,true);
+ waveSlopes(bytes,N,R)
+ return dataTexture(new Uint8Array(bytes.buffer),N,true);
 }
 function roadMap(map,nodes){
  const paved=paving(map),mask=roadMask(map,nodes,paved.paint),tex=dataTexture(mask.pix,mask.N);
@@ -92,7 +95,7 @@ function fieldMaterial(U,map,water=false){
     varying float vRelicWear;
     varying vec3 vTerrain;
     varying vec2 vCoast;
-    uniform sampler2D uSplat,uField,uFrost,uMirror,uTurf,uPaving;
+    uniform sampler2D uSplat,uField,uFrost,uMirror,uTurf,uPaving,uStoneFlow;
     uniform vec4 uBases[4];
     uniform mat4 uReflect;
     uniform float uShine,uRun,uGrazing;
@@ -125,7 +128,17 @@ function fieldMaterial(U,map,water=false){
      vec4 wavelet=texture2D(uField,windUV*vec2(.045,.273)+vec2(.003,-.077)*time+.008*(swell.bg-.5));
      vec4 wave=texture2D(uField,windUV*vec2(.034,.12)+time*vec2(.003,-.036)+.03*(wavelet.rg-.5));
      swell=mix(swell,wave,.7*lake);
-     vec2 slope=(roll.ba-.5)*.42+(swell.ba-.5)*.46+(ripple.ab-.5)*(.13+.31*gust)+(wavelet.ba-.5)*(.23+.32*gust);
+     // A second moving wave spectrum supplies correlated slope pairs.
+     // Sample in the channel frame so the crests follow each bend.
+     vec2 flowUV=streamUV+.11*(roll.gb-.5);
+     vec4 rock=texture2D(uStoneFlow,vec2(.5*step(0.,vTerrain.y)+clamp((1.+vCoast.x)/12.,.001,.499),p.y/uSize));
+     rock*=1.-smoothstep(2.,4.7,vCoast.x);
+     float deflect=(rock.b-.502)*(1.-smoothstep(1.7,2.,vCoast.x));
+     flowUV.x+=.22*deflect;
+     vec2 surge=texture2D(uFrost,flowUV*vec2(.067,.098)-time*vec2(.001,.067)).ba-.5;
+     vec2 chop=texture2D(uFrost,windUV*vec2(.127,.206)+time*vec2(.011,-.078)+.018*surge).ba-.5;
+     vec2 slope=(roll.ba-.5)*.24+(swell.ba-.5)*.28+(ripple.ab-.5)*(.07+.14*gust)+(wavelet.ba-.5)*(.10+.20*gust);
+     slope+=surge*vec2(.29,.53)+chop*vec2(.26,.41)*(.42+gust)+vec2(.23*deflect,0.);
      // Interference around the upstream nose and the widening V behind it.
      vec4 pier=abs(p.y-uPiers[0].y)<abs(p.y-uPiers[1].y)?uPiers[0]:uPiers[1];
      if(abs(p.y-uPiers[2].y)<abs(p.y-pier.y))pier=uPiers[2];
@@ -146,17 +159,26 @@ function fieldMaterial(U,map,water=false){
        float stern=-dot(delta,pose.zw);
        float beam=abs(dot(delta,vec2(pose.w,-pose.z)));
        float line=abs(beam-(.73+.235*stern+.28*(swell.r-.5)));
-       float bow=(1.-smoothstep(.05,.46+.03*stern,line))*smoothstep(-2.87,-1.59,stern);
+       float bow=(1.-smoothstep(.05,max(.24,.46+.03*stern),line))*smoothstep(-2.87,-1.59,stern);
        float churn=(1.-smoothstep(.13,1.1,beam))*smoothstep(1.7,3.54,stern)*(.35+.56*ripple.b);
        float comet=1.-smoothstep(.09,.37,abs(beam-(.92+.176*stern+.07*cos(stern*7.-time*6.))));
        comet*=smoothstep(.4,2.4,stern)*smoothstep(.21,.67,ripple.r)*.72;
        curl=max(curl,max(comet,max(churn,bow))*(1.-smoothstep(1.2,8.9,stern)));
      }
-     slope+=curl*(ripple.rg-.5)*.41;
-     float foam=curl*smoothstep(.4,.8,swell.b*.7+ripple.r*.52)*(.34+.4*gust)*(.6+.51*wavelet.r);
-     float wash=vCoast.x+.37*(swell.g-.5)+.29*(ripple.b-.5)+.084*current;
-     foam+=(.12+.55*gust)*(1.-smoothstep(.02,.21,abs(wash-.13)))*smoothstep(.32,.68,ripple.b);
-     foam+=.21*gust*(1.-smoothstep(.01,.14,abs(wash-.62)))*smoothstep(.5,.84,swell.a);
+     curl=max(curl,max(rock.r,rock.g*.89));
+     slope+=curl*((ripple.rg-.5)*.44+chop*.24);
+     // A film of entrained bubbles lags the fast current. At the edges
+     // blend toward a slower backwash rather than stretching one UV over time.
+     vec2 washUV=flowUV*vec2(.123,.094)+.019*surge+.009*chop;
+     vec4 film=texture2D(uField,washUV-time*vec2(-.003,.045));
+     vec4 eddy=texture2D(uField,washUV*1.35+.021*(swell.gb-.5)-time*vec2(.001,.022));
+     film=mix(film,eddy,shoal*.7);
+     float frothGrain=film.b*.4+film.a*.33+film.r*.27;
+     float foam=curl*(.14+.96*smoothstep(.33,.71,frothGrain+.12*curl))*(.67+.34*gust);
+     float wash=vCoast.x+.32*(swell.g-.5)+.22*surge.y+.084*current;
+     foam+=(.28+.47*gust)*(1.-smoothstep(.0,.24,abs(wash-.14)))*smoothstep(.34,.66,frothGrain);
+     foam+=.25*gust*(1.-smoothstep(.01,.17,abs(wash-.62)))*smoothstep(.5,.8,film.a);
+     foam+=.38*rock.r+.13*smoothstep(.66,.78,frothGrain)*gust;
      float rings=0.;
      if(uRain>.012){
        // Each droplet has an independent impact time, location and radius.
@@ -179,24 +201,27 @@ function fieldMaterial(U,map,water=false){
        }
      }
      // The bed is anchored to the ground beneath the moving surface.
-     vec2 refraction=slope*(.049+.062*gust);
+     vec2 refraction=slope*(.122+.085*gust)*smoothstep(-.05,1.3,vCoast.x)*(1.-smoothstep(.21,.76,uSnow));
      vec4 bed=texture2D(uField,(p+refraction)*.114);
-     float deep=smoothstep(-.16,3.8,vCoast.x+.44*(bed.g-.5)+.25*(bed.b-.5));
-     vec2 pebble=texture2D(uFrost,(p+refraction)*.25+.007*bed.rb).rg;
-     float shingle=smoothstep(.18,.86,bed.b*.49+pebble.y*.29+bed.g*.22);
-     vec3 silt=mix(vec3(.033,.063,.056),vec3(.216,.212,.123),shingle)*(.92+.19*bed.r-.32*pebble.x);
-     silt*=1.+.41*(pebble.y-.5)-.32*pebble.x;
-     vec3 pool=mix(vec3(.006,.035,.075),vec3(.009,.109,.137),roll.g*.6+swell.g*.4);
-     float caustic=(1.-smoothstep(.0,.047,abs(roll.a*.58+ripple.a*.42-.47)))*shoal;
-     pool=mix(silt,pool,pow(deep,.67))*mix(vec3(1.),uWaterTint,.52);
-     // Bright shelves break into cool blue-green depths. Shallows and
-     // submerged bars stay anchored under the passing capillary waves.
-     float bedDepth=vCoast.x+3.9*(bed.g-.5)+2.5*(bed.r-.5);
-     float shelf=lake*smoothstep(.03,1.8,bedDepth)*(1.-smoothstep(2.1,8.2,bedDepth));
-     pool=mix(pool,vec3(.016,.273,.225)*(.53+.81*bed.g),shelf*.62);
-     pool=mix(pool,vec3(.006,.053,.106),lake*smoothstep(6.,21.,bedDepth)*.76);
-     pool+=vec3(.014,.023,.023)*caustic;
-     float facet=smoothstep(-.14,.28,slope.y);
+     vec2 gravelUV=(p+refraction)*vec2(.278,.367)+.019*(bed.ab-.5);
+     vec2 pebble=texture2D(uFrost,gravelUV).rg;
+     vec2 gravel=texture2D(uFrost,gravelUV*2.83+.01*bed.rg).rg;
+     pebble=mix(pebble,gravel,.72*smoothstep(.34,.67,bed.g));
+     float shingle=smoothstep(.1,.94,pebble.y+.18*(bed.b-.5));
+     vec3 silt=mix(vec3(.051,.062,.059),vec3(.409,.337,.218),shingle);
+     silt*=.87+.28*bed.r-.46*pebble.x+.16*(gravel.y-.5);
+     float bedDepth=max(0.,vCoast.x+(.84*(bed.g-.5)+.35*(bed.b-.5))*smoothstep(0.,1.4,vCoast.x));
+     float optical=bedDepth*(.85+.11*uAlpine-.31*lake);
+     vec3 transmission=exp(-vec3(1.34,.83,.69)*optical);
+     vec3 glacial=mix(vec3(.008,.144,.146),vec3(.006,.038,.071),smoothstep(.45,6.45,optical));
+     glacial*=.72+.54*roll.g+.15*surge.y;
+     float focusRay=abs(.69*surge.y+.33*chop.x+.18*(ripple.a-.5));
+     float caustic=(1.-smoothstep(.003,.051,focusRay))*smoothstep(.07,.84,bedDepth)*(.28+.72*bed.g);
+     silt*=1.+caustic*.87;
+     vec3 pool=mix(glacial,silt,transmission)*mix(vec3(1.),uWaterTint,.46);
+     pool+=vec3(.004,.035,.025)*exp(-abs(optical-2.1));
+     pool*=1.-.66*rock.a;
+     float facet=smoothstep(-.17,.23,slope.y);
      // Intersect a reflected viewing ray with the drifting cloud deck.
      vec3 viewDir=isOrthographic?vec3(uLook.x,uGrazing-1.,uLook.y):normalize(vec3(p.x,0.,p.y)-cameraPosition);
      float grazing=pow(max(0.,1.+viewDir.y),2.);
@@ -205,10 +230,10 @@ function fieldMaterial(U,map,water=false){
      vec4 cirrus=texture2D(uField,cloudUV);
      vec4 wisp=texture2D(uField,cloudUV*2.7+.028*cirrus.ag+vec2(.00043,.00013)*uTime);
      float clouds=smoothstep(.47,.735,cirrus.g*.67+cirrus.a*.09+wisp.g*.21+wisp.b*.06+.33*uRain);
-     vec3 sky=mix(vec3(.048,.116,.226),vec3(.239,.347,.453),grazing);
+     vec3 sky=mix(vec3(.038,.105,.188),vec3(.218,.341,.466),grazing);
      vec3 vapor=mix(vec3(.42,.52,.603),vec3(.16,.196,.231),uRain);
      float capillary=wavelet.a*.54+wavelet.b*.32+ripple.r*.14-.5;
-     sky=mix(sky,vapor,clouds*(.62+.25*wisp.g))*(.905+.122*facet+.29*capillary);
+     sky=mix(sky,vapor,clouds*(.48+.23*wisp.g))*(.71+.46*facet+.45*capillary);
      float ice=0.;
      vec3 sheet=vec3(0.);
      if(uSnow>.0){
@@ -219,37 +244,45 @@ function fieldMaterial(U,map,water=false){
        ice=smoothstep(.32,.74,uSnow+.24*shoal+.43*(still.g-.5));
        float frost=smoothstep(.15,.83,still.g*.53+cracks.y*.09+shoal*.27+cracks.x*.25+bed.g*.25);
        sheet=mix(vec3(.159,.287,.36),vec3(.62,.745,.814),frost);
-       sheet+=.058*cracks.x+.125*(bed.r-.5)+.07*(bed.a-.5);
+       vec2 fracture=texture2D(uFrost,iceUV*.49+.012*still.ag+.003*bed.ba).rg;
+       float rim=texture2D(uFrost,iceUV*.49+.012*still.ag+.003*bed.ba+.002).r;
+       float veining=smoothstep(.19,.62,still.g+.15*still.a);
+       sheet*=1.-(.19*cracks.x+.46*fracture.x)*veining;
+       sheet+=.21*rim*veining+.116*(bed.r-.5)+.052*(bed.a-.5);
+       sheet+=vec3(.13,.21,.23)*rock.r;
        slope=mix(slope,(still.ba-.5)*.027,ice);
      }
      vec4 reflection=vec4(0.);
      if(uShine>.0){
        vec4 m=uReflect*vec4(p.x,0.,p.y,1.);
        // Distortion in metres keeps arches legible at every zoom level.
-       vec2 uv=(m.xy/max(m.w,.0001))*.5+.5+(slope+vec2(.11,.35)*capillary*(1.-ice))*uDistort*vec2(.147,.308)*(.37+gust+.36*curl);
+       vec2 uv=(m.xy/max(m.w,.0001))*.5+.5+(slope+vec2(.11,.35)*capillary*(1.-ice))*uDistort*vec2(.215,.47)*(.52+gust+.40*curl);
        reflection=texture2D(uMirror,clamp(uv,.002,.998));
      }
-     vec3 mirrorRGB=reflection.rgb*vec3(.69,.768,.832);
+     vec3 mirrorRGB=reflection.rgb*vec3(.819,.874,.907);
      mirrorRGB+=max(vec3(0.),reflection.rgb-.58)*.25;
      vec3 image=sky*(1.-reflection.a)+mirrorRGB;
-     float shine=mix(.27+.085*facet+.29*grazing,.63+.084*facet+.34*grazing,reflection.a*uShine);
-     shine=clamp(shine-.045*uRain-.185*shoal*(1.-grazing),.08,.94)*(1.-.84*ice);
+     float fresnel=pow(clamp(1.+viewDir.y-.49*dot(viewDir.xz,slope),.0,1.),4.);
+     float shine=mix(.182+.092*facet+.58*fresnel,.634+.084*facet+.38*fresnel,reflection.a*uShine);
+     shine=clamp(shine-.045*uRain-.155*shoal*(1.-grazing),.08,.94)*(1.-.84*ice);
      // Broken glints change with the view, sun path and surface chop.
      float sunAim=smoothstep(.08,1.,dot(viewDir.xz,normalize(uDayLight.xz)));
      vec3 rippleNormal=normalize(vec3(slope.x*.49,1.,slope.y*.56));
      float blaze=max(0.,dot(reflect(viewDir,rippleNormal),uDayLight));
-     float facing=abs(dot(normalize(vec2(.86,.43)),slope));
-     float sparkle=smoothstep(.298-.07*sunAim,.439-.07*sunAim,facing+.28*(wavelet.r-.5))*smoothstep(.39,.71,swell.b);
-     float occluding=reflection.a*(isOrthographic?.84:.58);
-     sparkle*=(.31+.46*gust+1.22*sunAim)*(1.-.76*clouds)*(1.-occluding);
-     sparkle+=(pow(blaze,150.)*1.72+pow(blaze,23.)*.26)*(1.-occluding)*(1.-clouds*.65);
+     float facing=abs(dot(normalize(vec2(.44,.9)),slope))+.16*abs(chop.y);
+     float footprint=max(length(dFdx(p)),length(dFdy(p)));
+     float feather=.025+min(.084,.57*footprint);
+     float glitter=smoothstep(.385-.05*sunAim-feather,.402-.05*sunAim+feather,facing);
+     float sparkle=glitter*smoothstep(.44,.68,swell.b+.08*wavelet.r)*(.89+.41*gust+1.4*sunAim);
+     sparkle+=pow(blaze,420.)*4.8+pow(blaze,78.)*.45+pow(blaze,14.)*.048;
+     sparkle*=(1.-.73*clouds)*(1.-.84*reflection.a)*(1.-.86*rock.a);
      float shadow=1.-.68*vCoast.y;
      pool=mix(pool,sheet,ice);
      float exposureWater=(1.-ice)*shadow;
      vec3 froth=vec3(.71,.889,.865)*min(1.,foam*1.36)+vec3(.32,.43,.48)*rings;
-     vec3 sunlight=vec3(1.,.94,.823)*sparkle*(1.-uRain*.95);
+     vec3 sunlight=mix(vec3(1.,.74,.44),vec3(.93,.975,1.),smoothstep(.34,.94,uDayLight.y))*sparkle*(1.-uRain*.95);
      diffuseColor.rgb=pool*(1.-shine)*shadow*(1.-.12*uRain)+froth*exposureWater*.47;
-     totalEmissiveRadiance+=image*shine*(.68+.32*shadow)+(froth*.23+sunlight)*exposureWater;
+     totalEmissiveRadiance+=image*shine*(.68+.32*shadow)+(froth*.16)*exposureWater;
    `:`
      vec2 p=vTerrain.xz;
      vec4 broad=texture2D(uField,p*.0068);
@@ -349,6 +382,13 @@ function fieldMaterial(U,map,water=false){
      }
      ground*=1.-.34*smoothstep(.06,.68,-vTerrain.y);
      diffuseColor.rgb=max(vec3(.003),ground);
+   `);
+   // Reuse the directional Lambert solve, including real shadows from
+   // sails and foliage. No second shadow-map lookup at the glint frequency.
+   if(water)shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_end>',`
+     #include <lights_fragment_end>
+     float litWater=reflectedLight.directDiffuse.g/max(.0001,diffuseColor.g);
+     totalEmissiveRadiance+=sunlight*exposureWater*smoothstep(.026,.59,litWater);
    `);
    if(scans)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
      #include <normal_fragment_begin>
@@ -863,7 +903,7 @@ function grasses(group,map,R,mat,roads,fast,wear){
  const dry=map.biome==='oasis',delta=map.biome==='delta',prairie=map.biome==='steppe';
  const crag=map.biome==='crag',weald=map.biome==='weald';
  const swatch=({crag:[0xa0a762,0xbfb172],weald:[0x74aa42,0xacbf4c],steppe:[0xe6bf6e,0xc6924b],alpine:[0x5c9766,0xa5ad78],amber:[0xac8d44,0xd99037],delta:[0x649b45,0x84a154],sakura:[0x8ebe61,0xb7d26c]})[map.biome]||[0x7ca736,0xb5bf41];
- const cells=Math.ceil(map.size/24),peaks=vents(map);
+ const cells=Math.ceil(map.size/24),peaks=vents(map),ports=(map.lakes||[]).flatMap(l=>l.berths||[]);
  // A clump can scatter 1.2 m from its centre before blade width and wind.
  const bare=(x,z)=>{
   for(const v of peaks)if((x-v.x)**2+(z-v.z)**2<(v.r+2.4)**2)return true
@@ -938,11 +978,8 @@ function grasses(group,map,R,mat,roads,fast,wear){
    if(bank)for(let j=0;j<(fast?46:178)*(delta?1.92:1);j++){
     const z=oz+R()*24,s=R()>.5?1:-1,r=map.river(z),w=map.half(z),
      x=r+s*(w+R()*.85-.54),y=map.height(x,z);
-    if(map.bridges.some(b=>abs(z-b)<3.3))continue;
-    if(R()<(delta?.19:crag?.86:.55)){
-      const size=.18+R()**2*.76;
-      lump(b,R,x,max(y,-.2)-.07,z,size,.91*size,rgb(crag?(R()<.6?0xd4c19e:0xafa08b):R()<.5?0x8e836f:0x7d8074));
-    }else{
+    if(map.bridges.some(b=>abs(z-b)<4.2)||ports.some(v=>s===v.side&&abs(z-v.z)<3.8))continue;
+    if(R()>=(delta?.2:crag?.86:.55)){
       const k=(.48+R()*.58)*(delta?1.57:1);
       for(let j=0;j<4;j++){
         const p=[x+R()-.5,max(y,-.18)-.04,z+R()-.5],a=j*2.35,dx=.55*cos(a),dz=.55*sin(a);
@@ -1016,7 +1053,7 @@ export function terrain(scene,map,nodes,fast=false,sites=[]){
   uAlpine:{value:map.biome==='alpine'?1:0},uPetal:{value:map.biome==='sakura'?1:0},
   uSize:{value:map.size},uSand:{value:map.biome==='oasis'?1:0},uHigh:{value:map.biome==='highlands'?1:0},
   uTurf:{value:turf()},uPaving:{value:roads.paved.texture},uBases:{value:roads.paved.bases},
-  uField:{value:fields()},uSplat:{value:roads.tex},uFrost:{value:frost()}};
+  uStoneFlow:{value:bankFlow(map,fast)},uField:{value:fields()},uSplat:{value:roads.tex},uFrost:{value:frost()}};
  const scans=fast?null:scannedTerrain(U,map.biome);
  const mat=vegetationMaterial(U,atlas);
  const surface=land(group,map,U,fast,wear);
@@ -1039,6 +1076,7 @@ export function terrain(scene,map,nodes,fast=false,sites=[]){
    strip.push([x,z,r]);
  }
  const test=new T.Frustum(),vp=new T.Matrix4(),bounds=new T.Box3();
+ const wakeDistance=new Float32Array(8);
  let mirror,last=-1,ready=false,previous=null;
  return {
   prepare,
@@ -1134,12 +1172,13 @@ export function terrain(scene,map,nodes,fast=false,sites=[]){
     U.uReflect.value.multiplyMatrices(reflected.projectionMatrix,reflected.matrixWorldInverse);
     U.uDistort.value.set(1/(right-left),1/(top-bottom));
     }
+    renderer.getDrawingBufferSize(drawSize);
+    const n=fast?352:drawSize.x>2950?1536:drawSize.x>2050?1344:896;
     if(!mirror){
-      renderer.getDrawingBufferSize(drawSize);
-      const n=fast?352:drawSize.x>2050?1344:896;
-      mirror=new T.WebGLRenderTarget(n,n,{minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true});
+      const hdr=!fast&&renderer.extensions.has('EXT_color_buffer_float')&&renderer.extensions.has('OES_texture_float_linear');
+      mirror=new T.WebGLRenderTarget(n,n,{type:hdr?T.HalfFloatType:T.UnsignedByteType,minFilter:T.LinearFilter,magFilter:T.LinearFilter,depthBuffer:true});
       mirror.texture.name='River reflections';
-    }
+    }else if(mirror.width!==n)mirror.setSize(n,n);
     const bg=scene.background,shadows=renderer.shadowMap.enabled,alpha=renderer.getClearAlpha(),target=renderer.getRenderTarget();
     renderer.getClearColor(clear);
     scene.background=null;renderer.setClearColor(0,0);
@@ -1170,16 +1209,27 @@ export function terrain(scene,map,nodes,fast=false,sites=[]){
     let sailing=0;
     if(things&&season!=='Winter')for(const v of things){
       if(v.kind!=='u'||v.action!=='walk'||!items[v.def]?.ship)continue;
-      U.uBoats.value[sailing++].set(v.x,v.z,sin(v.angle),cos(v.angle));
-      if(sailing===8)break;
+      // A fleet on the other side of a big map must not consume the
+      // eight hull slots when a boat passes directly under the camera.
+      const distance=focus?(v.x-focus.x)**2+(v.z-focus.z)**2:0;
+      if(sailing===8&&distance>=wakeDistance[7])continue;
+      let slot=min(sailing,7);
+      while(slot>0&&distance<wakeDistance[slot-1]){
+        wakeDistance[slot]=wakeDistance[slot-1];
+        U.uBoats.value[slot].copy(U.uBoats.value[slot-1]);
+        slot--;
+      }
+      wakeDistance[slot]=distance;
+      U.uBoats.value[slot].set(v.x,v.z,sin(v.angle),cos(v.angle));
+      sailing=min(sailing+1,8);
     }
     U.uSailing.value=sailing;
-    if(t-last>.3||t<last){last=t;sync();roads.expansion(things)}
+    if(t-last>.3||t<last){last=t;sync();roads.expansion(things);U.uStoneFlow.value.userData.update(things)}
     ready=true;
   },
   dispose(){
     customRoads.dispose();scans?.dispose();mirror?.dispose();scene.remove(group);
-    let all=new Set([surface.mat,surface.pool,roads.tex,U.uPaving.value,U.uTurf.value,U.uField.value,U.uFrost.value,atlas]);
+    let all=new Set([surface.mat,surface.pool,roads.tex,U.uPaving.value,U.uTurf.value,U.uField.value,U.uFrost.value,U.uStoneFlow.value,atlas]);
     group.traverse(o=>{if(o.isMesh){all.add(o.geometry);all.add(o.material);if(o.isInstancedMesh)all.add(o)}});
     for(let o of all)o.dispose();
   }

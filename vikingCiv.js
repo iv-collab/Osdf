@@ -4,7 +4,10 @@ import {returnGear} from './treasure.js'
 // the same code runs for a player, a rival and the winter clan on team −3.
 import {B,items,worker,main,isTech,dist,clamp} from './world.js'
 import {spawnViking,VIKING_ROLES,VIKINGS} from './vikings.js'
-import {royalOptions,royalOrder} from './vikingMuster.js'
+import {royalOptions,royalOrder,sites} from './vikingMuster.js'
+import {CLAN_CAP,clanPopulation,clanBuild} from './clan-growth.js'
+import {clanDistricts} from './clan-districts.js'
+import {recruitClan,clanDuties} from './clan-units.js'
 import {foot,isWall,clearance} from './walls.js'
 import {hostile} from './alliance.js'
 
@@ -55,6 +58,7 @@ const villager=u=>u.kind==='u'&&(u.def===worker.id||u.viking==='villager')
 const trader=u=>u.kind==='u'&&/trad/i.test(items[u.def].role)
 const active=(s,p)=>s.things.filter(u=>u.team===p.id&&u.hp>0&&!u.site)
 const emptyState=()=>({progress:{},done:{},villagers:true,berserkers:true,living:true,recruit:0,bellAt:0})
+const sagaGoal=(p,t)=>p.id<=VIKINGS&&t.key==='village'?4:t.goal
 const stoneCount=p=>stories.filter(t=>p.norse.done[t.key]).length
 const canPay=(p,cost)=>Object.keys(cost).every(k=>p.stock[k]>=cost[k])
 const pay=(p,cost)=>{for(const k in cost)p.stock[k]-=cost[k]}
@@ -76,6 +80,7 @@ export function initNorse(s,p){
   // Previously existing troops do not count as new recruits on a reload.
   for(const u of active(s,p))if(foot(u))u.norseOwner=p.id
  }
+ if(p.id<=VIKINGS){p.cap=CLAN_CAP;p.pop=clanPopulation(s,p);p.queued=0}
  mark(s,p)
  return p.norse
 }
@@ -83,16 +88,18 @@ export function norseEvent(s,p,key,amount=1){
  if(!enabled(p)||!p.norse||!Number.isFinite(amount)||amount<=0)return
  const n=p.norse,story=stories.find(r=>r.key===key)
  if(!story||n.done[key])return
- n.progress[key]=Math.min(story.goal,(n.progress[key]||0)+amount)
- if(n.progress[key]+1e-7<story.goal)return
+ const goal=sagaGoal(p,story)
+ n.progress[key]=Math.min(goal,(n.progress[key]||0)+amount)
+ if(n.progress[key]+1e-7<goal)return
  n.done[key]=true
  p.mods[key]=true
  mark(s,p)
  notify(s,p,story.name+' Saga · '+story.bonus)
 }
-const ceiling=p=>p.era<4?200:210+(p.mods?.folkekirken?10:0)
+const ceiling=p=>p.id<=VIKINGS?CLAN_CAP:p.era<4?200:210+(p.mods?.folkekirken?10:0)
 export function norseCap(p,base){
  if(!enabled(p)||!p.norse)return Math.min(120,base)
+ if(p.id<=VIKINGS)return CLAN_CAP
  // Standard recount has already granted eight places per village hall.
  const bonus=17*(p.counts?.[B[52].title]||0)+(p.norse.rikets||p.norse.cathedral?10:0)+(p.mods?.folkekirken?10:0)
  return Math.min(ceiling(p),base+bonus)
@@ -134,7 +141,7 @@ function snapshot(s,p){
  const capital=own.find(u=>u.id===p.hallId||u.def===main.id)
  const villagers=workers.length+own.reduce((n,u)=>n+(u.passengersCiv||0),0)
  const capacity=(p.id<=VIKINGS?0:10)+10*halls.length
- const seconds=Math.max(1,12-(p.norse.done.village?2:0))
+ const seconds=Math.max(1,12-(p.norse.done.village?2:0)-(p.id<=VIKINGS&&p.mods.folkekirken?2:0))
  return {own,halls,groves,priests,sites,workers,capital,villagers,capacity,seconds}
 }
 function unmet(p,row,cost){
@@ -149,6 +156,7 @@ function techRow(p,group,t){
  const prior=t.tier>1&&technology.find(r=>r.line===t.line&&r.tier===t.tier-1)
  const reason=done?'Researched':prior&&!p.mods[prior.key]?'Requires '+prior.name:
   !stationed?'Requires '+(t.station==null?'Kongens Dør Cathedral':B[t.station].title):unmet(p,t,cost)
+ if(p.id<=VIKINGS&&t.key==='folkekirken')return {...t,done,cost,reason,bonus:'Villagers arrive 2 seconds sooner. The clan supports up to 100 units.'}
  return {...t,done,cost,reason}
 }
 function extensionRow(p,group,e){
@@ -185,7 +193,7 @@ export function norsePanel(s,p){
    const seconds=study?Math.max(0,Math.ceil((studyDuration(p,study)-h.elapsed)/(h.boosted?1.5:1))):0
    return {id:h.id,name,attachment:h.attachment||'',boosted:!!h.boosted,study:study?.name||'',seconds}
   }),
-  sagas:stories.map(t=>({...t,count:Math.floor(n.progress[t.key]||0),done:!!n.done[t.key]})),
+  sagas:stories.map(t=>({...t,goal:sagaGoal(p,t),count:Math.floor(n.progress[t.key]||0),done:!!n.done[t.key]})),
   attachments:extensions.map(t=>extensionRow(p,g,t)),
   techs:technology.map(t=>techRow(p,g,t)),
   abilities:powers(s,p,g),grove:groveRow(p,g)
@@ -207,7 +215,7 @@ function convert(s,p,g){
  // Conversion creates no corpse, player kill credit or loot.
  returnGear(p,priest)
  priest.dead=true;priest.gone=true;priest.hp=0;s.index.delete(priest.id);s.paths?.delete(priest.id)
- p.pop=Math.max(0,(p.pop||0)-items[priest.def].pop)
+ p.pop=Math.max(0,(p.pop||0)-(p.id<=VIKINGS?1:items[priest.def].pop))
  Object.assign(site,{viking:'grove',nickname:'Sacred Grove',offering:priest.id,quietSince:s.time,growth:0})
 }
 function walkTo(u,b,map){
@@ -245,23 +253,46 @@ export function norseAction(s,p,key,id){
 
 // Free recruits wait for population space and a passable exit. A blocked
 // building cannot create units inside walls, on a tree, or in the river.
-function freeRecruit(s,p,b,key,spawn){
- const m=s.map,i=VIKING_ROLES[key].unit,r=i.radius
- if(p.pop+p.queued+i.pop>p.cap)return
- const near=q=>Math.abs(q.x-b.x)<b.r+15&&Math.abs(q.z-b.z)<b.r+15
+function freeRecruit(s,p,b,key,spawn,contract){
+ const m=s.map,i=contract?.unit||VIKING_ROLES[key].unit,r=i.radius
+ const clan=p.id<=VIKINGS,spaces=clan?1:i.pop
+ if(p.pop+p.queued+spaces>p.cap)return
+ const neighborhood=b.r+(clan?25:15)
+ const near=q=>Math.abs(q.x-b.x)<neighborhood&&Math.abs(q.z-b.z)<neighborhood
  const obstacles=s.things.filter(v=>v.hp>0&&near(v))
  const resources=s.nodes.filter(v=>v.amount>0&&near(v))
- for(let j=0;j<90;j++){
-  const a=(b.angle||0)+2.39996323*j,d=b.r+1.25+Math.floor(j/18)*1.3
+ if(clan)for(const v of s.wild)if(v.amount>0&&near(v))resources.push(v)
+ // The outer rings have more circumference. Sample them densely enough
+ // for the final recruits even on a crowded one-hall coastal headland.
+ for(let j=0;j<(clan?1100:90);j++){
+  const ring=clan?j<360?Math.floor(j/36):10+Math.floor((j-360)/185):Math.floor(j/18)
+  const a=(b.angle||0)+2.39996323*j,d=b.r+1.25+ring*1.3
   const q={x:b.x+Math.sin(a)*d,z:b.z+Math.cos(a)*d}
   if(Math.min(q.x,q.z,m.size-q.x,m.size-q.z)<r+1)continue
   if(Math.abs(q.x-m.river(q.z))<m.half(q.z)+r+.4||crater(m,q.x,q.z,1))continue
   if(obstacles.some(v=>(isWall(v)?clearance(v,q):dist(v,q)-v.r)<r+.15))continue
   if(resources.some(v=>dist(v,q)<v.r+r+.1))continue
-  const u=spawnViking(s,p,key,q.x,q.z,spawn)
-  p.pop+=i.pop
-  if(p.id<=VIKINGS)u.resident=true
+  if(clan&&(m.dry?.(q.x,q.z,r+.15)===false||s.sites?.some(v=>dist(v,q)<v.r+r+.2)||m.bases.some(v=>dist(q,v)<18)))continue
+  const u=VIKING_ROLES[key]?spawnViking(s,p,key,q.x,q.z,spawn):spawn(s,p,i,q.x,q.z)
+  p.pop+=spaces
+  if(clan){
+   if(contract){u.nickname=contract.name;u.clanRole=key}
+   u.resident=true
+   u.angle=a
+   if(key==='villager'){u.task='borough';u.angle+=Math.PI}
+   else if(u.atk)u.task='hold'
+  }
   return u
+ }
+}
+
+// Split residents among the Longhouses. A surrounded exit must not stall
+// recruitment at the other end of the district.
+function settle(s,p,g,key,spawn,contract){
+ for(let j=0;j<g.halls.length;j++){
+  const h=g.halls[(p.pop+j)%g.halls.length]
+  const u=freeRecruit(s,p,h,key,spawn,contract)
+  if(u)return u
  }
 }
 
@@ -340,7 +371,7 @@ function tend(s,p,g,dt){
    }
    continue
   }
-  if(trader(u))norseEvent(s,p,'trade',dt)
+  if(trader(u)&&!(s.w.winter&&items[u.def].ship))norseEvent(s,p,'trade',dt)
   if(u.kind!=='u'||items[u.def].ship)continue
   const infantry=foot(u)
   if(infantry&&u.norseOwner!==p.id){
@@ -377,23 +408,61 @@ function tend(s,p,g,dt){
 function manageClan(s,p,g,dt,spawn){
  const n=p.norse,h=g.capital
  if(!h)return
- p.cap=200;p.queued=0
- p.pop=g.own.reduce((sum,u)=>sum+(u.kind==='u'?items[u.def].pop+(u.cargoPop||0):0),0)
+ p.cap=CLAN_CAP;p.queued=0;p.pop=clanPopulation(s,p)
  if(!n.settled){
   n.settled=true
   // The independent clan has no player economy or landmark queue. It starts
   // with enough supplies for one Smithy and researches further tiers in place.
-  p.stock.wood+=140;p.stock.iron+=80
-  if(!h.attachment)attach(s,p,h,extensions.find(e=>e.key==='smith'))
-  freeRecruit(s,p,h,'volur',spawn)
+  if(!h.attachment){
+   p.stock.wood+=140;p.stock.iron+=80
+   attach(s,p,h,extensions.find(e=>e.key==='smith'))
+  }
+  if(!g.priests.length)freeRecruit(s,p,h,'volur',spawn)
  }
- const inc={gold:.4,food:.45,wood:.3,iron:.25}
+ // The existing camp stipend guarantees recovery after a rout. Workshops
+ // and farms scale with surviving villagers, excluding those aboard ships.
+ const hands=g.workers.length
+ const inc={gold:.4+hands*.092,food:.45+hands*.325,wood:.3+hands*.135,iron:.25+hands*.081}
  norseIncome(s,p,inc)
  for(const k in inc)p.stock[k]+=inc[k]*dt
- // Rally only after winter, and spend supplies on the next raid's equipment.
- if(!p.active)return
- const t=technology.find(t=>['hamrammr','hagl','turnshoes'].includes(t.key)&&!p.mods[t.key])
- if(t&&canPay(p,t.cost)){pay(p,t.cost);learn(s,p,t)}
+ clanBuild(s,p,g,spawn,sites.find(v=>v.key==='hall').cost)
+ clanDistricts(s,p,g,spawn,sites,dt)
+ if(!groveRow(p,g).reason){
+  convert(s,p,g)
+  g.priests=g.priests.filter(v=>v.hp>0)
+  g.own=g.own.filter(v=>v.hp>0)
+ }
+ const vacant=g.halls.find(v=>!v.attachment)
+ if(vacant){
+  const choice=['farm','bees','loom'].find(key=>!g.halls.some(h=>h.attachment===key))
+  const e=extensions.find(v=>v.key===choice)
+  if(e&&canPay(p,e.cost))attach(s,p,vacant,e)
+ }
+ // Recruits wait for an open berth or a dry exit. Reserving each slot
+ // here lets the free Grove and worker cycles share the same census.
+ const recruit=(key,at,q,c)=>{
+  if(p.pop>=CLAN_CAP)return
+  if(q){
+   const u=VIKING_ROLES[key]?spawnViking(s,p,key,q.x,q.z,spawn):spawn(s,p,c.unit,q.x,q.z)
+   u.clanRole=key;u.nickname=c.name;u.angle=at.angle||0
+   if(u.atk)u.task='hold'
+   p.pop++
+   return u
+  }
+  return (at&&freeRecruit(s,p,at,key,spawn,c))||settle(s,p,g,key,spawn,c)
+ }
+ recruitClan(s,p,g,dt,recruit)
+ clanDuties(s,p,g,dt)
+ if(n.studyAt>s.time)return
+ n.studyAt=s.time+21
+ for(const t of technology){
+  if(p.mods[t.key]||t.era>p.era||t.line&&g.halls.some(h=>h.attachment===t.line))continue
+  const row=techRow(p,g,t)
+  // Small headlands retain the three traditional winter camp drills.
+  if(row.reason&&!(p.active&&['hamrammr','hagl','turnshoes'].includes(t.key)))continue
+  if(Object.keys(row.cost).some(k=>!(p.stock[k]>=row.cost[k]+(k==='stone'?0:80))))continue
+  pay(p,row.cost);learn(s,p,t);return
+ }
 }
 function manageRival(s,p,g){
  const n=p.norse
@@ -428,7 +497,7 @@ export function norseTick(s,p,dt,spawn){
  for(const b of g.groves)nurture(s,p,b,dt,spawn)
  if(n.villagers&&g.capital&&g.villagers<g.capacity){
   n.recruit=Math.min(g.seconds,n.recruit+dt)
-  if(n.recruit>=g.seconds&&freeRecruit(s,p,g.capital,'villager',spawn))n.recruit=0
+  if(n.recruit>=g.seconds&&(p.id<=VIKINGS?settle(s,p,g,'villager',spawn):freeRecruit(s,p,g.capital,'villager',spawn)))n.recruit=0
  }
  tend(s,p,g,dt)
  if(p.id>0)manageRival(s,p,g)

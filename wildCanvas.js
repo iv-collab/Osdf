@@ -101,7 +101,7 @@ function trout(g,x,y,a,size,tail,side=false){
  g.restore()
 }
 function school(g,s,n,f,t,scale){
- const st=max(.23,sin(f.tilt)),ct=cos(f.tilt),id=n.id
+ const st=max(.23,sin(f.tilt)),ct=cos(f.tilt)
  const white=max(.014,.83/scale),cold=s.w.winter
  const R=n.r||1.55,count=max(2,min(6,Math.ceil(5*n.amount/(n.max||n.amount))+1))
  if(cold){
@@ -117,14 +117,14 @@ function school(g,s,n,f,t,scale){
   if(bite>0){food={x:n.x+.308*cos(a),z:n.z+.243*sin(a),bite};break}
  }
  for(let j=0;j<(scale<7?min(3,count):count);j++){
-  const p=schoolPose(n,j,t,cold,food)
+  const p=schoolPose(n,j,t,cold,food,s.map)
   const dx=p.px-n.x,dz=p.pz-n.z,x=dx*ca-dz*sa,y=(dx*sa+dz*ca)*st
   const h=p.az-f.angle,u=sin(h),w=cos(h)*st,heading=Math.atan2(w, u)
-  const size=p.size*scaleFish,bend=.13*sin(11*t+j*1.7)
+  const size=p.size*scaleFish,bend=(cold?.065:.13)*sin((cold?3:11)*t+j*1.7)
   const skipY=y-p.height*ct
   g.save();g.globalAlpha=.34
   oval(g,x+.032,y+.04,size*.39,size*.16*st,'#0e2931')
-  g.globalAlpha=p.breaching?1:.86
+  g.globalAlpha=p.breaching?1:cold?.69:.75+.15*cos(t*2.7+j)
   trout(g,x,skipY,heading-p.pitch*.56*(u<0?-1:1),size,bend,p.breaching)
   g.restore()
   if(cold)continue
@@ -140,10 +140,11 @@ function school(g,s,n,f,t,scale){
   if(j===0&&p.h<1.91)for(const start of [0,.72]){
    const age=(p.h-start)/(start?1.18:.88)
    if(age<0||age>1)continue
-   const a=p.orbit-(p.h-start)*1.52,o=.35*sin(id*2.399963+(t-p.h+start)*.72)+f.angle
-   const left=cos(a)*p.rx,up=sin(a)*p.rz
-   const qx=left*cos(o)-up*sin(o),qy=(left*sin(o)+up*cos(o))*st
+   const hit=schoolPose(n,0,t-p.h+start,false,null,s.map)
+   const left=hit.px-n.x,up=hit.pz-n.z
+   const qx=left*ca-up*sa,qy=(left*sa+up*ca)*st
    ring(g,qx,qy,start?1.1:.63,st,age,white)
+   if(start&&age<.7)ring(g,qx,qy,.89,st,age*.71,white*.83)
    if(age<.51)for(let k=-3;k<=3;k++){
     const sx=age*k*.32,sy=(.24+.12*cos(k*8))*sin(PI*age/.51)
     oval(g,qx+sx,qy-sy*ct,white*.96,white*1.65,'#d7f0ee')

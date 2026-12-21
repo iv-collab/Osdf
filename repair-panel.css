@@ -1,0 +1,142 @@
+/* Keep the site and dispatch command fixed while the roster scrolls. */
+html #drawer.court.repairPanel{
+ display:grid;place-items:center;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;
+ padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));
+ font:clamp(16px,min(1.34vw,2.18dvh),36px)/1.17 var(--body);background:#040b11a6
+}
+.crewSheet{
+ --edge:#b08d5166;--pad:1.04em;
+ position:relative;display:flex;flex-direction:column;overflow:hidden;
+ width:min(45.75em,100%);max-height:min(100%,40em);min-height:0;
+ background:radial-gradient(ellipse at 68% 0%,#28383b,transparent 71%),linear-gradient(142deg,#182731,#0c161e);
+ border:1px solid #d5ad6c;box-shadow:0 0 0 3px #0e171c,0 0 0 4px #aa8b5794,0 1.5em 5em #000a;
+ color:#f0e2ca;font-variant-numeric:tabular-nums
+}
+.crewSheet button,.crewTools,.crewFoot,.crewStatus strong,.crewHealth,.crewEmpty,.crewCost .cost{
+ display:flex;align-items:center
+}
+.crewSheet button{min-width:0;gap:.45em;justify-content:center;touch-action:manipulation}
+.crewSheet :focus-visible{outline-offset:-3px}
+.crewSheet button:enabled:hover{border-color:#e4ba78}
+.crewHead{
+ flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;
+ align-items:center;gap:1em;padding:.95em var(--pad);border-bottom:1px solid #bf985c86;
+ background:radial-gradient(ellipse at 2% 28%,#83663f3d,transparent 60%),
+ repeating-linear-gradient(45deg,transparent 0 1.4em,#fff0aa08 1.44em,transparent 1.48em),linear-gradient(125deg,#243441,#16222c 75%);
+ box-shadow:inset 0 0 0 3px #111c2399
+}
+.crewHead>.pic{
+ display:block;width:4.15em;height:4.15em;
+ border:1px solid #cba86e;box-shadow:0 0 0 2px #0c151c,0 0 0 3px #a88c5459,0 .16em .5em #0005
+}
+.crewTarget>span,.crewCost>span{
+ color:var(--gold);font-size:.84em;font-weight:700;letter-spacing:.085em;text-transform:uppercase
+}
+.crewTarget h2{
+ font:600 1.43em/1.12 var(--display);margin:.07em 0 .11em;overflow:hidden;white-space:nowrap;
+ text-overflow:ellipsis;text-shadow:0 1px 3px #0007
+}
+.crewHealth{gap:.65em;font-size:.92em;white-space:nowrap;color:#e3ddcd}
+.crewHealth>span{display:block;width:min(6.6em,36%);height:.46em;background:#070e14;box-shadow:0 0 0 1px #615448}
+.crewHealth i{display:block;height:100%;background:linear-gradient(to bottom,#edb663,#b75323)}
+.crewCost{
+ text-align:right;max-width:15.5em;border-left:1px solid var(--edge);
+ padding:.22em 0 .22em 1.06em;min-width:6.7em
+}
+.crewCost>div{line-height:1.3;margin-top:.18em;color:#e1e4dc}
+.crewCost .cost{display:inline-flex;gap:.21em;color:#fff4d8}
+.crewCost .ico{width:1.12em;height:1.12em;color:#e2bf7e}
+.crewSheet .crewClose{width:max(2.35em,43px);height:max(2.35em,43px);color:var(--gold);border:1px solid var(--edge);background:#070e174f}
+.crewClose .ico{width:1.54em;height:1.54em}
+.crewTools{flex:none;padding:.71em var(--pad);gap:.38em}
+.crewTools h3{margin-right:auto;font-size:1.06em;letter-spacing:.018em}
+.crewTools b{color:#f3c987;font:bold 1em var(--body)}
+.crewTools h3 b{margin-left:.22em}
+.crewTools button{
+ background:linear-gradient(#2c3b46,#16232c);border:1px solid #b39e7466;
+ min-height:max(2.18em,38px);padding:.35em .93em;font-weight:700;color:#e4e6df
+}
+.crewTools button .ico{color:#e4c384;width:1em;height:1em}
+.crewScroll{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;overflow:auto;min-height:0;
+ overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#9c7945 #10191e;
+ padding:.15em var(--pad) var(--pad);gap:.43em
+}
+.crewSheet .crewPerson{
+ justify-content:flex-start;gap:.68em;padding:.54em .76em;text-align:left;
+ border:1px solid #a68d623d;background:linear-gradient(100deg,#31414d77,transparent 78%),#0e1922;
+ box-shadow:inset 0 1px #f4e3bf0d;touch-action:pan-y
+}
+.crewPerson[aria-pressed=true]{
+ border-color:#c49c64;background:linear-gradient(115deg,#82603966,transparent),#382b1f;
+ box-shadow:inset .17em 0 #f1c97e,inset 0 0 .95em #d18a3524
+}
+.crewFace{
+ display:block;flex:none;width:2.55em;height:2.55em;overflow:hidden;
+ border:1px solid #c7a67099;border-radius:50%;box-shadow:0 0 0 2px #11171b,0 2px 6px #03080caa
+}
+.crewWho{min-width:0;flex:1}
+.crewWho b,.crewWho small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crewWho b{color:#f3ebd8;font-size:1.08em}
+.crewWho small{margin-top:.1em;color:#b8c5c6;font-size:.91em}
+.crewPerson[aria-pressed=true] b{color:#ffdc9d}
+.crewPerson[aria-pressed=true] small{color:#e4d7bd}
+.crewWho .crewFree{color:#a7dcae}
+.crewDistance{font-size:.96em;white-space:nowrap;color:#dbcbab}
+.crewCheck{width:1.12em;height:1.12em;display:grid;place-items:center;background:#0b141a;border:1px solid #9a8b69;flex:none}
+.crewCheck svg{width:100%;height:100%;visibility:hidden}
+.crewPerson[aria-pressed=true] .crewCheck{color:#38220b;background:linear-gradient(#ffdf94,#c69857);border-color:#ffe6a4}
+.crewPerson[aria-pressed=true] .crewCheck svg{visibility:visible}
+.crewEmpty{grid-column:1/-1;color:#c5c6bf;justify-content:center;gap:.65em;padding:1.5em .35em}
+.crewFoot{
+ flex:none;gap:.9em;padding:.78em var(--pad);justify-content:space-between;
+ border-top:1px solid #ba9b6866;background:linear-gradient(115deg,#152432,#0e181f)
+}
+.crewStatus{min-width:0}
+.crewStatus strong{gap:.45em;color:var(--pale);font-size:1.05em}
+.crewStatus .ico{color:var(--gold)}
+.crewStatus p{margin-top:.12em;font-size:.94em;color:#c8ccca}
+.crewStatus p.crewIssue{color:#ffb096}
+.crewSheet .crewSend{
+ flex:none;min-height:max(2.68em,44px);padding:.56em 1.32em;font:600 1.02em var(--display);
+ letter-spacing:.03em;text-shadow:0 1px 2px #220804;border:1px solid #e5bf74;color:#fff2cf;
+ background:radial-gradient(ellipse at 50% 20%,#b03928,#74221b 80%);box-shadow:inset 0 0 0 2px #4f1712,inset 0 0 0 3px #dcac6555
+}
+@media (max-width:720px),(max-height:550px){
+ html #drawer.court.repairPanel{font-size:15px}
+ .crewSheet{--pad:.77em}
+ .crewHead{gap:.7em;padding-block:.62em}
+ .crewHead>.pic{width:3.72em;height:3.72em}
+ .crewTarget h2{font-size:1.28em}
+ .crewCost{max-width:12em;padding-left:.73em}
+ .crewTools{gap:.32em;padding-block:.54em}
+ .crewTools button{min-height:40px;padding-inline:.77em}
+ .crewSheet .crewPerson{gap:.55em;padding:.44em .55em}
+ .crewFace{width:2.42em;height:2.42em}
+ .crewFoot{padding-block:.55em}
+}
+@media (max-width:534px){
+ .crewScroll{grid-template-columns:minmax(0,1fr)}
+ .crewHead{grid-template-columns:auto minmax(0,1fr) auto;gap:.46em .65em}
+ .crewHead>.pic{width:3.45em;height:3.45em}
+ .crewCost{grid-column:1/-1;grid-row:2;max-width:none;display:flex;align-items:center;gap:.65em;border:none;padding:.24em 0 0;text-align:left}
+ .crewCost>div{margin:0}
+ .crewClose{grid-column:3;grid-row:1}
+ .crewTools button{flex:1;padding-inline:.38em}
+ .crewTools button:first-of-type{flex:1.5}
+ .crewTools h3{display:none}
+ .crewTools .ico{display:none}
+ .crewSheet .crewSend{font-size:.94em;padding-inline:.85em}
+}
+@media (max-height:420px){
+ html #drawer.court.repairPanel{padding-block:max(5px,env(safe-area-inset-top)) max(5px,env(safe-area-inset-bottom))}
+ .crewHead{padding-block:.36em}
+ .crewHead>.pic{width:3.1em;height:3.1em}
+ .crewTarget h2{margin-block:0;font-size:1.15em}
+ .crewHealth{font-size:.86em}
+ .crewTools{padding-block:.28em}
+ .crewScroll{gap:.29em;padding-block:0 .38em}
+ .crewSheet .crewPerson{padding-block:.33em}
+ .crewFoot{padding-block:.36em}
+ .crewStatus p{line-height:1.03}
+}

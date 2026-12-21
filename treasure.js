@@ -1,6 +1,6 @@
 import {isStone} from './stones.js'
-import {catalogue,traits,supply,salvageMats,gearWeight,rollLegend} from './stock.js'
-import {items,dist} from './world.js'
+import {sample,catalogue,traits,supply,salvageMats,gearWeight,rollLegend} from './stock.js'
+import {items,dist,rand} from './world.js'
 
 // Personal possessions are separate from a worker's current resource load.
 export function canPack(u){
@@ -173,20 +173,42 @@ export function transferItem(s,p,u,id,recipient,swapId=null){
 
 export const isGroundDrop=v=>v?.kind==='drop'
 export const pickupRange=1.3
+// A separate ID sequence keeps loot independent from the next soldier's
+// identity and the simulation random stream.
+export function groundBag(s,team,point){
+ const id=s.lastDropId=(s.lastDropId||0)-1
+ const drop={kind:'drop',id,team,x:point.x,z:point.z,r:.18,hp:0,at:s.time,spoils:[]}
+ ;(s.drops??=[]).push(drop)
+ s.index.set(id,drop)
+ return drop
+}
+// Only completed, burning clan buildings can leave a cache. Wall segments
+// are cheap and numerous, so keep them out of the weapon and stone rolls.
+export function burnHoard(s,clan,v){
+ if(!clan||clan.id>-3||v.team!==clan.id||v.kind!=='ruin'||v.site||!(v.burn>0)||v.looted||v.palisade)return null
+ const capital=v.id===clan.hallId
+ const roll=rand((s.cfg.seed||17)^Math.imul(v.id,2654435761))
+ const choose=keys=>keys[Math.floor(roll()*keys.length)]
+ const bag=groundBag(s,0,v)
+ v.looted=true
+ bag.hoard=clan.banner+' hoard'
+ function add(key,origin=bag.hoard){
+  const t=mint(s,key,3,Math.max(3,clan.era))
+  if(catalogue[key])Object.assign(t,sample(key,s))
+  t.origin=origin
+  bag.spoils.push(t)
+ }
+ if(capital||roll()<.35)add(choose(['starfang','frostspine','wildfire','nightbloom','bellhammer']),'Epic weapon · '+bag.hoard)
+ if(capital||roll()<.45)add(choose(['relic','kingsband','moonband']),'Artifact · '+bag.hoard)
+ if(capital||roll()<.16)add(choose(['immortal','immortalFrost','immortalRose']))
+ add(choose(['ruby','frost','crystal']))
+ return bag
+}
 export function dropItem(s,p,u,id){
  if(!activeCarrier(s,p,u)||!Number.isFinite(u.x)||!Number.isFinite(u.z))return inactive
  const from=bagItem(u,id)
  if(from.error)return from.error
- const drops=s.drops??=[]
- let drop=drops.find(v=>v.team===p.id&&!v.gone&&dist(v,u)<=.35)
- if(!drop){
-  // Use a separate ID sequence. Repeated pickups cannot reroll the next
-  // recruit's identity, battle loot or any other simulation outcome.
-  const dropId=s.lastDropId=(s.lastDropId||0)-1
-  drop={kind:'drop',id:dropId,team:p.id,x:u.x,z:u.z,r:.18,hp:0,at:s.time,spoils:[]}
-  drops.push(drop)
-  s.index.set(drop.id,drop)
- }
+ const drop=s.drops?.find(v=>v.team===p.id&&!v.gone&&!v.hoard&&dist(v,u)<=.35)||groundBag(s,p.id,u)
  releaseStone(u,id)
  u.bag.splice(from.index,1)
  drop.spoils.push(from.item)
@@ -219,12 +241,65 @@ export function makeLoot(s,v){
   v.reagents={dust:1,...(roll()<.35?{shard:1}:{}),...(strong?{energy:1}:{}),...(strong&&roll()<.4?{essence:1}:{}),...(strong&&!v.hero&&!v.royal&&(elite||roll()<.5)?{flame:1}:{})}
  }
 }
-export function recoverLoot(s,p,u,v){
+export const collectRange=3
+export function collector(u){
+ const i=items[u?.def]
+ return canPack(u)&&!u.royal&&!i.civ&&!i.siege&&i.n!=='Sovereign'&&(u.atk>0||u.hero)
+}
+export function toggleCollection(group){
+ const troops=group.filter(collector),on=troops.some(u=>u.autoCollect===false)
+ for(const u of troops)u.autoCollect=on
+ return {total:troops.length,note:'Auto-loot '+(on?'on · 3 m':'off')+' · '+troops.length+' selected'}
+}
+
+// Scan natural loot only. Dropping one's own equipment is an explicit
+// instruction to leave it behind. Never schedule a move, cancel a swing,
+// or attach a second loot ticket to a soldier already following orders.
+export function autoCollect(s){
+ const p=s.players[0]
+ if(!p||p.dead||p.split||s.result)return
+ const piles=s.things.filter(v=>v.kind==='corpse'&&!v.gone&&(v.loot||v.reagents||v.spoils?.length))
+ for(const v of s.drops||[])if(v.hoard&&v.team===0&&!v.gone&&v.spoils.length)piles.push(v)
+ if(!piles.length)return
+ // Query nine cells around each pile, even when armies fight on several
+ // fronts. Rare caches take precedence over bodies competing for space.
+ const key=(x,z)=>x+z*65536,grid=new Map(),cell=x=>Math.floor(x/collectRange)
+ for(const u of s.things){
+  if(u.team!==0||u.autoCollect===false||!collector(u)||!activeCarrier(s,p,u))continue
+  const k=key(cell(u.x),cell(u.z))
+  if(!grid.has(k))grid.set(k,[])
+  grid.get(k).push(u)
+ }
+ if(!grid.size)return
+ for(let j=piles.length-1;j>=0;j--){
+  const v=piles[j],x=cell(v.x),z=cell(v.z),near=[]
+  for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++){
+   const here=grid.get(key(x+dx,z+dz))
+   if(here)for(const u of here){
+    const d=dist(u,v)
+    if(d<=collectRange+1e-8)near.push({u,d})
+   }
+  }
+  near.sort((a,b)=>a.d-b.d||a.u.id-b.u.id)
+  for(const {u} of near){
+   if(!v.loot&&!v.reagents&&!v.spoils?.length)break
+   const before=v.spoils?.length||0
+   if(!v.loot&&!v.reagents&&!u.autoEquip&&u.bag?.length>=bagSize(u))continue
+   recoverLoot(s,p,u,v,true)
+   const taken=before-v.spoils.length
+   if(taken){
+    u.collected=(u.pickupUntil>s.time?u.collected||0:0)+taken
+    u.pickupUntil=s.time+1.25
+   }
+  }
+ }
+}
+export function recoverLoot(s,p,u,v,automatic=false){
  const drop=isGroundDrop(v)
  if(!canPack(u)||!v||v.gone||!drop&&v.kind!=='corpse')return ''
  if(drop){
   if(!activeCarrier(s,p,u)||v.team!==p.id||s.index.get(v.id)!==v||
-    !s.drops?.includes(v)||!(dist(u,v)<=pickupRange))return ''
+    !s.drops?.includes(v)||!(dist(u,v)<=(automatic&&v.hoard?collectRange+1e-8:pickupRange)))return ''
  }else if(!v.spoils&&v.loot)makeLoot(s,v)
  const gold=drop?0:v.loot||0,share=p.court?Math.floor(gold/4):0
  if(gold){p.stock.gold+=gold-share;if(share)p.court.purse+=share;v.loot=0}

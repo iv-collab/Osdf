@@ -122,14 +122,14 @@ function smokeSurface(){
 }
 const roofSnow={value:0},wetness={value:0}
 function weatherSurface(shader){
- shader.uniforms.uSnow=roofSnow;shader.uniforms.uRain=wetness
+ shader.uniforms.uSnow=roofSnow;shader.uniforms.uRain=wetness;shader.uniforms.uHearth=clock
  shader.vertexShader='varying vec3 vMasonry; varying float vRise;\n'+shader.vertexShader.replace('#include <beginnormal_vertex>',`
   #include <beginnormal_vertex>
   vMasonry=position+modelMatrix[3].xyz*vec3(.11,0.,.071);
   vRise=abs(normal.y);
  `)
  shader.fragmentShader=`
-  uniform float uSnow,uRain;
+  uniform float uSnow,uRain,uHearth;
   varying vec3 vMasonry;
   varying float vRise;
   float driftCell(vec2 p){
@@ -171,6 +171,17 @@ function weatherSurface(shader){
   #endif
   roughnessFactor*=1.-.56*uRain;
  `)
+ .replace('#include <emissivemap_fragment>',`
+  #include <emissivemap_fragment>
+  #ifdef USE_MAP
+   // The unused inset of the white atlas tile stores a per-window phase.
+   if(vMapUv.x>.75 && vMapUv.y<.007){
+    float phase=vMapUv.x*145.+dot(vMasonry.xz,vec2(.31,.28));
+    float glow=.46+.089*sin(phase+uHearth*2.7)+.043*sin(phase*.23+uHearth*8.6);
+    totalEmissiveRadiance+=vec3(1.,.345,.043)*glow*(.48+.38*vColor.r);
+   }
+  #endif
+ `)
  .replace('#include <metalnessmap_fragment>',`
   #include <metalnessmap_fragment>
   #ifdef USE_MAP
@@ -193,23 +204,27 @@ function grainSurface(){
  }
  fieldMaterial=m;return m
 }
-let cloth
-function clothSurface(){
- if(cloth)return cloth
- cloth=material.clone()
- cloth.onBeforeCompile=shader=>{
-  weatherSurface(shader)
+let cloth,clothDepth
+function flutter(shader){
   shader.uniforms.uWind=breeze;shader.uniforms.uClock=clock
   shader.vertexShader='uniform float uWind,uClock;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
    #include <begin_vertex>
    float reach=max(0.,position.x), tension=clamp(.17+uWind,0.,1.14);
-   float gust=uClock*(2.92+1.36*tension)+dot(modelMatrix[3].xz,vec2(.39,.17));
+   float gust=uClock*3.86+dot(modelMatrix[3].xz,vec2(.39,.17));
+   tension*=.91+.09*sin(.381*gust);
+   gust+=.43*sin(.27*gust);
    float ripple=6.9*reach+.66*position.y-gust;
    transformed.z=reach*(.16*sin(ripple)+.054*sin(2.07*ripple-gust*.21))*tension;
    transformed.y+=reach*(.038*cos(ripple)-.29*(1.-tension));
    transformed.x-=reach*(.07*sin(ripple)*sin(ripple)+.061*(1.-tension));
   `)
- }
+}
+function clothSurface(){
+ if(cloth)return cloth
+ cloth=material.clone()
+ cloth.onBeforeCompile=shader=>{weatherSurface(shader);flutter(shader)}
+ clothDepth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
+ clothDepth.onBeforeCompile=flutter
  return cloth
 }
 function makeModel(item,era,nation,color,seat,keep,attachment,stones){
@@ -249,6 +264,7 @@ function makeModel(item,era,nation,color,seat,keep,attachment,stones){
   p=[];col=[];uv=[];off=[0,0,0,0]
   f();finish(kind,O[0]+x*cs(O[3])+z*sn(O[3]),O[1]+y,O[2]+z*cs(O[3])-x*sn(O[3]))
   p=P;col=C;uv=U;off=O
+  return group.children[group.children.length-1]
  }
  // Face with optional texture index, two end shades and horizontal grain.
  function face(c,a,b,d,e,t=BL,q=1,r=q,turn=false){
@@ -402,11 +418,16 @@ function makeModel(item,era,nation,color,seat,keep,attachment,stones){
  }
  function glazing(x,y,z,w,h,lit){
   const c=lit?'#ffb647':'#547380'
-  const A=(u,v)=>[x+u*w,y+h*v,z]
+  const A=(u,v,d=0)=>[x+u*w,y+h*v,z+d]
+  const first=uv.length
   face(c,A(-.47,.035),A(.47,.035),A(.47,.95),A(-.47,.95),BL,lit?1.77:.15,lit?.53:.63)
+  if(lit){
+   const phase=.868+.093*cs((off[0]+x)*27.12+(off[2]+z)*9.311+y*7.8)
+   for(let i=first;i<uv.length;i+=2){uv[i]=phase;uv[i+1]=.0048}
+  }
   for(let k of [-1,1]){
    const X=k*.253
-   face(lit?'#ffd577':'#98bdba',A(X-.17,.78),A(X,.914),A(X+.17,.78),A(X,.658),BL,.33,.79)
+   face(lit?'#ffd577':'#98bdba',A(X-.17,.78,.002),A(X,.914,.002),A(X+.17,.78,.002),A(X,.658,.002),BL,.33,.79)
    for(let b of [.061,.46])face(ink,[x+w*(X-.18),y+h*b,z+.003],[x+w*(X-.186),y+h*(b+.038),z+.003],[x+w*(X+.18),y+h*(b+.191),z+.003],[x+w*(X+.18),y+h*(b+.166),z+.003])
   }
  }
@@ -426,7 +447,11 @@ function makeModel(item,era,nation,color,seat,keep,attachment,stones){
   }
   if(shutters)for(let s of [-1,1]){
    box(x+s*w*.74,y,z+.017,w*.4,h,.079,oak,WO)
-   for(let u of [.15,.79])box(x+s*w*.74,y+h*u,z+.059,w*.38,h*.056,.021,metal)
+   for(let u of [.15,.79]){
+    box(x+s*w*.74,y+h*u,z+.059,w*.38,h*.056,.021,metal)
+    for(let b of [.62,.86])disc(x+s*w*b,y+h*(u+.028),z+.071,Math.min(w,h)*.029,brass,5)
+   }
+   for(let j of [-1,1])box(x+s*w*.74+j*w*.067,y,z+.057,w*.012,h,.005,dark)
   }
   box(x,y,z+.051,.035,h,.032,oak);box(x,y+h*.62,z+.051,w,.034,.025,oak)
  }
@@ -3551,9 +3576,14 @@ function makeModel(item,era,nation,color,seat,keep,attachment,stones){
  const viking=typeof keep==='string'&&keep.startsWith('viking-')
  const district=typeof keep==='string'&&keep.startsWith('burgh-')
  const imperial=keep==='byzantine'||keep==='barracks'
- const cottageDone=imperial||district||item.civic||viking||farm||byre()||(n!=='Granary'&&rural({item,era,nation,local,face,box,tube,disc,beam,barrel,crate,hay,bouquet,chimney,windowAt,crest,paving,team,rand,east,slav,norway}))
  // Select a silhouette first and then dress it in era and regional materials.
  const northKit={face,local,box,tube,disc,beam,animated,barrel,crate,rand,smoke,LO,WO,RU,PA,BL,SL,TH,ST,team,arch,turret,hip,parapet,pennant,hanging,windowAt,stairs,cypress,hay}
+ if(set==='strongholds'||set==='villages'){
+  item.draw({...northKit,PL,TI,CI,BR,glazing,crest,oval,count:()=>p.length/3})
+  finish('masonry')
+  return group // Map landmarks and their occupants use metres.
+ }
+ const cottageDone=imperial||district||item.civic||viking||farm||byre()||(n!=='Granary'&&rural({item,era,nation,local,face,box,tube,disc,beam,barrel,crate,hay,bouquet,chimney,windowAt,crest,paving,team,rand,east,slav,norway}))
  if(imperial){
   const level=Math.max(1,Math.min(4,era))
   const build=keep==='byzantine'?byzantineCenter:byzantineBarracks
@@ -3665,10 +3695,35 @@ function construction(g,progress){
   const ladderX=-w*.202,z=d*.5+.55
   for(let s of [-1,1])joist(ladderX+s*.31,.023,z+.66,ladderX+s*.31,h*.91,z-.17,girth*.66,0xe5b475)
   for(let t=.06;t<.9;t+=.33/h)joist(ladderX-.33,h*t,z+.66-t*.92,ladderX+.33,h*t,z+.66-t*.92,girth*.5,0xd1a16c)
-  stage.count=j;stage.position.set((b.min.x+b.max.x)*.5,0,(b.min.z+b.max.z)*.5)
+  // A braced lifting jib sits opposite the access ladder. Its load and
+  // rigging share this instanced draw, moving only as tradespeople work.
+  const X=.28*w,Z=z+.39,Y=h+1.12
+  joist(X,0,z-.53,X,Y,z-.53,girth*1.22,0x865331)
+  joist(X,Y,z-.78,X,Y,Z+.17,girth,0xbd8452)
+  joist(X,h-.16,z-.53,X,Y,Z-.21,girth*.74)
+  joist(X,Y-.18,Z,X,Y+.07,Z,.123,0x47372e,.226)
+  const fixed=j
+  let previous=-1
+  stage.userData.hoist=f=>{
+   if(previous===f)return
+   previous=f;j=fixed
+   const cycle=f*8%1,level=.22+(.5-.5*cs(TAU*cycle))*(h-.26)
+   joist(X,Y-.1,Z,X,level+.59,Z,.035,0x896233)
+   for(let s of [-1,1]){
+    joist(X,level+.59,Z,X+s*.411,level,Z,.027,0xa88755)
+    joist(X+s*.228,level-.052,Z-.26,X+s*.228,level-.052,Z+.26,.069,0x583f30)
+    joist(X+s*.178,level+.028,Z,X+s*.178,level+.225,Z,.318,0xc3b9a2,.382)
+   }
+   joist(X-.454,level,Z,X+.454,level,Z,.061,0xb67d48,.512)
+   stage.count=j
+   stage.instanceMatrix.needsUpdate=true
+  }
+  stage.userData.hoist(progress)
+  stage.position.set((b.min.x+b.max.x)*.5,0,(b.min.z+b.max.z)*.5)
   g.add(stage);g.userData.frame=stage
   for(let m of g.children)if(m.name!=='masonry'&&m.name!=='scaffold')m.visible=false
  }
+ stage.userData.hoist(progress)
  stage.scale.y=Math.min(1,.38+.77*rise)/rise
 }
 export function building(item,era=1,nation='France',color='#2a6dab',seat=0,keep='',attachment='',stones=0){
@@ -3700,8 +3755,22 @@ export function building(item,era=1,nation='France',color='#2a6dab',seat=0,keep=
  const g=cache.get(id).clone(),moving=g.children.filter(m=>m.name!=='masonry')
  g.userData.scaffold=progress=>construction(g,progress)
  g.userData.dispose=()=>construction(g,0)
- g.userData.tick=(time,wind=.55,snow=0,rain=0)=>{
-  clock.value=time;breeze.value=wind;roofSnow.value=snow;wetness.value=rain
+ for(const m of moving)if(m.name==='flag')m.customDepthMaterial=clothDepth
+ let last,phase=0,work=0,activity=0
+ g.userData.tick=(now,wind=.55,snow=0,rain=0,state)=>{
+  clock.value=now;breeze.value=wind;roofSnow.value=snow;wetness.value=rain
+  if(!moving.length)return
+  // An individual phase keeps neighbouring workshops from moving in unison.
+  // Integrate speed so a production order never snaps a crank into a new pose.
+  if(last==null||now<last){
+   phase=((Number(state?.id)||0)*.61803398875%1)*TAU
+   work=now+phase;last=now
+  }
+  const dt=Math.min(.35,now-last),time=now+phase
+  last=now
+  const working=state?.queue?.length||state?.up>0
+  activity+=((working?1:0)-activity)*(1-Math.exp(-dt*3.8))
+  work+=dt*(1+.69*activity)
   for(let i=0;i<moving.length;i++){
    const m=moving[i]
    if(m.name==='labarum'){
@@ -3710,39 +3779,40 @@ export function building(item,era=1,nation='France',color='#2a6dab',seat=0,keep=
    }
    if(m.name==='graze')m.rotation.x=.147+.37*sn(time*1.748+i)+.09*sn(time*7.31+i)
    if(m.name==='peck'){m.rotation.x=.12+.48*Math.pow(sn(time*2.39+i),4);m.rotation.y=.344*sn(time*1.677+i*1.248)}
-   if(m.name==='pressWheel')m.rotation.x=-time*.83
+   if(m.name==='pressWheel')m.rotation.x=-work*.83
    if(m.name==='cityWater')m.scale.y=.98+.05*sn(time*4)
-   if(m.name==='quintain')m.rotation.y=time*1.72
+   if(m.name==='quintain')m.rotation.y=work*1.72
    if(m.name==='wellBucket')m.rotation.z=.121*sn(time*2.39)*wind
-   if(m.name==='minute')m.rotation.z=-time*TAU/44-.321
-   if(m.name==='hour')m.rotation.z=-time*TAU/528-2.682
-   if(m.name==='scales')m.rotation.z=.083*sn(time*1.64)+.027*cs(time*3.1)
+   if(m.name==='minute')m.rotation.z=-now*TAU/44-.321
+   if(m.name==='hour')m.rotation.z=-now*TAU/528-2.682
+   if(m.name==='scales')m.rotation.z=.083*sn(work*1.64)+.027*cs(work*3.1)
    if(m.name==='armsSign'){
     m.rotation.x=-.117*sn(time*2.7)*wind
     m.rotation.z=.042*sn(time*2.7)*wind
    }
    if(m.name==='smithSparks'){
-    const t=time*1.79%1
+    const t=work*1.79%1
     m.position.y=1.008+.501*t
     m.position.x=1.742+.095*sn(time*4.38)*t
     m.scale.y=.25+sn(t*pi)*.92
     m.visible=t<.95&&!g.userData.frame
    }
    if(m.name==='hoistRope'||m.name==='hoistPail'){
-    const cable=.392+2.813*(.5+.5*cs(time*.677))
+    const reach=.5+.5*cs(work*.677)
+    const cable=.392+2.813*reach*reach*(3-2*reach)
     if(m.name==='hoistRope')m.scale.y=cable
     else {
      m.userData.pivot??=m.position.y
      m.position.y=m.userData.pivot-cable
-     m.rotation.z=.067*sn(time*2.166)
+     m.rotation.z=.067*sn(work*2.166)
     }
    }
-   if(m.name==='wheel')m.rotation.z=-time*1.35
+   if(m.name==='wheel')m.rotation.z=-work*1.35
    if(m.name==='porchBell'){
     const swing=time%14
     m.rotation.x=sn(swing*6.92)*(.047*wind+.89*Math.min(1,swing*4)*Math.exp(-swing*.71))
    }
-   if(m.name==='piston')m.position.x=.011+sn(time*1.35)*.443
+   if(m.name==='piston')m.position.x=.011+sn(work*1.35)*.443
    if(m.name==='rune'){m.rotation.y=time*.93;m.position.y=2.1+.125*sn(time*2.1)}
    if(m.name==='swarm'){m.rotation.y=.23*sn(time*2.552);m.position.y=1.95+.212*sn(time*4.776)}
    if(m.name==='embers'){m.rotation.y=-time*.615;m.position.y=.17*sn(time*1.812)}
@@ -3760,13 +3830,11 @@ export function building(item,era=1,nation='France',color='#2a6dab',seat=0,keep=
     m.scale.y=.043+.957*growth*(1-Math.min(1,snow*1.8))
    }
    if(m.name==='mill'){
-    const dt=m.userData.last==null?0:Math.min(.4,Math.max(0,time-m.userData.last))
-    if(m.userData.last==null)m.rotation.z=.54
-    m.rotation.z+=dt*(.24+wind*.77)
-    m.userData.last=time
+    if(!m.userData.turning){m.rotation.z=.54+phase;m.userData.turning=true}
+    m.rotation.z+=dt*(.24+wind*.77)*(.94+.06*sn(time*.79))
    }
    if(m.name==='fire'){
-    m.scale.y=.98+sn(time*13)*.11+.056*sn(time*7)
+    m.scale.y=.98+sn(time*13)*.11+.056*sn(time*7)+.12*activity
     m.rotation.y=time*.48
    }
    if(m.name==='flag'){

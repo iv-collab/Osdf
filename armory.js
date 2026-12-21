@@ -1,3 +1,4 @@
+import {rankBadge} from './battle-ranks.js'
 import {royalModel} from './glory.js'
 import {royalGlory} from './glory.js'
 import {folkModel} from './folk-model.js'
@@ -8,7 +9,7 @@ import {packStats} from './gear-bonus.js'
 import {attackPower,rideModel,HORSE_HP} from './mounts.js'
 import {bespoke,modelFor} from './companyModels.js'
 import * as T from 'three'
-import {items,rank,ranks,roman,eras,rand,clamp} from './world.js'
+import {items,rank,ranks,rankSteps as cuts,roman,eras,rand,clamp} from './world.js'
 import {character} from './units.js'
 import {softwarePortrait} from './fallback.js'
 import {modernCost} from './sim.js'
@@ -18,7 +19,7 @@ import {ico,esc} from './ui.js'
 
 const memory=new WeakMap(),renderers=new WeakMap()
 const colors=[['Royal blue','#2464c3'],['Crimson','#b22625'],['Amber','#da9326'],['Forest','#226447'],['Teal','#198484'],['Violet','#764797'],['Ivory','#eee2b8'],['Obsidian','#292d35']]
-const cuts=[0,5,15,35,70,120],marks=['shield','sword','battle','banner','keep','star']
+const marks=['shield','sword','battle','banner','keep','star']
 const currency={gold:'coin',iron:'ingot',food:'grain',faith:'flame',influence:'banner'}
 const money=(key,n)=>'<span class="ar-coin ar-'+key+'" data-tip="'+n+' '+key+'">'+ico(currency[key])+n+'</span>'
 const price=cost=>Object.entries(cost).map(([k,n])=>money(k,n)).join('')
@@ -171,7 +172,7 @@ function unitInfo(u,p,s){
  (u.horseHp?'<div class="ar-health"><span>Warhorse</span><strong>'+Math.ceil(u.horseHp)+' <small>/ '+HORSE_HP+'</small></strong></div><div class="ar-bar"><i style="width:'+100*u.horseHp/HORSE_HP+'%"></i></div>':'')+
  '<div class="ar-stats">'+lines.map(([icon,k,n])=>'<div data-tip="'+(k==='Attack'?'Base attack with gear and rank, before situational bonuses':k==='Armour'?'Physical protection including gear':k==='Range'?'Attack reach before weather effects':'Base movement speed')+'">'+ico(icon)+'<span>'+k+'</span><b>'+n+'</b></div>').join('')+'</div>'+
  section('Expertise',u.kills+' '+(u.kills===1?'kill':'kills'))+
- '<div class="ar-rank"><strong>'+ranks[grade].n+'</strong><span>'+(next?u.kills+' / '+next+' to '+ranks[grade+1].n:'Maximum rank')+'</span></div><div class="ar-bar"><i style="width:'+progress*100+'%"></i></div>'+
+ '<div class="ar-rank"><strong>'+rankBadge(u)+ranks[grade].n+'</strong><span>'+(next?u.kills+' / '+next+' to '+ranks[grade+1].n:'Maximum rank')+'</span></div><div class="ar-bar"><i style="width:'+progress*100+'%"></i></div>'+
  '<div class="ar-ranks">'+rankIcons+'</div><p class="ar-perk">'+(grade?'+'+grade*5+'% attack from rank. ':'')+(next?'Next rank adds 5% attack.':'')+'</p>'+
  (d.m['Strong vs']?'<div class="ar-match"><p><b>Strong against</b> '+esc(d.m['Strong vs'])+'</p><p><b>Vulnerable to</b> '+esc(d.m['Weak vs'])+'</p></div>':d.t?'<div class="ar-match"><p>'+esc(d.t)+'</p></div>':'')
 }

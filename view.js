@@ -1,4 +1,9 @@
+import {villageModel} from './village-model.js'
+import {strongholdModel} from './stronghold-model.js'
+import {riverbank} from './riverbank.js'
+import {rangedSkill} from './ranged.js'
 import {readyWall} from './shield-rig.js'
+import {canRank,rankLayer} from './battle-ranks.js'
 import {royalModel} from './glory.js'
 import {activeStone,stones} from './stones.js'
 import {aegis} from './glory.js'
@@ -54,6 +59,7 @@ import {$} from './ui.js'
 
 export function view(s,prefs,f){
  const canvas=$('#view'),over=$('#layer'),ctx=over.getContext('2d')
+ const promotions=rankLayer()
  const cinema4K=prefs.quality==='cinematic'
  const ultra=cinema4K||prefs.quality==='ultra'
  const small=prefs.quality==='low',force2=prefs.quality==='canvas'
@@ -71,6 +77,7 @@ export function view(s,prefs,f){
  const ext=gl&&gl.getExtension('WEBGL_debug_renderer_info'),soft=gl&&/swiftshader|llvmpipe|software/i.test(ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):'')
  const low=small||balanced||soft&&prefs.quality==='auto'
  globalThis.hdArchitecture=!!gl&&!low
+ globalThis.fineScans=!!gl&&ultra&&gl.getParameter(gl.MAX_TEXTURE_SIZE)>=4096
  let shade,renderer,scene,land,sun,amb,camera,baseCanvas,scale,w,h,ratio,ghost,ghostId,sm,lastTime=-1,objects=new Map(),sunKey=''
  const rings=[],disc=new T.RingGeometry(.975,1,80);disc.rotateX(-Math.PI/2)
  const good=new T.MeshBasicMaterial({color:0x84fbaa,opacity:.46,transparent:true,depthWrite:false}),bad=good.clone();bad.color.set(0xfb493f)
@@ -101,7 +108,7 @@ export function view(s,prefs,f){
   const yaw=u.angle||0, mounted=cavalry(u), walking=u.action==='walk', prev=motion.get(u)
   let a=prev
   if(!a||t-a.t>.57||t<a.t){
-   a={t,x:pos.x,z:pos.z,yaw,stride:0,bank:0}
+   a={t,x:pos.x,z:pos.z,yaw,stride:0,bank:0,incline:0}
    motion.set(u,a)
   }
   const elapsed=t-a.t,dx=pos.x-a.x,dz=pos.z-a.z,travel=Math.hypot(dx,dz)
@@ -118,7 +125,17 @@ export function view(s,prefs,f){
   const since=t-u.struck, force=u.hitForce||.35
   const hit=soldier&&since>=0&&since<.41?Math.sin(Math.PI*(since/.41)**.62)*force:0
   const incoming=(u.hitFrom??yaw)-a.yaw, side=Math.sin(incoming), front=Math.cos(incoming)
-  let pitch=-.16*hit*front
+  // Fit the wheelbase and hooves to rolling ground. Shorten the stride
+  // sample for foot troops and keep the torso mostly upright on slopes.
+  let incline=0
+  if(!low&&!i.ship&&!u.post&&!u.wallPose&&!pos.lift&&(mounted||i.siege||walking)){
+   const reach=(mounted||i.siege?.76:.32)*strideScale
+   const x=reach*Math.sin(a.yaw),z=reach*Math.cos(a.yaw)
+   const slope=(ground(pos.x-x,pos.z-z)-ground(pos.x+x,pos.z+z))/(2*reach)
+   incline=clamp(slope*(i.siege?.87:mounted?.62:.26),-.21,.21)
+  }
+  a.incline+=(incline-a.incline)*(1-Math.exp(-elapsed*9))
+  let pitch=a.incline-.16*hit*front
   o.position.x-=.115*hit*Math.sin(u.hitFrom??yaw)
   o.position.z-=.115*hit*Math.cos(u.hitFrom??yaw)
   if(landed){
@@ -136,6 +153,7 @@ export function view(s,prefs,f){
  const grazers=renderer?wildlife(scene,s,low):null, fishing=renderer?shoals(scene,s,low):null
  const remounts=renderer?remountHerd(scene,s,ground,pose):null
  const aquatic=renderer?riverLife(scene,s.map,low):null
+ const banks=renderer?riverbank(scene,s,low):null
  const relics=renderer?antiquities(scene,s,low):null
  const mountain=renderer&&s.map.volcano?volcanoField(scene,s,low):null
  const flames=renderer?fireField(scene,s,low):null
@@ -168,6 +186,10 @@ export function view(s,prefs,f){
  }
  // World position and elevation must agree for drawing, targeting and box selection.
  function pose(v){
+ if(v.rampart){
+  const p=s.players[v.team]
+  return {x:v.x,z:v.z,lift:v.rampart+ground(p.x,p.z)-ground(v.x,v.z)}
+ }
  const lift=v.lift||0
  if(v.kind!=='u'&&v.kind!=='horse'&&!v.species)return {x:v.x,z:v.z,lift:v.kind==='corpse'?lift:0}
  const b=v.species||v.action==='walk'||v.action==='climb'?1-blend:0
@@ -234,7 +256,7 @@ export function view(s,prefs,f){
    }
   }
  }
- else if(t.kind==='ruin'&&fort(t))check(t,.4,2.1,.78)
+ else if(t.kind==='ruin'&&!t.gone&&(fort(t)||t.team===0))check(t,.4,fort(t)?2.1:Math.max(1.2,t.r),.78)
  else if(t.kind==='corpse'&&!t.gone)check(t,.3,t.r+.35,.65)
  }
  // The handle and the hovering medallion are separate targets. Keep the
@@ -268,11 +290,12 @@ export function view(s,prefs,f){
  const p=s.players[u.team],i=u.keep&&!byzantineKey(prefs,p,items[u.def],u)?B[47]:rideModel(items[u.def],u)
  const b=u.kind==='b'||u.kind==='ruin',wall=fort(u)
  const style=u.norse?'viking-'+u.norse:b&&['hall','tower','grove','konungr'].includes(u.viking)?'viking-'+u.viking:districtStyle(u,i)||byzantineKey(prefs,p,i,u)
- const m=folkRole(u)?folkModel(u,p,inPhoto?0:low?2:1):u.kind==='ruin'?ruinModel(u,i,low):wall?fortModel(i,u.era,p.nation,p.color,u.span||5.6):b?building(i,u.era,p.nation,p.color,i===main?p.court?.crown?2:1:0,style,u.attachment,u.stones):isNorthShip(u.viking)?vikingShip(u.livery||p.color,u.onboard,u.viking,u.gunners,u.spears):!u.viking&&bespoke(i)?modelFor(i,u.livery||p.color,false):character(royalModel(i,u),u.era,p.nation,u.livery||p.color,u.gear,u.gem,u.female,undefined,u.viking)
- if(b&&!wall&&u.kind!=='ruin')m.scale.multiplyScalar(u.keep?6.55:u.viking||u.norse||u.town||s.cfg.layout===2?i.radius*buildingScale(i)*(u.townScale||1):u.r)
+ const detailed=ultra||inPhoto
+ const m=folkRole(u)?folkModel(u,p,detailed?0:low?2:1):u.kind==='ruin'?ruinModel(u,i,low):u.village?villageModel(p.color,u.villageScale):u.stronghold?strongholdModel(u.style,p.color):wall?fortModel(i,u.era,p.nation,p.color,u.span||5.6):b?building(i,u.era,p.nation,p.color,i===main?p.court?.crown?2:1:0,style,u.attachment,u.stones):isNorthShip(u.viking)?vikingShip(u.livery||p.color,u.onboard,u.viking,u.gunners,u.spears):!u.viking&&bespoke(i)?modelFor(i,u.livery||p.color,detailed):character(royalModel(i,u),u.era,p.nation,u.livery||p.color,u.gear,u.gem,u.female,undefined,u.viking)
+ if(b&&!wall&&!u.stronghold&&!u.village&&u.kind!=='ruin')m.scale.multiplyScalar(u.keep?6.55:u.viking||u.norse||u.town||s.cfg.layout===2?i.radius*buildingScale(i)*(u.townScale||1):u.r)
  if(u.kind==='u'){dress(m,u);if(u.wallPose)readyWall(m,u,u.livery||p.color,unitScale(i,u))}
  if(!b)m.scale.multiplyScalar(unitScale(i,u))
- else if(!wall&&u.kind!=='ruin')m.scale.y*=storeyHeightFactor(i,u)
+ else if(!wall&&!u.stronghold&&!u.village&&u.kind!=='ruin')m.scale.y*=storeyHeightFactor(i,u)
  let o=new T.Group();o.add(m);scene.add(o)
  return {o,m,height:wall?deckHeight(i)+1:b?new T.Box3().setFromObject(m).max.y:2}
  }
@@ -309,7 +332,7 @@ export function view(s,prefs,f){
  continue
  }
  const p=pose(u),pos=project(p.x,p.z,p.lift)
- const sig=[u.kind,u.def,folkRole(u)?folkKey(u,s.players[u.team])+(inPhoto?'hi':''):'',outfitKey(u),u.viking,u.norse,u.attachment,u.stones,u.onboard,u.gunners,u.spears,u.riding,u.era,u.gear,u.gem,u.female,u.royalStyle,u.livery,u.wallPose,u.wallStyle,u.wallPose&&u.supplyKit,u.span,u.townKeep,u.timber,u.townScale,u.plot,u.vineyard,u.def===main.id&&s.players[u.team].court?.crown,prefs.architecture,s.players[u.team].nation].join('-')
+ const sig=[u.kind,u.def,folkRole(u)?folkKey(u,s.players[u.team]):'',!ultra&&inPhoto&&(folkRole(u)||bespoke(items[u.def])),outfitKey(u),u.viking,u.norse,u.attachment,u.stones,u.onboard,u.gunners,u.spears,u.riding,u.era,u.gear,u.gem,u.female,u.royalStyle,u.livery,u.wallPose,u.wallStyle,u.wallPose&&u.supplyKit,u.span,u.townKeep,u.timber,u.townScale,u.plot,u.vineyard,u.def===main.id&&s.players[u.team].court?.crown,prefs.architecture,s.players[u.team].nation].join('-')
  if(inPhoto?!inspect.visible(p.x,ground(p.x,p.z)+p.lift,p.z,u.kind==='b'||u.kind==='ruin'?Math.max(7,u.r*1.6):4):(pos.x< -scale*7||pos.x>w+scale*7||pos.y< -scale*7||pos.y>h+scale*13)){if(obj)obj.o.visible=false;continue}
  if(obj&&obj.sig!==sig){sunKey='';disposeModel(obj);objects.delete(u.id);obj=null}
  if(!obj){obj=makeModel(u);obj.sig=sig;objects.set(u.id,obj)}
@@ -336,7 +359,7 @@ export function view(s,prefs,f){
  o.scale.y=1
  if(fort(u))m.userData.tick?.(t,wind,snowCover,rain,u.open||0,clamp(1-u.hp/u.max,0,1))
  else if(u.kind==='b'){
- m.userData.tick?.(t,wind,snowCover,rain)
+ m.userData.tick?.(t,wind,snowCover,rain,u)
  if(u.scorch>.003||u.burn>0||obj.char){
  if(!obj.char){
  const shell=m.children.find(m=>m.name==='masonry')
@@ -419,6 +442,7 @@ export function view(s,prefs,f){
  if(flames){flames.draw(t,f,half,ground,objects)}
  birds?.update(t,prefs.effects?f:null,wind)
  field?.draw(t,f,sz,prefs.effects,objects)
+ banks?.update(s.w.winter)
  land.reflect(renderer,scene,frame,inPhoto?{...f,pano:frame}:f,half,s.w.winter,s.roads,source)
  if(grading&&prefs.effects)grading.render(scene,frame,t,wind,haze,sun,warmth)
  else renderer.render(scene,frame)
@@ -688,6 +712,31 @@ export function view(s,prefs,f){
  continue
  }
  if(v.hp<=0)continue
+ if(prefs.effects&&v.kind==='u'){
+  if(v.pickupUntil>t&&(scale>9||selected||hover)){
+   const phase=(v.pickupUntil-t)/1.25,top=anchor(v,heightOf(v)+.55)
+   ctx.save();ctx.globalAlpha=Math.min(1,phase*3)
+   ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.lineWidth=3
+   ctx.strokeStyle='#161514';ctx.fillStyle='#ffdc87'
+   const label='+'+v.collected+(v.collected>1?' items':' item'),y=top.y-24-20*(1-phase)
+   ctx.strokeText(label,top.x,y);ctx.fillText(label,top.x,y);ctx.restore()
+  }
+  if(v.aimUntil>t){
+   const skill=rangedSkill(items[v.def],v)
+   if(skill)ellipse(q,v.r+.14,skill.color,false,.6+.26*Math.cos(t*6))
+  }
+  if(v.pinnedUntil>t)ellipse(q,v.r+.06,'#94ebc7',true,.5)
+  if(v.aimBurnUntil>t){
+   ctx.save()
+   const r=clamp(scale*.21,2.3,9)
+   for(let j=0;j<6;j++){
+    const k=(j/6+t*1.6)%1,x=q.x+r*Math.sin(13*j+t*4),y=q.y-r*(1+k*4)
+    ctx.globalAlpha=1-k;ctx.fillStyle=j%2?'#ff6023':'#ffd263'
+    ctx.beginPath();ctx.ellipse(x,y,r*.43,r*(1.3-k),.24*Math.sin(t+j),0,6.29);ctx.fill()
+   }
+   ctx.restore()
+  }
+ }
  if(prefs.effects&&v.kind==='u'&&v.skillUntilPack>t)packAura(ctx,v,q,t,scale,st)
  if(activeLava&&exposed(s.map,v)&&(v.kind==='u'||v.site))singe(v,t)
  if(v.kind==='u'&&v.stoneCast){
@@ -726,12 +775,18 @@ export function view(s,prefs,f){
  ctx.closePath();ctx.stroke();ctx.fill();ctx.fillRect(-6,4,12,1.6);ctx.restore()
  if(selected){ctx.setLineDash([6,7]);ellipse(q,12,'#ffd768',false,.57);ctx.setLineDash([])}
  }
+ let top
  if(hover||selected&&(!v.wallTier||ui.sel.length===1)||v.site||v.up||!v.team&&v.kind==='b'&&v.queue?.length||v.riding&&v.horseHp<HORSE_HP||v.hp<v.max-.1||v.kind==='u'&&hostile(s,0,v.team)){
- let top=anchor(v,heightOf(v)),size=clamp((fort(v)?(v.span||5.6)*.67:v.r*.9)*scale,26,91)
+ top=anchor(v,heightOf(v))
+ const size=clamp((fort(v)?(v.span||5.6)*.67:v.r*.9)*scale,26,91)
  bar(top,v.hp/v.max,v.sick>t||v.exposure?'#bdc93c':v.team<0?townTint(s,v.team):v.team?'#e96146':'#78ce8c',size)
  if(v.riding)bar(top,v.horseHp/HORSE_HP,'#ffc45c',size,7)
  if(v.site||v.up)bar(top,v.site||1-v.up/6,'#f1ba50',size,v.riding?14:7)
  if(!ui.cinema&&!v.team&&v.kind==='b')paintInsignia(ctx,v,top,size,s.players[0].era,selected||hover,t)
+ }
+ if(!ui.plan&&canRank(v)){
+  const bars=top?1+(v.riding?1:0)+(v.site||v.up?1:0):0
+  promotions.add(v,top||anchor(v,heightOf(v)),bars,selected,hover)
  }
  if(v.kind==='u'&&selected&&(v.goal||v.target)&&ui.sel.length<=8){
  let dest=v.goal||s.index.get(v.target)
@@ -841,7 +896,17 @@ export function view(s,prefs,f){
  }
  continue
  }
- if(a.axe){
+ if(a.family==='sling'){
+  ctx.fillStyle='#58504a';ctx.strokeStyle='#1f1816';ctx.lineWidth=1.1
+  ctx.beginPath();ctx.ellipse(-1,0,3.8,3.1,.4,0,6.29);ctx.fill();ctx.stroke()
+  ctx.fillStyle='#ddd0b6';ctx.fillRect(-2,-2.5,2.4,1.3)
+ }else if(a.family==='crossbow'){
+  ctx.fillStyle='#312017';ctx.fillRect(-17,-1.7,14,3.4)
+  ctx.fillStyle='#d3a059';ctx.fillRect(-17,-.8,14,1.3)
+  polygon([{x:-19,y:-3},{x:-14,y:-3},{x:-11,y:0},{x:-14,y:3},{x:-19,y:3},{x:-17,y:0}],'#e8c26d','#382616',.65)
+  polygon([{x:3,y:0},{x:-5,y:-3.2},{x:-6,y:0},{x:-5,y:3.2}],'#748b99','#172029',.74)
+  polygon([{x:2,y:0},{x:-5,y:-2.6},{x:-6,y:0}],'#f4fcff')
+ }else if(a.axe){
  ctx.rotate(-4*Math.PI*k)
  ctx.lineCap='round';ctx.lineWidth=3.82;ctx.strokeStyle='#351b14'
  ctx.beginPath();ctx.moveTo(0,16);ctx.lineTo(0,-3);ctx.stroke()
@@ -901,19 +966,15 @@ export function view(s,prefs,f){
  }
  for(const id of s.players.flatMap(p=>p.dead?[]:(p.id?p.heroIds:s.heroIds)||[])){
  const captain=s.index.get(id)
- if(captain?.hp>0&&!captain.post&&!ui.plan){
+ if(canRank(captain)&&!captain.post&&!ui.plan){
   const {radiusM,cooldown}=items[captain.def]
-  const pt=anchor(captain,heightOf(captain)+.24),foot=anchor(captain)
+  const foot=anchor(captain)
   if(ui.sel.length===1&&ui.sel[0]===captain)ellipse(foot,radiusM,'#ffdb7b',false,.48)
   const age=s.time-(captain.callAt-cooldown)
   if(age>=0&&age<1.6)ellipse(foot,radiusM*Math.sqrt(age/1.6),captain.team?'#ff785e':'#ffdf87',false,1-age/1.6)
-  ctx.save();const markerSize=clamp(scale/18,.57,1.25)
-  const hasBars=captain.team||ui.hover===captain||ui.sel.includes(captain)||captain.hp<captain.max-.1||captain.horseHp<HORSE_HP&&captain.riding||captain.up
-  const gap=hasBars?Math.min(0,anchor(captain,heightOf(captain)).y-pt.y-14-(captain.riding?7:0)-(captain.up?7:0)):0
-  ctx.translate(pt.x,pt.y+gap-8*markerSize);ctx.scale(markerSize,markerSize);ctx.lineWidth=1.6;ctx.strokeStyle='#55351c';ctx.fillStyle=captain.team?'#ff785e':captain.valor>s.time?'#fffbd9':'#ffd062'
-  ctx.beginPath();for(let j=0;j<10;j++){let a=j*Math.PI/5,r=j%2?3.3:7;ctx.lineTo(Math.sin(a)*r,-Math.cos(a)*r)}ctx.closePath();ctx.stroke();ctx.fill();ctx.restore()
  }
  }
+ promotions.paint(ctx,scale,t,w,h)
  if(!ui.plan&&!ui.road)for(const town of s.towns||[]){
   const keep=s.index.get(town.keepId)
   if(!keep||keep.hp<=0||town.dead)continue
@@ -955,6 +1016,6 @@ export function view(s,prefs,f){
  if(renderer)three(t,ui);else fallback(baseCanvas,s,project,scale,f,t,blend,prefs)
  overlay(t,ui)
  }
- function dispose(){relics?.dispose();valley?.dispose();birds?.dispose();field?.dispose();grading?.dispose();mountain?.dispose();remounts?.dispose();grazers?.dispose();fishing?.dispose();aquatic?.dispose();flames?.dispose();breaches.dispose();ghost?.userData.dispose?.();if(renderer){for(let obj of objects.values())disposeModel(obj);land.dispose();shade.geometry.dispose();shade.material.dispose();shade.dispose();good.dispose();bad.dispose();disc.dispose();sm?.dispose();for(let obj of rings)obj.material.dispose();sun.shadow.dispose();renderer.dispose()}canvas.replaceWith(Object.assign(document.createElement('canvas'),{id:'view'}))}
+ function dispose(){relics?.dispose();valley?.dispose();birds?.dispose();field?.dispose();grading?.dispose();mountain?.dispose();remounts?.dispose();grazers?.dispose();fishing?.dispose();aquatic?.dispose();banks?.dispose();flames?.dispose();breaches.dispose();ghost?.userData.dispose?.();if(renderer){for(let obj of objects.values())disposeModel(obj);land.dispose();shade.geometry.dispose();shade.material.dispose();shade.dispose();good.dispose();bad.dispose();disc.dispose();sm?.dispose();for(let obj of rings)obj.material.dispose();sun.shadow.dispose();renderer.dispose()}canvas.replaceWith(Object.assign(document.createElement('canvas'),{id:'view'}))}
  return {panorama:!!renderer,smooth:!!renderer&&(!low||balanced&&!soft),draw,project,anchor,unproject,pick,dispose,ground,heightOf,renderer:renderer?low?'Performance':'WebGL 2':'Compatibility',scale:()=>scale}
 }

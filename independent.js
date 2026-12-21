@@ -6,6 +6,7 @@ import {attachWild} from './foraging.js'
 import {hostile} from './alliance.js'
 import {footprint} from './scale.js'
 import {initBorough,boroughTick} from './borough.js'
+import {prepCity} from './city-rebuild.js'
 
 // These courts have real units and destructible keeps but no seat in the
 // victory roster. The negative array properties are rebuilt after JSON load.
@@ -351,7 +352,7 @@ function foundTown(s,p,spawn){
  for(const sign of [-1,1]){
   const melee=warrior(p.era,3)
   place(cityTroops[0],w-2.45,sign*1.6,{patrol:true})
-  place(melee,w+2.6,sign*2.15,{patrol:true})
+  place(melee,w-4.1,sign*.77,{patrol:true})
   const start=Math.max(p.keepX+8.45,p.stalls-1.8)
   place(by('civilians','Market vendor'),start,sign*.75,{merchant:true,stall:sign,nextTrip:s.time+(sign+2)*2})
  }
@@ -402,6 +403,7 @@ export function initTowns(s,spawn){
  for(const p of s.towns){
   s.players[p.id]=p
   s.map.bases[p.id]=square(p.x,p.z)
+  prepCity(s,p)
  }
  if(!s.map.hasTowns){
   landscape(s)
@@ -437,7 +439,8 @@ const prices={
 export function tradeOffers(s,p,town){
  if(!town||!p||s.players[town.id]!==town||!town.town)return []
  const unavailable=p.dead||s.result?'Battle over':town.dead||!(s.index.get(town.keepId)?.hp>0)?'Castle has fallen':
-   hostile(s,p.id,town.id)?'At war':!(s.index.get(town.marketId)?.hp>0)?'Market destroyed':''
+   hostile(s,p.id,town.id)?'At war':!(s.index.get(town.marketId)?.hp>0)?'Market destroyed':
+   s.index.get(town.marketId).site?'Market under construction':''
  const rows=[]
  function add(code,label,cost,receive){
   const [from,n]=Object.entries(cost)[0],[to,amount]=Object.entries(receive)[0]

@@ -78,6 +78,17 @@ function costOf(p,unit,fee){
  }
  return norseCost(p,unit,{...fee})
 }
+// Independent settlements share the muster roles, prices and eras without
+// pretending the negative team ID belongs to an ordinary playable realm.
+export function clanContract(p,key){
+ const row=roster.find(a=>a[0]===key)
+ if(!row)return
+ const [,era,stations,fee,,regular,name]=row
+ const role=regular?null:VIKING_ROLES[key]
+ const unit=regular||role.unit
+ return {key,era,unit,name:name||role?.name||unit.title,cost:costOf(p,unit,fee||unit.fee),
+  station:b=>stations.some(k=>accepts(b,k))}
+}
 function durationFor(p,b,unit,base){
  const steam=p.counts?.['Coal yard']&&p.counts.Steamworks
  let t=base*(1-(p.mods.drill||0))*(steam ? .85 : 1)

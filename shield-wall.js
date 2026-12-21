@@ -119,7 +119,7 @@ function place(s,plan,options,point,nearby){
 function assign(s,w,spot){
  w.x=spot.x;w.z=spot.z;w.ready=0
  w.ids=spot.slots.map(({unit:u,pose,x,z})=>{
-  clearBonus(u);s.paths.delete(u.id)
+  delete u.stoodDown;clearBonus(u);s.paths.delete(u.id)
   u.wallOrder=w.id;u.task='brace';u.enemy=0;u.wallAtSlot=false
   u.goal={x:w.x+x,z:w.z+z,face:Math.PI-bearing(w.face),pose}
   return u.id

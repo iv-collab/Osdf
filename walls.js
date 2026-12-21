@@ -1,5 +1,6 @@
+import {rangedFamily} from './ranged.js'
 import {packStats} from './gear-bonus.js'
-import {reachOf} from './combat.js'
+import {reachOf,rangedTarget} from './combat.js'
 import {vents} from './caldera.js'
 import {B,items,dist,clamp} from './world.js'
 const pieces=new Set([43,44,45,50,51,56].map(k=>B[k]))
@@ -128,6 +129,7 @@ export function postUnit(s,u,b,now=false){
  if(k===undefined)return false
  let cross=u.post&&u.phase==='watch'?path(s,s.index.get(u.post),b):null
  if(u.post&&u.phase==='watch'&&!cross)return false
+ delete u.stoodDown
  Object.assign(u,{task:'rampart',post:b.id,slot:k,target:0,enemy:0,goal:null,route:cross,progress:0,path:null,after:null,mark:0,phase:cross?'cross':'approach',postSince:s.time,postDistance:dist(u,ladder(b)),patrol:true})
  if(now){Object.assign(u,slotPos(b,k));stand(s,u,b)}
  return true
@@ -214,10 +216,12 @@ export function wallTick(s,p,u,dt,walk,order,fire,canFight=(s,u,v)=>u.team!==v.t
  u.lift=onTop(s,b,u);return
  }
  u.lift=onTop(s,b,u);u.action='watch'
- const reach=v=>reachOf(u,p,s.w,Math.sign(v.x-u.x))
+ if(u.stoodDown)return
+ const reach=v=>reachOf(u,p,s.w,Math.sign(v.x-u.x),s.time)
  let v=s.index.get(u.mark),d=Infinity
  if(!v||v.hp<=0||s.players[v.team]?.dead||!canFight(s,u,v)||dist(u,v)>reach(v)+v.r+u.r){u.mark=0;v=null}
- if(!v)for(let t of s.things)if(t.kind==='u'&&t.hp>0&&canFight(s,u,t)&&!s.players[t.team].dead){
+ if(!v&&rangedFamily(items[u.def],u))v=rangedTarget(s,p,u,canFight,true)
+ else if(!v)for(let t of s.things)if(t.kind==='u'&&t.hp>0&&canFight(s,u,t)&&!s.players[t.team].dead){
  const r=dist(u,t)-t.r-u.r
  if(r<d&&r<=reach(t)){d=r;v=t}
  }

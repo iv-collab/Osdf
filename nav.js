@@ -57,14 +57,15 @@ function makeNav(s){
    for(let z=Math.max(0,Math.floor((v.z-r)*scale));z<=Math.min(N-1,(v.z+r)*scale);z++)
      for(let x=Math.max(0,Math.floor((v.x-r)*scale));x<=Math.min(N-1,(v.x+r)*scale);x++){
        let k=(z+1)*W+x+1
-       if(terrain[k]&&sq((x+.5)/scale-v.x,(z+.5)/scale-v.z)<r*r)terrain[k]=w
+       const dx=(x+.5)/scale-v.x,dz=(z+.5)/scale-v.z
+       if(terrain[k]&&(v.stronghold?Math.max(Math.abs(dx),Math.abs(dz))<r:sq(dx,dz)<r*r))terrain[k]=w
      }
  }
  // Keep every point in a walkable square outside the cone, even on ice.
  for(const v of vents(m))stamp(v,v.core+Math.SQRT1_2/scale,0)
  // Trees and ore discourage passage without walling in a dense grove.
  for(let v of s.nodes)if(v.amount>0)stamp(v,v.r*.76,v.type==='wood'?19:31)
- for(let b of s.things)if(b.kind==='b'&&b.hp>0&&!isFort(items[b.def]))stamp(b,.84*b.r+.13,0)
+ for(let b of s.things)if(b.kind==='b'&&b.hp>0&&!isFort(items[b.def]))stamp(b,b.stronghold?5.4+.5/scale:.84*b.r+.13,0)
  markRoads(s,grid)
  for(const a of s.sites||[])stamp(a,a.r,a.salvage||a.form==='bones'||a.form==='wreck'||a.form==='cache'?40:0)
  s.paths.clear()
@@ -490,6 +491,7 @@ function sail(map,u,target){
 }
 export function walk(s,p,u,v,dt,within=.2){
  let i=items[u.def],d=Math.hypot(v.x-u.x,v.z-u.z)
+ if(i.ship&&s.w.winter)return false
  const nav=i.ship?null:teamNav(s,u.team)
  // Don't let a worker gather or unload through the wall simply because the
  // interaction radius of its target extends beyond the rampart.
@@ -497,7 +499,6 @@ export function walk(s,p,u,v,dt,within=.2){
  if(d<=within){s.paths.delete(u.id);return true}
  let t
  if(i.ship){
-   if(s.w.winter)return false
    const z=clamp(v.z,1,s.map.size-1),r=s.map.river(z),edge=s.map.half(z)-1.15
    t={x:r+clamp(v.x-r,-edge,edge),z}
    if(Math.hypot(u.x-t.x,u.z-t.z)<.22)return !v.id
@@ -515,7 +516,7 @@ export function walk(s,p,u,v,dt,within=.2){
  if(len<.001)return Math.hypot(v.x-u.x,v.z-u.z)<=within
  dx/=len;dz/=len
  const mounted=u.riding??i.horse
- let speed=u.spd*tradeBonus(p,u,'speed')*(1+packStats(u,s.time).speed)*(mounted&&u.spurUntil>s.time?1.3:1)*(u.maidenUntil>s.time?1.25:1)*(s.w.winter&&p.nation!=='Rus'?.85:s.w.rain?.9:1)*(mounted&&p.nation==='Poland'||/light/.test(i.role)&&p.nation==='Ukraine'?1.1:1)*(u.frozen>s.time?.62:1)*(p.counts?.['Royal Road station']?1.12:1)
+ let speed=u.spd*(u.pinnedUntil>s.time?.65:1)*tradeBonus(p,u,'speed')*(1+packStats(u,s.time).speed)*(mounted&&u.spurUntil>s.time?1.3:1)*(u.maidenUntil>s.time?1.25:1)*(s.w.winter&&p.nation!=='Rus'?.85:s.w.rain?.9:1)*(mounted&&p.nation==='Poland'||/light/.test(i.role)&&p.nation==='Ukraine'?1.1:1)*(u.frozen>s.time?.62:1)*(p.counts?.['Royal Road station']?1.12:1)
  if(!i.ship&&costAt(nav,nav.cell(u.x,u.z))>10)speed*=mounted?.72:.86
  if(!i.ship)speed*=roadSpeed(s,u.x,u.z)
  const step=Math.min(speed*dt,len,t===v?d-within+.03:Infinity)

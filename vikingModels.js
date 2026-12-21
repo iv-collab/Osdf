@@ -212,12 +212,12 @@ export function norseMantle(b,k){
   rod(boot,[.111,1.208,-.299],[.214,1.208,-.299],.054,.051)
  }
  if(viking==='bow'){
-  rod(boot,[.012,.944,-.265],[.244,1.458,-.277],.086,.092)
-  rod(brass,[.232,1.426,-.277],[.249,1.471,-.277],.102,.1)
+  rod(boot,[-.012,.944,-.265],[-.244,1.458,-.277],.086,.092)
+  rod(brass,[-.232,1.426,-.277],[-.249,1.471,-.277],.102,.1)
   for(let j=0;j<7;j++){
-   const x=.26+.044*cos(j*2.7),h=1.674+.062*sin(j*4),z=-.278+.051*sin(j*2.7)
-   rod(oak,[x-.051,1.424,z],[x+.035,h,z],.007)
-   panel(j%2?ivory:rim,[[x+.022,h-.092,z],[x+.035,h,z],[x+.071,h-.023,z],[x+.052,h-.087,z]])
+   const x=-.26+.044*cos(j*2.7),h=1.674+.062*sin(j*4),z=-.278+.051*sin(j*2.7)
+   rod(oak,[x+.051,1.424,z],[x-.035,h,z],.007)
+   panel(j%2?ivory:rim,[[x-.022,h-.092,z],[x-.035,h,z],[x-.071,h-.023,z-.026],[x-.052,h-.087,z-.021]])
   }
  }
 }
@@ -327,24 +327,6 @@ function staff(b,k,[x,y,z]){
 }
 
 export function norseArms(b,k,left,right){
- if(k.cross){
-  const [x,y,z]=left
-  b.pivot('stock','hand1',x,y,z)
-  const p=(u,v=0,w=0)=>[x+.414*u+.91*v,y+.019*u+w,z+.91*u-.414*v]
-  b.rod(boot,p(-.564),p(.368),.054,.04,8)
-  for(const t of [-.5,-.443,-.38,.188,.31])b.rod(t<0?brass:iron,p(t),p(t+.033),.058,.057,7)
-  for(const d of sides){
-   b.rod(iron,p(.31),p(.309,d*.213),.038,.023,7)
-   b.rod(steel,p(.309,d*.213),p(.215,d*.452),.023,.012,7)
-   b.rod(ivory,p(.215,d*.452),p(-.286,0,.051),.006,.005,4)
-   b.rod(brass,p(.32,d*.05),p(.446,d*.053),.012,.011,4)
-   b.rod(brass,p(.446,d*.053),p(.47),.011,.011,4)
-   b.panel(k.color,[p(-.262,0,.069),p(-.143,0,.069),p(-.151,d*.036,.087),p(-.245,d*.036,.098)])
-  }
-  b.rod(oak,p(-.287,0,.067),p(.407,0,.067),.013,.011,7)
-  b.rod(edge,p(.405,0,.067),p(.537,0,.067),.029,.001,5)
-  return
- }
  if(k.shield)shield(b,k,left)
  if(k.viking==='berserk')axe(b,left,'hand1',.564,true)
  if(k.spear||k.priest){
@@ -466,7 +448,7 @@ export function norseMotion(group,rig,k,reach){
     flare.rotation.set(k.bow?0:1.04-rig.tool.rotation.x,0,0)
     const y=k.priest?.829:k.spear?k.mount?1.493:viking==='maiden'?.744:.931:viking==='bow'?0:.592
     flare.position.set(0,y,k.spear||k.priest?.071:.154)
-    if(k.cross)flare.position.set(.185,.062,.374)
+    if(k.cross)flare.position.set(0,.068,.384)
     if(wallTool){flare.position.set(0,.47,.026);flare.rotation.set(.9,0,0)}
     flare.scale.setScalar(k.bow?.127+.41*f:.224+.023*sin(t*18))
    }

@@ -3,7 +3,7 @@ import {isStone,stoneWait,stones,awaken,activeStone} from './stones.js'
 import {ages,immortal} from './lifespan.js'
 import {royalGlory} from './glory.js'
 import {elements} from './elements.js'
-import {canPack,packLevel,packXP,xpSteps,bagSize,vaultSize,grades,ink,slots,wares,stockList,boostNames,effects,locate,transact,temperCost,autoFit,crystals,salvageYield,activeCarrier,dropItem,transferItem} from './treasure.js'
+import {collector,toggleCollection,canPack,packLevel,packXP,xpSteps,bagSize,vaultSize,grades,ink,slots,wares,stockList,boostNames,effects,locate,transact,temperCost,autoFit,crystals,salvageYield,activeCarrier,dropItem,transferItem} from './treasure.js'
 import {catalogue,gearWeight} from './stock.js'
 import {orderTrade,offer,askPrice,sellPrice,tradeShop,inReach} from './smith.js'
 import {dist} from './world.js'
@@ -241,7 +241,7 @@ export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,
   const pending=u.tradeOrder
   const pendingItem=pending?.mode==='buy'?wares[pending.id]:wares[locate(p,u,pending?.id)?.item?.key]
   find('.ho-tools').innerHTML=(pending?'<div class="ho-route">En route · '+(pending.mode==='sell'?'Sell ':'Buy ')+(pendingItem?.name||'item')+action('stopTrade','Cancel trip')+'</div>':'')+
-    (tab==='bag'?fitTools()+action('autoFit',(units.length>1?'Fit this unit':ico('shield')+'Auto-equip now'),units.length>1?'':'main')+'<button type="button" class="ho-op" aria-pressed="'+!!u.autoEquip+'" data-loot="autoLoot"><i></i>'+(units.length>1?'Auto for this unit':'Auto on loot')+'</button>'+action('offers','Shop')+'</div>':
+    (tab==='bag'?fitTools()+action('autoFit',(units.length>1?'Fit this unit':ico('shield')+'Auto-equip now'),units.length>1?'':'main')+'<button type="button" class="ho-op" aria-pressed="'+!!u.autoEquip+'" data-loot="autoLoot"><i></i>'+(units.length>1?'Auto-equip unit':'Auto-equip')+'</button>'+action('offers','Shop')+'</div>':
     tab==='trade'?'<div class="ho-shelves">'+categories.map((k,i)=>'<button type="button" data-category="'+i+'" aria-pressed="'+(i===category)+'">'+k+'</button>').join('')+'</div>':'')
   find('.ho-title').innerHTML=art(tab==='trade'?'scales':tab)+'<h2>'+head+'</h2><span>'+a.length+(tab==='trade'?' offers':' / '+size)+'</span>'+(tab!=='trade'?action('sort','Sort'):'')+'<div class="ho-purse">'+find('.ho-banner .ho-purse').innerHTML+'</div>'
   const grid=find('.ho-grid'),y=grid.scrollTop
@@ -251,10 +251,11 @@ export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,
   find('.ho-note').innerHTML=notice?'<strong class="'+(err?'warn':'')+'">'+esc(notice)+'</strong>':tab==='trade'&&wares[current()?.item?.key]?.permanent?'Treasury · '+Math.floor(p.stock.food)+' food · Payment at the shop':note
  }
  function fitTools(){
-  if(units.length===1)return '<div class="ho-fit">'
+  const pickup=collector(u)?'<button type="button" class="ho-op" aria-pressed="'+(u.autoCollect!==false)+'" data-loot="collect"><i></i>Auto-loot · 3 m</button>':''
+  if(units.length===1)return '<div class="ho-fit">'+pickup
   const enabled=units.filter(v=>v.autoEquip).length
   return '<div class="ho-fit ho-team">'+action('fitGroup',ico('shield')+'Auto-fit all · '+units.length,'main')+
-    '<button type="button" class="ho-op" aria-pressed="'+(enabled===units.length?true:enabled?'mixed':false)+'" data-loot="lootGroup"><i></i>Auto on loot · '+enabled+'/'+units.length+'</button></div><div class="ho-fit ho-unit">'
+    '<button type="button" class="ho-op" aria-pressed="'+(enabled===units.length?true:enabled?'mixed':false)+'" data-loot="lootGroup"><i></i>Auto-equip · '+enabled+'/'+units.length+'</button></div><div class="ho-fit ho-unit">'+pickup
  }
  function clear(){ask='';notice='';emptySlot='';err=false}
  function show(k){
@@ -329,6 +330,7 @@ export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,
    notice=result.note
    if(result.slots)stage.set(u,p)
   }
+  else if(verb==='collect')notice=toggleCollection([u]).note
   else if(verb==='autoLoot'||verb==='autoFit'){
    if(verb==='autoLoot')u.autoEquip=!u.autoEquip
    if(verb==='autoFit'||u.autoEquip){

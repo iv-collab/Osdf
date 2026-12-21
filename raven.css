@@ -95,3 +95,149 @@ html.phone #drawer .rScroll button{touch-action:pan-y}
 .rPanel .rClans strong,.rPanel .rClans span{display:block;font-size:.95em}
 .rPanel .rClans span{font-size:.84em;color:var(--ink);font-variant-numeric:tabular-nums}
 .rPanel .rClans button[aria-pressed=true],.rPanel .rClans button:hover{background:#2b485d;color:#ffefcd;border-color:var(--ink)}
+
+/* Each clan negotiates independently. Keep the price beside the order at
+   narrow widths and keep the drawer as the report's single scroll area. */
+.rPanel .rClans button{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;padding:.49em .74em}
+.rPanel .rClans strong{font:600 1.03em var(--display)}
+.rPanel .rClans .rCount{display:flex;align-items:center;gap:.22em;grid-row:span 2;color:#deebee;font-size:.95em}
+.rPanel .rCount .ico{color:var(--ink);width:1.04em;height:1.04em}
+.rPanel .rReport,.rPanel .rPopulation{display:flex;flex-wrap:wrap;align-items:center;gap:.32em 1em}
+.rPanel .rPopulation{color:var(--ice);gap:.34em}
+.rPanel .rPopulation .ico{color:inherit}
+.rPanel .rPeace{
+ --accent:#f4cc89;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;
+ align-items:center;gap:.84em;padding:1em .86em;margin:.2em 0 .76em;
+ background:radial-gradient(ellipse at 2% 5%,#8d643538,transparent 58%),linear-gradient(112deg,#1d2730,#0a1926);
+ border:1px solid #e8ba747d;box-shadow:inset 0 0 0 3px #0f141957;color:#dce7eb;font-variant-numeric:tabular-nums
+}
+.rPanel .rPact{--accent:#a7e7c7;border-color:#94d3b88a;background:linear-gradient(114deg,#244741,#102433 86%)}
+.rPanel .rSeal{width:3.74em;height:auto;filter:drop-shadow(0 3px 4px #01081196)}
+.rPanel .rTerms>div{display:flex;align-items:center;gap:.33em .73em;flex-wrap:wrap}
+.rPanel .rTerms h3{font-size:1.14em}
+.rPanel .rTerms>div span{color:var(--accent);font-weight:bold;font-size:.95em}
+.rPanel .rTerms p{margin:.29em 0 0;line-height:1.24}
+.rPanel .rTerms .rWarning{color:#ffb591}
+.rPanel .rTribute{padding-left:.88em;border-left:1px solid var(--edge);display:grid;gap:.13em}
+.rPanel .rTribute span{display:flex;align-items:center;gap:.29em;line-height:1.17}
+.rPanel .rTribute span:first-child{color:#ffda92;font-weight:bold}
+.rPanel .rTribute span:first-child b{font-size:1.16em}
+.rPanel .rTribute span+span{font-size:.92em;color:#d2dfe5}
+.rPanel .rPeace button{min-width:8.9em;min-height:max(2.94em,44px);color:#ffeac4;font:600 .98em var(--display);padding:.55em .71em;background:linear-gradient(#8f4931,#662c23);border:1px solid #e7b565;box-shadow:inset 0 0 0 2px #3a1a1b99}
+.rPanel .rPeace button:disabled{background:#213344;border-color:#8ba3ad75;box-shadow:none;color:#b1c1c9;cursor:default;filter:none}
+.rPanel .rPeace .rRenew{background:#1b3341;border-color:#8ab1bd;box-shadow:inset 0 0 0 2px #162633;color:#e3ecf1}
+.rPanel .rRenew span{font:bold .91em var(--body);margin-left:.32em;display:inline-block;text-transform:uppercase}
+.rPanel .rPeace [aria-pressed=true]{color:#e4ffea;background:linear-gradient(#226555,#154339);border-color:#9bdbb7}
+.rPanel .rPeace button:enabled:hover,.rPanel .rPeace button:focus-visible{color:white;border-color:white}
+@media(max-width:850px){
+ .rPanel .rPeace{grid-template-columns:minmax(0,1fr) auto auto}
+ .rPanel .rSeal{display:none}
+ .rPanel .rClans button{padding:.37em .53em}
+ .rPanel .rClans .rCount{font-size:.85em}
+}
+@media(max-width:700px){
+ .rPanel .rClans{margin-top:0;gap:.31em}
+ .rPanel .rClans button{display:block;text-align:center;padding:.3em .16em}
+ .rPanel .rClans .rCount{justify-content:center;line-height:1.3}
+ .rPanel .rClans strong{font-size:.95em}
+ .rPanel .rPeace{grid-template-columns:minmax(0,1fr) auto;padding:.85em;gap:.78em .44em}
+ .rPanel .rTerms{grid-column:span 2}
+ .rPanel .rTerms>div{justify-content:space-between}
+ .rPanel .rTribute{border-left:none;padding:0}
+ .rPanel .rPeace button{min-width:7.6em}
+ .rPanel .rReport{line-height:1.18}
+ .rPanel .rLead{padding:.63em 0}
+ .rPanel .rLead p{font-size:.97em}
+}
+@media(max-width:408px){
+ .rPanel .rPeace{padding:.72em}
+ .rPanel .rCount .ico{display:none}
+ .rPanel .rPeace button{padding:.48em .4em;font-size:.92em}
+ .rPanel .rTribute{font-size:.95em}
+ .rPanel .rTerms h3{font-size:1.07em}
+}
+@media(max-width:355px){
+ .rPanel .rTribute .ico{display:none}
+ .rPanel .rPeace button{min-width:6.8em;max-width:7.1em}
+ .rPanel .rClans{gap:.22em}
+ .rPanel .rClans strong{font-size:.86em}
+}
+@media(max-height:520px) and (min-width:510px){
+ .rPanel .rScroll{display:flex;flex-direction:column}
+ .rPanel .rScroll>*{flex:none}
+ .rPanel .rClans{order:-2;margin:0 0 .35em}
+ .rPanel .rClans button{display:grid;padding:.32em .42em;text-align:left}
+ .rPanel .rPeace{order:-1;grid-template-columns:minmax(0,1fr) auto auto;gap:.56em;padding:.6em;margin:.28em 0}
+ .rPanel .rSeal,.rPanel .rTribute .ico{display:none}
+ .rPanel .rTerms{grid-column:1}
+ .rPanel .rTerms>div{justify-content:flex-start}
+ .rPanel .rPeace button{min-width:7.4em}
+}
+@media(max-height:735px) and (max-width:509px){
+ .rPanel .rScroll{display:flex;flex-direction:column}
+ .rPanel .rScroll>*{flex:none}
+ .rPanel .rClans{order:-2;margin-bottom:.62em}
+ .rPanel .rPeace{order:-1;margin:0}
+}
+
+/* The clan ledger shares the treaty's scroll area. Its totals stay visible
+   even when the map links and the individual research lists are folded. */
+.rPanel .rVillage{margin:.5em 0 .85em;background:#0d1d2bac;border:1px solid #82a6b761;color:#d9e8ed;font-variant-numeric:tabular-nums}
+.rVillage summary{display:flex;align-items:center;gap:.62em;cursor:pointer;list-style:none;padding:.68em .88em;min-height:44px;background:linear-gradient(100deg,#294b60,#162d40 80%)}
+.rVillage summary::-webkit-details-marker{display:none}
+.rVillage summary::after{content:'';flex:none;width:.55em;height:.55em;margin:0 .24em .2em .52em;border:solid #ebce95;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.rVillage[open]>summary::after,.rVillage details[open]>summary::after{transform:rotate(225deg);margin-top:.31em;margin-bottom:0}
+.rVillage summary:hover,.rVillage summary:focus-visible{background:#34576b}
+.rVillage :is(button,summary):focus-visible{outline:2px solid #f4c78c;outline-offset:-2px}
+.rVillage>summary>.ico{width:2.45em;height:2.45em}
+.rVillage summary strong{font:600 1.06em/1.26 var(--display);display:block;color:#ffefcd}
+.rVillage .rvTotals{margin-left:auto;display:flex}
+.rvTotals span{padding:0 1.03em;text-align:center;border-left:1px solid var(--edge);font-size:.92em;color:#bedce8}
+.rvTotals b{font-size:1.3em;line-height:1.06;color:#ffdfaa;display:block}
+.rvBody{padding:.75em .9em .88em}
+.rvBody p{margin:0 0 .58em;color:#c1d9e3;font-size:.96em;line-height:1.22}
+.rvCensus,.rvHalls>div,.rvProgress{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.15em}
+.rvBody h3{display:flex;flex-wrap:wrap;justify-content:space-between;font-size:.96em;align-items:center;gap:.3em;padding:.43em .08em;border-bottom:1px solid #d5b17077}
+.rvBody h3 b{font:700 1.07em var(--body);color:#ecce99}
+.rvCensus section+section,.rvBody .rvHalls{margin-top:.66em}
+.rVillage button{display:flex;align-items:center;gap:.56em;color:#e3edf0;width:100%;text-align:left;min-height:2.15em;padding:.28em .33em;border-bottom:1px solid #87aabd33;line-height:1.15;overflow-wrap:anywhere}
+.rvRow .ico,.rvHall .ico{flex:none}
+.rvRow .ico:last-child,.rvHall .ico:last-child{width:1em;height:1em;color:#9ebfcc}
+.rvRow b{margin-left:auto;color:#ffdc9c}
+.rvRow span span{color:#f5c090}
+.rvHall b{display:block;color:#fce0ac;margin-bottom:.14em}
+.rvHall .ico:last-child{margin-left:auto}
+.rVillage button.rvHall{padding:.56em .32em}
+.rvBody details{margin-top:.68em}
+.rvBody summary{padding:.52em .65em;gap:.52em;border:1px solid var(--edge)}
+.rvBody summary strong{font-size:1em}
+.rvBody summary b{margin-left:auto;color:#efd197}
+.rvProgress>div{padding:.6em 0;border-bottom:1px solid var(--edge);break-inside:avoid}
+.rvProgress>div>div{display:flex;align-items:center;gap:.3em .53em;flex-wrap:wrap;justify-content:space-between}
+.rvProgress b{color:#ffebc5}
+.rvProgress span{color:#f5c578;font-size:.95em}
+.rvProgress .rvDone span{color:#a7e7c7}
+.rvProgress p{margin:.13em 0 0}
+.rvProgress progress{display:block;margin:.31em 0 .34em;width:100%;height:.3em;border:0;background:#456173}
+.rvProgress progress::-webkit-progress-bar{background:#456173}
+.rvProgress progress::-webkit-progress-value{background:#ebc577}
+.rvProgress progress::-moz-progress-bar{background:#ebc577}
+html.phone .rVillage button{min-height:44px}
+@media(max-width:700px){
+ .rVillage>summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:.44em .66em;padding:.64em .7em}
+ .rVillage .rvTotals{grid-column:1/-1;grid-row:2;margin:0;border-top:1px solid var(--edge);padding-top:.54em;justify-content:space-between}
+ .rvTotals span{flex:auto;padding:0 .4em}
+ .rvTotals span:first-child{border:0}
+ .rvBody{padding:.66em .72em}
+ .rvCensus,.rvHalls>div,.rvProgress{column-gap:.7em}
+}
+@media(max-width:565px){
+ .rvCensus,.rvHalls>div,.rvProgress{grid-template-columns:minmax(0,1fr)}
+ .rvCensus>section{margin-top:.62em}
+ .rVillage button{min-height:42px}
+}
+@media(max-width:375px){
+ .rVillage>summary{grid-template-columns:minmax(0,1fr) auto}
+ .rVillage>summary>.ico{display:none}
+ .rVillage>summary>span:first-of-type{font-size:.95em}
+}

@@ -9,15 +9,15 @@ const sets=[
  ['hdLime','white_plaster_rough_02']
 ]
 const maps={hdStone:{value:null},hdTimber:{value:null},hdLime:{value:null},hdReady:{value:0}}
-let loading,ready=false
+let loading,resolution=0,serial=0
 const idle=()=>new Promise(resolve=>globalThis.requestIdleCallback?requestIdleCallback(()=>resolve(),{timeout:100}):setTimeout(resolve,0))
 
 async function pack(key,src,canvas){
- const size=2048,rgba=new Uint8Array(size*size*4)
+ const size=canvas.width,tier=size===4096?'4k':'2k',rgba=new Uint8Array(size*size*4)
  const ctx=canvas.getContext('2d',{willReadFrequently:true})
  for(const layer of ['diff','nor_gl','rough']){
   const img=new Image()
-  img.src=src[key+'_'+layer+'_2k.jpg']
+  img.src=src[key+'_'+layer+'_'+tier+'.jpg']
   await img.decode()
   await idle()
   ctx.drawImage(img,0,0,size,size)
@@ -33,43 +33,62 @@ async function pack(key,src,canvas){
  tex.name=key
  tex.flipY=true;tex.generateMipmaps=true
  tex.minFilter=LinearMipmapLinearFilter;tex.magFilter=LinearFilter
- tex.wrapS=tex.wrapT=RepeatWrapping;tex.anisotropy=4;tex.needsUpdate=true
+ tex.wrapS=tex.wrapT=RepeatWrapping;tex.anisotropy=size===4096?8:4;tex.needsUpdate=true
  return tex
+}
+
+function clearScans(){
+ maps.hdReady.value=0
+ for(const [name] of sets){
+  maps[name].value?.dispose()
+  maps[name].value=null
+ }
 }
 
 export function prepareMasonryScans(){
  const src=globalThis.hdScans
- if(!globalThis.hdArchitecture&&maps.hdReady.value){
-  // Free driver storage on a quality change. Retain the packed arrays so
-  // a later high-quality match can reuse them without another JPEG decode.
-  for(const [name] of sets){
-   const texture=maps[name].value
-   texture.dispose()
-   texture.needsUpdate=true
-  }
- }
- maps.hdReady.value=globalThis.hdArchitecture&&ready?1:0
- if(!globalThis.hdArchitecture||!src||typeof document==='undefined')return
- if(!loading){
-  for(const [,name] of sets)for(const layer of ['diff','nor_gl','rough'])if(!src[name+'_'+layer+'_2k.jpg'])return
-  loading=(async()=>{
-   const canvas=document.createElement('canvas')
-   canvas.width=canvas.height=2048
-   try{
-    for(const [uniform,key] of sets)maps[uniform].value=await pack(key,src,canvas)
-    ready=true
-    maps.hdReady.value=globalThis.hdArchitecture?1:0
-    return true
-   }catch{
-    for(const [name] of sets){maps[name].value?.dispose();maps[name].value=null}
-    return false
-   }finally{canvas.width=canvas.height=1}
-  })()
- }
+ // Property access would allocate the inline JPEG strings on every building.
+ const available=n=>sets.every(([,id])=>['diff','nor_gl','rough'].every(layer=>(id+'_'+layer+'_'+n+'k.jpg') in src))
+ const enabled=globalThis.hdArchitecture&&src&&typeof document!=='undefined'
+ const size=!enabled?0:globalThis.fineScans&&available(4)?4096:available(2)?2048:0
+ if(resolution===size)return loading
+ const token=++serial
+ resolution=size
+ clearScans()
+ loading=undefined
+ if(!size)return
+ // A settings change may occur mid-decode. Never attach a stale texture
+ // to the next renderer, and change all three materials in the same frame.
+ loading=(async()=>{
+  const canvas=document.createElement('canvas')
+  canvas.width=canvas.height=size
+  try{
+   for(const [uniform,key] of sets){
+    const tex=await pack(key,src,canvas)
+    if(token!==serial){tex.dispose();return false}
+    maps[uniform].value=tex
+   }
+   maps.hdReady.value=1
+   return true
+  }catch{
+   if(token===serial)clearScans()
+   return false
+  }finally{canvas.width=canvas.height=1}
+ })()
  return loading
 }
 
-export function masonryFinish(shader){
+export function masonryFinish(shader,fort=false){
+ // The rampart atlas uses the upper two quadrants for limestone and oak.
+ // Remap their material IDs but retain the iron and paving below them.
+ const uv=fort?`
+   vec2 atlasUV=vMapUv*2.;
+   vec2 matID=floor(atlasUV);
+   matID=matID.y==1.?vec2(1.+2.*matID.x,2.):vec2(3.,0.);
+   masonryUV=(fract(atlasUV)-.028)/.944;`:`
+   vec2 atlasUV=vMapUv*vec2(4.,3.);
+   vec2 matID=floor(atlasUV);
+   masonryUV=(fract(atlasUV)-.027)/.946;`
  Object.assign(shader.uniforms,maps)
  shader.fragmentShader=`
  uniform sampler2D hdStone,hdTimber,hdLime;
@@ -81,9 +100,7 @@ export function masonryFinish(shader){
   float relief=0.;
   vec2 masonryUV=vec2(0.);
   #ifdef USE_MAP
-   vec2 atlasUV=vMapUv*vec2(4.,3.);
-   vec2 matID=floor(atlasUV);
-   masonryUV=(fract(atlasUV)-.027)/.946;
+   ${uv}
    if(hdReady>.5){
     float gain=1.;
     if(matID==vec2(1.,2.) || matID==vec2(2.,0.)){

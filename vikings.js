@@ -1,3 +1,5 @@
+import {clanLevy,deployRaider} from './clan-growth.js'
+import {protectedRealm} from './viking-peace.js'
 import {B,items,main,warrior,by,dist,clamp} from './world.js'
 import {launchRaid,sailRaid,fitShip} from './longships.js'
 import {YEAR} from './caldera.js'
@@ -278,18 +280,20 @@ function raid(s,p,spawn,message){
  if(!s.w.winter||s.time<p.nextRaid)return
  for(let j=1;j<=s.players.length;j++){
   const id=((p.target??(VIKINGS-p.id-1))+j)%s.players.length
-  if(s.players[id].dead)continue
+  if(s.players[id].dead||protectedRealm(s,p,id))continue
   const home=objective(s,id)
   if(!home)continue
   const party=parties[p.norse?(p.raids+VIKINGS-p.id)%parties.length:0]
   const n=Math.min(party.length,5+Number(s.cfg.level??1)+p.raids*2+Math.floor((s.players[id].era-1)/3))
-  const points=landing(s,p,home,n)
+  const plan=clanLevy(s,p,party.slice(0,n))
+  if(plan.length<5)return
+  const points=landing(s,p,home,plan.length)
   if(points.length<5)continue
   p.active=true;p.raids++;p.target=id;p.nextRaid+=YEAR
   while(p.nextRaid<=s.time)p.nextRaid+=YEAR
   s.nav=null
   const raiders=points.map((q,j)=>{
-   const u=spawnViking(s,p,party[j],q.x,q.z,spawn)
+   const u=deployRaider(s,p,plan[j],q,spawn,spawnViking)
    return Object.assign(u,{wave:p.raids,raidTarget:id,angle:Math.atan2(home.x-q.x,home.z-q.z)})
   })
   if(p.norse)launchRaid(s,p,raiders,home,spawn)
@@ -299,9 +303,13 @@ function raid(s,p,spawn,message){
 }
 
 function march(s,u,order){
- if(s.players[u.raidTarget]?.dead){
-  const next=s.players.find(v=>!v.dead&&objective(s,v.id))
-  if(!next)return
+ const clan=s.players[u.team]
+ if(s.players[u.raidTarget]?.dead||protectedRealm(s,clan,u.raidTarget)){
+  const next=s.players.find(v=>!v.dead&&!protectedRealm(s,clan,v.id)&&objective(s,v.id))
+  if(!next){
+   if(dist(u,clan)>9&&u.task!=='walk')order(s,[u],{x:clan.x,z:clan.z})
+   return
+  }
   u.raidTarget=next.id
  }
  const goal=objective(s,u.raidTarget)
@@ -312,7 +320,7 @@ function march(s,u,order){
  if(isWall(blocker)&&blocker.team===goal.team)return
  let target=goal,score=Infinity,danger
  for(const v of s.things){
-  if(v.team<0||v.hp<=0||s.players[v.team].dead)continue
+  if(v.team<0||v.hp<=0||s.players[v.team].dead||protectedRealm(s,clan,v.team))continue
   const gap=dist(u,v)-v.r
   if(v.team!==goal.team&&gap>6)continue
   const fighter=v.kind==='u'&&!items[v.def].civ

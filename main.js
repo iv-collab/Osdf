@@ -18,7 +18,7 @@ setMusicLoop(settings.musicLoop)
 import {openAtlas} from './atlas.js'
 import {rulerSetup} from './court.js'
 import {openHeraldry,shield} from './heraldry.js'
-let cfg={royalStyle:'random',doctrine:'auto',vikingCount:'auto',volcanoCount:'auto',mapScale:1,defences:'citadel',realm:'city',front:'0',nation:'France',rival:'Random',foes:1,era:1,biome:'crag',level:1,mode:'conquest',seed:574,...JSON.parse(read('setup')||'{}')}
+let cfg={royalStyle:'random',doctrine:'auto',vikingCount:'auto',strongholdCount:'auto',strongholdHP:'random',strongholdStyle:'random',volcanoCount:'auto',mapScale:1,defences:'citadel',realm:'city',front:'0',nation:'France',rival:'Random',foes:1,era:1,biome:'crag',level:1,mode:'conquest',seed:574,...JSON.parse(read('setup')||'{}')}
 let screen=$('#screen'),veil=$('#veil'),toast=$('#toast'),tip=$('#tip'),sky=$('#sky'),position='home',overlay='',game=null,timer,cleanup=null,lastTip,save=read('save'),started=false
 let optionsBack=''
 const prefs=()=>write('prefs',JSON.stringify(settings))
@@ -75,10 +75,15 @@ function lobby(){
  screen.innerHTML='<div class="cover"><main class="panel lobby"><div class="ornate">Epochs of Empire</div><h1>New skirmish</h1><div class="lobby-grid"><section><h2>Player nation</h2><div class="nation-grid">'+nations.map((n,j)=>button('nation-'+j,badge(n)+n,'nation')).join('')+'</div><div class="choice" id="choice"></div><div id="rulerSetup"></div></section><section class="setup"><h2>Match settings</h2>'+
  '<div class="setting landscape"><label for="biome">Landscape</label><div><select id="biome">'+options(maps,cfg.biome)+'</select>'+button('atlas',ico('guide')+' Maps','','Browse all ten battlefields')+'</div></div>'+field('mapScale','Map size',{1:'1×  ·  144 × 144 m',2:'2×  ·  288 × 288 m',3:'3×  ·  432 × 432 m',5:'5×  ·  720 × 720 m',10:'10×  ·  1440 × 1440 m'},cfg.mapScale||1)+
  field('volcanoCount','Volcanoes',{0:'None',1:'1 volcano',2:'2 volcanoes',3:'3 volcanoes',4:'4 volcanoes',auto:'Automatic'},cfg.volcanoCount)+'<div id="mapNote" hidden aria-live="polite"></div>'+
- field('vikingCount','Viking tribes',{0:'None',1:'1 tribe',2:'2 tribes',3:'3 tribes',4:'4 tribes',auto:'Automatic · 1 tribe'},cfg.vikingCount)+field('mode','Game mode',modes,cfg.mode)+field('realm','Starting rank',{city:'City lord',kingdom:'Kingdom ruler'},cfg.realm||'city')+field('foes','Computer opponents',numbered(['1 opponent','2 opponents','3 opponents'],1),cfg.foes)+field('rival','First rival',{},cfg.rival)+field('doctrine','First commander',{auto:'Varied command',caesar:'Caesar · Flank',napoleon:'Napoleon · Siege'},cfg.doctrine)+field('level','AI skill',numbered(['Easy · Cadet','Standard · Captain','Hard · Marshal']),cfg.level)+field('defences','Opening scenario',{citadel:'Castle town',stone:'Stone ramparts',timber:'Timber stockade',siege:'Siege at the gate',fire:'Village fire',none:'Open settlement'},cfg.defences)+field('era','Starting era',numbered(eras.map((n,i)=>roman[i+1]+' · '+n),1),cfg.era)+field('front','Opening weather',{0:'Spring · Sun',60:'Spring · Rain',209:'Summer · Drought',276:'Autumn · Wind',324:'Autumn · Storm',365:'Autumn · Fog',412:'Winter · Snow',486:'Winter · Blizzard'},cfg.front)+
+ field('vikingCount','Viking tribes',{0:'None',1:'1 tribe',2:'2 tribes',3:'3 tribes',4:'4 tribes',auto:'Automatic · 1 tribe'},cfg.vikingCount)+
+ field('strongholdCount','Strongholds',{0:'None',1:'1 stronghold',2:'2 strongholds',3:'3 strongholds',4:'4 strongholds',auto:'Automatic · Map size'},cfg.strongholdCount)+
+ field('strongholdStyle','Castle style',{random:'Random',0:'Ivory Crown',1:'Ironwatch',2:'Whitecross',3:'Obsidian Spire'},cfg.strongholdStyle)+
+ field('strongholdHP','Stronghold HP',{random:'Random · 25k–50k',...Object.fromEntries(Array.from({length:26},(_,j)=>[(25+j)*1000,(25+j)+',000 HP']))},cfg.strongholdHP)+'<div class="shMapNote" id="shMapNote" aria-live="polite"></div>'+
+ field('mode','Game mode',modes,cfg.mode)+field('realm','Starting rank',{city:'City lord',kingdom:'Kingdom ruler'},cfg.realm||'city')+field('foes','Computer opponents',numbered(['1 opponent','2 opponents','3 opponents'],1),cfg.foes)+field('rival','First rival',{},cfg.rival)+field('doctrine','First commander',{auto:'Varied command',caesar:'Caesar · Flank',napoleon:'Napoleon · Siege'},cfg.doctrine)+field('level','AI skill',numbered(['Easy · Cadet','Standard · Captain','Hard · Marshal']),cfg.level)+field('defences','Opening scenario',{citadel:'Castle town',stone:'Stone ramparts',timber:'Timber stockade',siege:'Siege at the gate',fire:'Village fire',none:'Open settlement'},cfg.defences)+field('era','Starting era',numbered(eras.map((n,i)=>roman[i+1]+' · '+n),1),cfg.era)+field('front','Opening weather',{0:'Spring · Sun',60:'Spring · Rain',209:'Summer · Drought',276:'Autumn · Wind',324:'Autumn · Storm',365:'Autumn · Fog',412:'Winter · Snow',486:'Winter · Blizzard'},cfg.front)+
  '<div class="goal" id="goal"></div></section></div><div class="bar">'+button('home',ico('back')+'Back')+button('start','Begin Battle '+ico('forward'),'primary')+'</div></main></div>'
  fillSetup()
 }
+const smallMapLimit=()=>cfg.mode!=='free'&&cfg.foes>=2?0:2
 function fillSetup(){
  if(!nations.includes(cfg.nation))cfg.nation=nations[0]
  const n=cfg.nation,j=nations.indexOf(n);document.querySelectorAll('.nation').forEach((el,k)=>{el.classList.toggle('active',k===j);el.setAttribute('aria-pressed',j===k)})
@@ -98,6 +103,15 @@ function fillSetup(){
  if(free&&cfg.defences==='siege')cfg.defences=$('#defences').value='stone'
  $('[data-act="start"]').innerHTML=(free?'Build settlement ':'Begin Battle ')+ico('forward')
  $('#vikingCount').value=free?'0':cfg.vikingCount
+ for(const selector of ['#strongholdStyle','#strongholdHP']){
+  $(selector).disabled=cfg.strongholdCount===0
+  $(selector).closest('.setting').classList.toggle('noRival',cfg.strongholdCount===0)
+ }
+ $('#shMapNote').textContent=smallMapLimit()?'3–4 strongholds require at least a 2× map.':'With 2–3 opponents, choose Automatic or None on 1× maps. A fixed count requires 2× or larger.'
+ if(cfg.strongholdCount>smallMapLimit()&&cfg.mapScale<2){
+  cfg.mapScale=2;$('#mapScale').value='2'
+  notify('Map expanded to 2× to fit the strongholds.')
+ }
  if(cfg.volcanoCount>0&&cfg.mapScale<3){
   cfg.mapScale=3;$('#mapScale').value='3'
   notify('Map expanded to 3× to fit volcanoes clear of the towns.')
@@ -119,17 +133,25 @@ function modal(name,label,title,html,wide=false,force=false){
 }
 function help(){
  optionsBack=overlay==='pause'?'pause':''
- modal('help','Field manual','How to play','<div class="help">'+(phone?fieldGuide:[
+ modal('help','Battle Ranks 2.11.0','How to play','<div class="help">'+(phone?fieldGuide:[
  ['The full panel','Choose Full to see objectives, resources and worker counts. Select the era seal to compare monuments and see their requirements. Open Battle statistics for the running totals.'],
+ ['Full navigation','Choose an era in the construction grid or press <kbd>Shift + 1</kbd> through <kbd>Shift + 8</kbd>. Right-click an existing building type to locate it. Choose a notification on the right to see the location or open its controls.'],
+ ['Winter crossings','Ships freeze in place and troops can cross the ice. Select the thaw timer to find everyone on the ice. Move them to land or a bridge before time runs out. Exposed units drown in spring. Passengers stay safe.'],
+ ['Stop orders','Choose Stop or press <kbd>X</kbd> to cancel orders for the selection. Triple-click or triple-tap a unit to stop just that unit. Both actions clear the selection so you can command other troops.'],
+ ['Choose a crew','Select your building first. Choose Repair for damage, Builders for construction or upgrades, or Rebuild for ruins. Pick villagers by name, distance or task. Use Nearest, Idle, All or Clear, then Send crew. Repairs spend wood as work proceeds. Rebuilding costs the full price.'],
+ ['Battlefield map','In New skirmish, open Maps beside Landscape, choose a battlefield and select Confirm map. During play, press <kbd>V</kbd> to expand the map. Drag to pan, scroll or choose 1×, 2× or 4× to zoom. Click a point to travel. City frames your settlement and Selection frames your troops. Choose N to face north.'],
+ ['Map alerts','Choose an active warning to jump to the danger. Choose it again to cycle through locations. Red swords mark attacks for 6 seconds. Gold shields flag enemies within 20 m of a wall or gate. Purple diamonds flag enemies within 10 m of a building.'],
+ ['Battle ranks','A soldier starts without chevrons. A named hero starts with one star. Each earns another mark at 5, 15, 35, 70 and 120 kills. Select a fighter to see their badge by the portrait.'],
+ ['Archery','Select a ranged fighter and open Archery or press <kbd>Shift + Y</kbd>. Pick an era, then Train at a matching building or Activate for selected shooters of that era. Use skills activates every ready shooter in a mixed group. Bows and slings counter light infantry, crossbows and guns counter heavy troops, and rifles counter shooters.'],
  ['People and upgrades','Press <kbd>Shift + T</kbd> to customize your villagers and preview their work. Open Upgrades for eight trades. Their three ranks unlock in Eras I, II and IV.'],
  ['Group orders','Select units by dragging a box and press <kbd>Shift + X</kbd>. Open Attack guide for weapon reach, armour and counters. Attack an enemy to focus fire, or attack open ground to advance. Loot area covers a 16 m radius. Treat requires a medic and a wounded companion.'],
- ['Equip and train your army','Press <kbd>Ctrl + A</kbd> or use Orders → Select entire army to include wall defenders. Select Upgrade skills, choose a skill, then Train all. Each eligible unit spends one point. Choose Auto-fit all for the best eligible gear in each bag. Auto on loot repeats the check as soldiers collect gear and level up.'],
+ ['Equip and train your army','Press <kbd>Ctrl + A</kbd> or use Orders → Select entire army to include wall defenders. Select Upgrade skills, choose a skill, then Train all. Each eligible unit spends one point. Choose Auto-fit all for the best eligible gear in each bag. Auto-equip repeats the check as soldiers collect gear and level up.'],
  ['Form a Shield Wall','Press <kbd>F</kbd> for field troops or select a group. At least two soldiers on foot need shields. Their standard shields count. Equip spare shields in Bag. In Full or Short, choose Shield Wall beside Army or press <kbd>Shift + Z</kbd>. Pick one of eight directions to face the enemy. Choose Form here to assemble nearby. To deploy elsewhere, choose Place on map and click clear ground. To release troops, select them and choose Shield Wall → Disband.'],
  ['Shield Wall cover','Auto picks the strongest available cover. With 2 shields, Line guards the front. With 6, Canopy adds overhead cover against arcing shots. With 12, Testudo also guards the flanks. Rear attacks bypass all three. Keep soldiers together in position. More shields, heavy shields and a mix of spears and blades raise the bonuses up to 60% protection and 15% extra damage.'],
- ['Recover fallen gear','Select a soldier or worker and right-click the fallen. Each unit carries its own bag. Workers bury the body once all items are collected. If a bag fills, send another unit for the rest.'],
+ ['Auto-loot','Soldiers and heroes collect from fallen troops and Viking hoards within 3 m as they follow orders. This starts on. Toggle Auto-loot in Bag or Orders. A full bag still accepts gold and materials. Send another unit for extra gear. Workers can bury empty bodies. Personal satchels require a pickup order.'],
  ['Equip and trade','Press <kbd>U</kbd> or choose Bag. Equip items at your level, trade for gold or salvage spare gear for Veil crystals. Upgrades cost crystals, gold and iron. Share items through the Vault. Each Storehouse adds 24 slots.'],
  ['Share equipment','In Bag, select an item → Transfer or swap. Choose a recipient, then Give item or Swap… for another item. To leave gear on the ground, choose Drop. To recover it, select the dropped bag → Pick up.'],
- ['Automatic gear','In Bag, choose Auto-equip now for the best eligible items you carry. Auto on loot repeats the check on pickups, purchases and level-ups. Heavier equipment slows movement and attacks. Use Trade to send the unit to the shop. You pay only on arrival.'],
+ ['Automatic gear','In Bag, choose Auto-equip now for the best eligible items you carry. Auto-equip repeats the check on pickups, purchases and level-ups. Heavier equipment slows movement and attacks. Use Trade to send the unit to the shop. You pay only on arrival.'],
  ['Legendary weapons','Each gives nearby allies and its bearer 10–45% more damage or protection within 5 m. The strongest of each applies. Buy one or scout ruins for secret chests. In clear weather, approach within 12 m to reveal one and within 5 m to collect it.'],
  ['Royal powers','Start as a Kingdom ruler or claim the crown in Court. Glory grants 10–30% more damage and protection to all units and buildings while the ruler lives. Choose Kingdom in Court to use Lion’s Call for nearby healing and speed, or Sun Aegis to block attacks on your units for 6 seconds.'],
  ['Immortal Stone','Soldiers live for two eras. A recruit from Era I dies entering Era III unless an Immortal Stone is in their bag. Find one in a hidden cache or order one in Trade → Supplies for 1,000 gold and 1,000 food. Activate Bloodfire for damage, Rimeward for protection or Roseheart to heal. All share a 60 s cooldown. Combat and hazards can still kill the bearer.'],
@@ -155,17 +177,20 @@ function help(){
  ['Train elite troops','Train Spartan swordsmen in the barracks. From Era II, train Crimson Guards in the barracks and Riders in the stable. The Hall of Glory trains all three and recalls your three starting heroes for 180 gold each.'],
  ['Upgrade food production','Choose Modernize on older buildings after advancing an era. Each farm level adds 10% of its base yield, up to level 5. Granaries boost farm yields by 8% at level 1 and 12% at level 2.'],
  ['Command the map','Use <kbd>W A S D</kbd> or drag the middle mouse button to pan. Scroll to zoom, hold <kbd>Q</kbd> or <kbd>E</kbd> to rotate. Click the minimap to travel. Press <kbd>Home</kbd> to fit the selection and <kbd>H</kbd> to frame your settlement. Shift-scroll changes the tilt. Press <kbd>O</kbd> to tour the bridges, <kbd>Shift + O</kbd> for a low riverbank view and <kbd>H</kbd> for home.'],
- ['Issue orders','Click a unit or drag a box around a group. Hold <kbd>Shift</kbd> to add. Right-click land to move, an enemy to attack, or a resource to gather. On touchscreens, tap a destination after selecting.'],
+ ['Issue orders','Click a unit or use Box select beside the map and drag around a group on the field. Hold <kbd>Shift</kbd> to add. Right-click land to move, an enemy to attack, or a resource to gather. On touchscreens, tap a destination after selecting.'],
  ['Rule your city','Click your portrait or press <kbd>L</kbd> for court. Choose a per-resident tax for your purse. Keep loyalty above 50 and leave space for settlers. Use the Settlement tab to set rations and expand homes. <kbd>K</kbd> selects your ruler. Nearby soldiers gain 10% attack.'],
  ['Supply a growing town','Direct workers to separate timber and mineral sources. Each supplies up to 0.5 per second, split between workers. A nearby storehouse shortens deliveries. Build a granary for winter turnips.'],
  ['Arrange the army','Press <kbd>Z</kbd> for nine formations. Compare examples with your selection. Choose spacing and direction, then form here or move. Save a formation with the group using <kbd>Ctrl + 1–9</kbd>.'],
  ['Command the Vikings','Start as Vikings and press <kbd>Shift + K</kbd>. Muster troops, attach a workshop to each Longhouse, research skills and complete seven sagas. To form a Sacred Grove, train a Völur and build a Sacred site.'],
  ['Control the water','Press <kbd>Shift + L</kbd> to cycle through lakes. Train ships at a Dock. Bring foot soldiers within 6 m of a Longship to board and unload them near a clear bank. A Fishing Knarr can carry two.'],
- ['Survive Viking raids','Choose up to four Viking tribes in Match settings. Each tribe sends its own raiding party every winter, beginning after three seasons. Press <kbd>Shift + J</kbd> to inspect the Vikings, locate their camp or find a raiding party. Break the shield wall by targeting the shield bearer. Destroy each tribe’s longhouse to end its raids. Free Build stays peaceful.'],
+ ['Independent strongholds','Choose up to four castles and their health in Match settings. Press <kbd>Shift + U</kbd> or click a stronghold for its garrison and loyalty. Unpaid guards attack any unit within 10 m, including civilians. From Epoch V, pay 1,000 gold for one game year of protection. Loyal guards target your enemies. To besiege an independent castle, select troops and right-click the keep. Defeat it to recruit surviving guards and loot the epic cache.'],
+ ['Village trade','Look for a market 20–30 m from a stronghold. Click the village or its diamond on the expanded map. You can also press <kbd>Shift + U</kbd> and choose a castle. Choose Connect trade for 1 gold per game second. Each village offers one free route that stays open after a siege.'],
+ ['Viking villages','Choose up to four tribes in Match settings. Press <kbd>Shift + J</kbd>, select a clan and open Village report to find its units and buildings. Clans build defences and fleets and can support 100 units each. Winter raids begin after three seasons. Destroy the original Longhouse to stop a clan’s raids. Burning clan buildings can leave hoards. Free Build stays peaceful.'],
+ ['Buy peace','From Era IV, choose Buy peace to pay one Viking clan 1,000 treasury gold for a season. Auto-renew pays again at expiry if funds allow. Turn it off to finish the paid season without renewing. Other clans are unaffected.'],
  ['Read an opponent','Choose the first commander in New skirmish. Caesar uses a shield line and flanking cavalry. Napoleon masses ranged troops and siege engines. Select a rival banner to watch its current orders. Red stars mark enemy heroes.'],
  ['Shelter warriors','Each rain spell, exposed warriors have a 15% chance of sickness and may lose 30% of full health. Winter raises those figures to 30% and 50%. Move within 12 m of a hero or 2.5 m of a friendly wall to stop the loss. Medics can cure it.'],
  ['Lay roads','Press <kbd>R</kbd> and choose two points. Press it again to cycle earth, timber and paved roads. Roads increase land speed by 20%, or by 30% in winter.'],
- ['Free cities','Press <kbd>Shift</kbd> + <kbd>I</kbd> to find the independent castles. Trade supplies or pay 10,000 city gold for one attack by 30 warriors. Each garrison retaliates against whoever attacks it.'],
+ ['Free cities','Press <kbd>Shift + I</kbd> to trade or hire 30 warriors for 10,000 city gold. Civilians can visit peacefully. Archers and catapults fire on armed intruders within 10 m. Guards defend the threatened sides from inside. After a breach they can pursue up to 20 m outside. When clear, they regroup at the castle and the city rebuilds.'],
  ['Practice in peace','Choose Free build in Game mode to practice with normal resource costs, seasons and settlement ranks. No rival army will attack.'],
  ['Found a kingdom','Start crowned or reach 10 buildings and 65% loyalty. Spend 18 influence and 60 personal gold under Kingdom. Choose a policy and charter bridges for income. Outnumber rival soldiers at a crossing to capture its charter.'],
  ['Hunt and fish','Press <kbd>Shift</kbd> + <kbd>G</kbd> to cycle through sheep, deer and fish shoals. Choose Gather, Hunt or Fish to send a worker. Fishing boats can target a shoal in open water. Ice fishing needs a worker.'],
@@ -265,7 +290,7 @@ function preferences(){
  modal('settings','Preferences','Settings',
   field('navigation','Game navigation',{full:'Full',short:'Short'},settings.navigation)+
   (phone?field('zoomSide','Zoom controls',{right:'Right hand',left:'Left hand',off:'Pinch only'},settings.zoomSide)+field('tapMode','Ground orders',{direct:'Tap to move',safe:'Use Move first'},settings.tapMode):'')+
-  field('architecture','Architecture',{byzantine:'Byzantine courts',classic:'Classic'},settings.architecture)+field('quality','Rendering',{auto:phone?'Mobile · Balanced':'Automatic',low:'Performance',high:'High detail',ultra:'Native · up to 4K',cinematic:'4K · Ray shadows',canvas:'Compatibility'},settings.quality)+field('speed','Game speed',{'0.5':'0.5×','1':'1×','1.5':'1.5×','2':'2×','3':'3×'},settings.speed)+field('effects','Weather, particles and light',{true:'On',false:'Off'},settings.effects)+field('sound','Master sound',{true:'On',false:'Off'},settings.sound)+trackControls()+'<p class="note">'+(phone?'Full adds touch selection, zoom buttons and a building preview. Short builds with one tap. ':'Full adds Heroes and a 3D Gallery shortcut. ')+'1× runs 30% slower than before. Other speeds run 50% slower. Rendering changes apply next battle. For 4K ray shadows, turn on effects and use a supported WebGL 2 device.</p><div class="stack">'+button('full',ico('fullscreen')+'Toggle fullscreen')+button('close','Done','primary')+'</div>')
+  field('architecture','Architecture',{byzantine:'Byzantine courts',classic:'Classic'},settings.architecture)+field('quality','Rendering',{auto:phone?'Mobile · Balanced':'Automatic',low:'Performance',high:'High detail',ultra:'Native · up to 4K',cinematic:'4K · HDR lighting',canvas:'Compatibility'},settings.quality)+field('speed','Game speed',{'0.5':'0.5×','1':'1×','1.5':'1.5×','2':'2×','3':'3×'},settings.speed)+field('effects','Weather, particles and light',{true:'On',false:'Off'},settings.effects)+field('sound','Master sound',{true:'On',false:'Off'},settings.sound)+trackControls()+'<p class="note">'+(phone?'Full adds touch selection, zoom buttons and a building preview. Short builds with one tap. ':'Full adds Heroes and a 3D Gallery shortcut. ')+'1× runs 30% slower than before. Other speeds run 50% slower. Rendering changes apply next battle. For 4K HDR lighting and ray shadows, turn on effects. Requires a capable WebGL 2 device. The final image is tone-mapped to SDR.</p><div class="stack">'+button('full',ico('fullscreen')+'Toggle fullscreen')+button('close','Done','primary')+'</div>')
  refreshTrack()
  if(phone&&settings.navigation==='short')for(const el of [$('#zoomSide'),$('#tapMode')])el.closest('.setting').hidden=true
 }
@@ -311,7 +336,7 @@ function storeGame(){
 async function launch(saved=false,again=false){
 
  if(phone&&!saved)write('checkpoint','')
- if(again)cfg={vikingCount:'auto',volcanoCount:'auto',mapScale:1,doctrine:'auto',...game.s.cfg,foes:game.s.cfg.foes||1}
+ if(again)cfg={vikingCount:'auto',strongholdCount:'auto',strongholdHP:'random',strongholdStyle:'random',volcanoCount:'auto',mapScale:1,doctrine:'auto',...game.s.cfg,foes:game.s.cfg.foes||1}
  write('setup',JSON.stringify(cfg))
  modal('loading','Empire Skirmish','Mustering armies','<div class="ornate">◆</div>',false,true)
  await new Promise(resolve=>setTimeout(resolve,70))
@@ -337,7 +362,11 @@ document.addEventListener('change',e=>{
  if((overlay==='settings'||overlay==='pause')&&k==='music')musicVolume(v)
  else if(overlay==='settings'&&k==='sound')masterSound(v==='true')
  else if(overlay==='settings'&&k in settings){settings[k]=k==='speed'?+v:k==='effects'?v==='true':v;prefs();if(k==='navigation')applyNavigation()}
- else if(!overlay&&position==='lobby'&&k in cfg){cfg[k]=v!=='auto'&&['foes','era','level','mapScale','vikingCount','volcanoCount'].includes(k)?+v:v
+ else if(!overlay&&position==='lobby'&&k in cfg){cfg[k]=v!=='auto'&&v!=='random'&&['foes','era','level','mapScale','vikingCount','volcanoCount','strongholdCount','strongholdStyle','strongholdHP'].includes(k)?+v:v
+  if(k==='mapScale'&&cfg.mapScale<2&&cfg.strongholdCount>smallMapLimit()){
+   cfg.strongholdCount=smallMapLimit()||'auto';$('#strongholdCount').value=cfg.strongholdCount
+   notify(smallMapLimit()?'A 1× map fits up to 2 strongholds.':'Strongholds set to Automatic to fit the 1× map.')
+  }
   if(k==='mapScale'&&cfg.mapScale<3&&cfg.volcanoCount>0){
    cfg.volcanoCount=0;$('#volcanoCount').value='0'
    notify('Volcanoes disabled. They need a 3× map or larger.')

@@ -33,7 +33,7 @@ export function contact(s,a,t=s.time){
  const v=s.index.get(a.end),attacker=s.index.get(a.source),target=items[v?.def],source=items[attacker?.def]
  const seed=a.t*3+a.x*5.7+a.z*.61+(a.source||0)*.021
  const dx=a.tx-a.x,dz=a.tz-a.z,d=max(.01,hypot(dx,dz)),nx=dx/d,nz=dz/d
- const arrow=a.ranged&&!a.heavy&&!a.axe&&!a.spear&&!a.bullet
+ const arrow=a.ranged&&a.family!=='sling'&&!a.heavy&&!a.axe&&!a.spear&&!a.bullet
  const built=v?.kind==='b'||v?.kind==='ruin'
  const ship=target?.ship
  const material=ship||target?.siege||built&&/Palisade|Wood|Farm|Lumber|Fence|Dock|House/i.test(target?.title)?'wood':
@@ -48,7 +48,7 @@ export function contact(s,a,t=s.time){
   x-=nx*inset;z-=nz*inset
  }
  const reach=hypot(x-a.x,z-a.z),height=a.bullet?0:a.heavy?clamp(.27*reach,1.9,6.6):
-  clamp((a.spear?.074:a.axe?.101:.135)*reach,.37,4.2)*(.89+.22*noise(seed+7))
+  clamp((a.family==='crossbow'?.07:a.spear?.074:a.axe?.101:.135)*reach,.37,4.2)*(.89+.22*noise(seed+7))
  const ground=!ship&&!built&&!(v?.lift>.1)&&!s.map.wet(x,z)
  const spent=arrow&&!a.flaming&&ground&&noise(seed+17)<.42
  const push=/spear|pike|lance/i.test(source?.title)||source?.role==='spear'

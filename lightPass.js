@@ -155,16 +155,34 @@ void main(){
  float scatter=(max(0.,volume.r-volume.g*.31)+.032*volume.g)*shaft;
  col+=mix(vec3(1.,.927,.762),vec3(1.,.632,.32),warm)*scatter;
  col*=mix(vec3(1.),vec3(.977,1.,1.035),1.-smoothstep(.08,.31,col.g));
+ #ifndef RAY_SHADOW
  // Gentle shoulder retains the hot core of flame and polished metal.
  vec3 high=max(col-.73,vec3(0.));
  col=min(col,vec3(.73))+.29*(1.-exp(-high*3.45));
+ #endif
  vec3 mid=vec3(dot(col,vec3(.2126,.7152,.0722)));
  col=mix(mid,col,.971);
  col=col*(.975+.074*smoothstep(.03,.41,mid.r))+vec3(.0009,.0019,.0038);
  vec2 edge=v*2.-1.;
  col*=1.-.064*smoothstep(.56,1.92,dot(edge,edge));
+ #ifdef RAY_SHADOW
+ // Map linear HDR to display white by scaling all channels together.
+ // Copper, banners and sunset reflections keep their hue until the glare peak.
+ float peak=max(col.r,max(col.g,col.b));
+ const float knee=.645;
+ if(peak>knee){
+  float mapped=1.-(1.-knee)*exp((knee-peak)/(1.-knee));
+  col*=mapped/peak;
+  col=mix(col,vec3(mapped),.38*smoothstep(1.05,4.,peak));
+ }
+ #endif
  gl_FragColor=vec4(max(col,vec3(0.)),1.);
  #include <colorspace_fragment>
+ #ifdef RAY_SHADOW
+ // Stable sub-code-value dither prevents banding in soft skies and water.
+ float grain=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+ gl_FragColor.rgb+=(grain-.5)/255.;
+ #endif
 }`
 export function lightPass(renderer,ultra,trace=false){
  const gl=renderer.getContext()
@@ -221,7 +239,7 @@ export function lightPass(renderer,ultra,trace=false){
    pass(2,null)
   },
   dispose(){
-   tri.dispose();mats.forEach(m=>m.dispose());small.dispose();blur.dispose();world.dispose()
+   tri.dispose();mats.forEach(m=>m.dispose());small.dispose();blur.dispose();air.dispose();world.dispose()
   }
  }
 }

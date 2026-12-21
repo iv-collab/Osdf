@@ -1,0 +1,151 @@
+/* The compact compass and the expanded chart use one canvas and one hit test. */
+#hud .cartography .pChart{order:-1}
+#hud .cartography:not(.largeMap) .chartTools,
+#hud .largeMap :is(.chartBox,.mapbar,.spin,.north){display:none}
+#hud .cartography .chartBox{
+ position:absolute;bottom:.22em;left:-.53em;z-index:2;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.12em;
+ width:max(5.1em,60px);min-height:max(3.82em,46px);padding:.18em;
+ color:#f9db9d;font-size:clamp(12px,.88em,22px);font-weight:bold;line-height:1;
+ border:1px solid #d5b275;background:linear-gradient(160deg,#293f54,#0b192c);
+ box-shadow:inset 0 0 0 2px #0e1624,0 0 0 1px #0a1623,0 2px 6px #0006
+}
+#hud .cartography .chartBox .ico{width:1.9em;height:1.9em}
+#hud .cartography .chartBox[aria-pressed=true],
+#hud .cartography .chartBox:focus-visible{background:linear-gradient(#ffe5ab,#ca9c57);color:#101823;border-color:#fff2c7;box-shadow:inset 0 0 0 2px #91652e,0 0 .58em #ffd37669}
+#hud .cartography.largeMap .chartBox{display:none}
+html:not(.phone) #hud .floating:has(.boxGuide){display:flex;align-items:center;gap:.56em;padding:.35em .53em;max-width:none;line-height:1.04}
+html:not(.phone) #hud .floating .boxAdd,html:not(.phone) #hud .floating .boxDone{
+ margin:0;padding:.52em;display:flex;align-items:center;gap:.3em;flex:none;
+ background:#20384e;border:1px solid var(--trim);font-weight:bold
+}
+html:not(.phone) #hud .floating .boxAdd[aria-pressed=true]{color:#102034;background:#ffd796}
+html:not(.phone) #hud .floating .boxDone{background:#562829}
+.phone #hud .cartography:not(.largeMap) .chartBox{bottom:0;left:auto;right:calc(100% + 7px);font-size:13px;width:66px;min-height:51px}
+.phone #hud[data-zoom=left] .cartography:not(.largeMap) .chartBox{right:auto;left:calc(100% + 7px)}
+.phone #hud .pFoot .unitTypes{max-width:calc(100% - 190px)}
+.phone #hud[data-zoom=left] .pFoot .unitTypes{left:190px}
+@media(min-height:530px) and (max-width:710px){
+ .phone #hud .cartography:not(.largeMap) .chartBox{left:50%;right:auto;bottom:calc(100% + 9px);transform:translateX(-50%)}
+ .phone #hud[data-zoom=left] .cartography:not(.largeMap) .chartBox{left:50%;right:auto}
+ .phone #hud .pFoot .unitTypes{max-width:calc(100% - 104px)}
+ .phone #hud[data-zoom=left] .pFoot .unitTypes{left:105px}
+}
+@media(max-height:350px){
+ .phone #hud .cartography:not(.largeMap) .chartBox{min-height:46px}
+}
+/* Put the chart first, with a mountain-blue frame and a pinned camera strip.
+   The destinations scroll independently on short displays. */
+html #hud .cartography.largeMap{
+ --mt:max(7px,env(safe-area-inset-top));--mb:max(7px,env(safe-area-inset-bottom));
+ --ml:max(7px,env(safe-area-inset-left));--mr:max(7px,env(safe-area-inset-right));
+ --mw:calc(100vw - var(--ml) - var(--mr));--mh:calc(100dvh - var(--mt) - var(--mb));
+ --tools:clamp(262px,25vw,420px);--gap:clamp(9px,1.3vw,20px);
+ --diam:min(calc(var(--mw) - var(--tools) - var(--gap) - 24px),calc(var(--mh) - 22px));
+ position:fixed;inset:0;transform:none;padding:var(--mt) var(--mr) var(--mb) var(--ml);
+ pointer-events:auto;display:grid;place-items:center;z-index:18;gap:0;cursor:default;
+ background:radial-gradient(ellipse at 38% 46%,#101d2cbf,#050b15e8);font-size:clamp(15px,1.2vw,22px)
+}
+#hud .cartography.largeMap:before{display:none}
+html #hud .cartography.largeMap .pChart{
+ display:flex;flex-direction:row;align-items:center;gap:var(--gap);position:relative;
+ width:max-content;height:max-content;max-width:var(--mw);max-height:var(--mh);padding:9px;
+ border:1px solid #b99561;box-shadow:inset 0 0 0 3px #0c1522,0 .8em 3em #010611ae;
+ background:linear-gradient(134deg,#22364a,#0a1422);overflow:hidden
+}
+#hud .largeMap .minibox{flex:none}
+#hud .largeMap:not(.diamond) .minibox{background:#102031;border-radius:0;box-shadow:none}
+#hud .largeMap:not(.diamond) .minibox:before,#hud .largeMap:not(.diamond) .minibox:after{display:none}
+#hud .largeMap:not(.diamond) .compass{width:100%;height:100%}
+html #hud .cartography.largeMap .chartTools{
+ width:var(--tools);height:min(var(--mh) - 21px,max(var(--diam),430px));display:flex;flex-direction:column;
+ gap:.62em;flex:none;min-height:0;padding:0 .24em;line-height:1.18
+}
+#hud .largeMap .chartTools header,#hud .chartCamera,#hud .chartTools button,#hud .chartOptions,#hud .chartScale{display:flex;align-items:center}
+#hud .largeMap .chartTools header{justify-content:space-between;gap:.43em;border-bottom:1px solid #e8ba7361;padding-bottom:.42em}
+html #hud .largeMap .chartTools h2{color:#ffe2ae;font:600 1.41em/1.1 var(--display);margin:0}
+#hud .chartTools button{
+ justify-content:center;gap:.39em;color:#e3e5e3;border:1px solid #849fb359;
+ background:linear-gradient(135deg,#20364b,#122237);font-weight:700;line-height:1.13;
+ min-height:max(2.64em,42px);padding:.34em .36em;min-width:0
+}
+#hud .chartTools button:enabled:hover,#hud .chartTools button:focus-visible{border-color:#e8bc78;color:#ffe9b7;text-decoration:none}
+#hud .chartTools button:disabled{opacity:.55}
+#hud .chartTools .ico{width:1.28em;height:1.28em;flex:none;color:#f5d399}
+#hud .chartTools .pX{width:2.7em;height:2.7em;min-width:40px}
+#hud .chartOptions{justify-content:space-between;gap:.36em}
+#hud .chartScale{flex:1}
+#hud .chartScale button{flex:1}
+#hud .chartScale button+button{border-left:none}
+#hud .chartOptions [aria-pressed=true]{color:#fff3ce;background:linear-gradient(#6f4a2c,#442b1f);box-shadow:inset 0 0 0 1px #eac587}
+#hud .chartOptions>button{min-width:3.47em}
+#hud .chartTools .chartHint{margin:0;font-size:1em;color:#c4d2da}
+#hud .chartScroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#b78a54 #0e1c2a;scrollbar-width:thin}
+#hud .chartScroll h3{margin:.47em 0 .6em;font:600 .94em var(--display);letter-spacing:.04em;color:#f6d69d}
+#hud .chartScroll nav+h3{margin-top:1em}
+html #hud .cartography .pSpots,html #hud .cartography .mapKey{display:grid;justify-content:stretch;grid-template-columns:repeat(2,minmax(0,1fr));gap:.34em;margin:0;padding:0;max-width:none}
+html #hud .cartography .pSpots button,html #hud .cartography .mapKey button{
+ justify-content:flex-start;flex-direction:row;gap:.42em;min-width:0;min-height:max(2.7em,42px);height:auto;padding:.45em .58em;
+ font-size:1em;text-align:left;overflow-wrap:anywhere;letter-spacing:0;touch-action:pan-y
+}
+#hud .chartTools .mapKey i{flex:none;margin-inline:.25em}
+#hud .chartCamera{border-top:1px solid #dcb87568;gap:.28em;padding-top:.57em}
+#hud .chartCamera>div{flex:1;display:grid;gap:.14em}
+#hud .chartCamera strong{color:#f4d6a5}
+#hud .chartCamera .chartReadout{color:#cadbe5;white-space:nowrap;font-size:.92em;font-variant-numeric:tabular-nums}
+#hud .chartCamera .chartView{color:#ffebc1;background:linear-gradient(#934332,#63271d);border-color:#cba064;padding:.4em .65em}
+#hud .chartCamera .chartLens{width:max(2.57em,40px)}
+@media(max-height:620px) and (orientation:landscape){
+ html #hud .cartography.largeMap{--tools:clamp(240px,calc(var(--mw) - var(--mh) - 20px),390px);--gap:10px;font-size:14px}
+ html #hud .cartography.largeMap .chartTools{gap:.42em;height:calc(var(--mh) - 21px)}
+ #hud .chartTools .chartHint{display:none}
+ #hud .chartScroll h3{margin:.15em 0 .32em}
+ #hud .chartScroll nav+h3{margin-top:.62em}
+ html #hud .cartography .pSpots{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html #hud .cartography .pSpots button{padding:.35em;justify-content:center;min-height:40px;gap:.23em}
+ #hud .chartCamera{padding-top:.42em}
+ html #hud .largeMap .chartTools header{padding-bottom:.31em}
+}
+@media(max-height:500px) and (max-width:700px){
+ html #hud .cartography .pSpots button .ico{display:none}
+}
+@media(orientation:portrait),(max-width:505px){
+ html #hud .cartography.largeMap{
+  --tools:min(calc(var(--mw) - 22px),max(42dvh,calc(var(--mh) - 287px)));
+  --diam:var(--tools);--gap:9px;font-size:15px
+ }
+ html #hud .cartography.largeMap .pChart{flex-direction:column}
+ html #hud .cartography.largeMap .chartTools{height:calc(var(--mh) - var(--diam) - var(--gap) - 21px);gap:.41em;padding:0}
+ #hud .largeMap .chartTools header{padding-bottom:0;border-bottom:none}
+ #hud .chartTools .chartHint{display:none}
+ #hud .chartScroll h3{margin:.26em 0 .43em}
+ #hud .chartScroll nav+h3{margin-top:.7em}
+ html #hud .cartography .pSpots{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html #hud .cartography .pSpots button{justify-content:center;gap:.3em;padding:.28em}
+ #hud .chartCamera{padding-top:.39em}
+}
+@media(orientation:portrait) and (max-width:360px){
+ html #hud .cartography .pSpots button .ico{display:none}
+}
+html:not(.phone) #hud .cartography .chartBox{left:auto;right:87.5%;bottom:0}
+#hud .cartography .chartBox[aria-pressed=true],html:not(.phone) #hud .floating .boxAdd[aria-pressed=true]{text-shadow:none}
+#hud .chartTools .chartScroll{position:relative}
+#hud .chartTools .chartScroll::-webkit-scrollbar{width:5px}
+#hud .chartTools .chartScroll::-webkit-scrollbar-thumb{background:#bd935e}
+
+/* Threat indicators stay visible while the destination list scrolls. */
+#hud .chartAlarms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.24em}
+#hud .chartAlarms button{gap:.23em;min-height:42px;padding:.25em .11em;background:#0b1828}
+#hud .chartAlarms button:disabled{opacity:.83;background:#101c2a;cursor:default}
+#hud .chartAlarms button:enabled{color:#fff7e2;border-color:var(--alarm);background:linear-gradient(to top,#ffffff12,#f0e2d404)}
+#hud .chartAlarms svg{flex:none;width:clamp(20px,1.58em,30px);height:auto}
+#hud .chartAlarms span{font-size:.92em;line-height:1.06;text-align:left;letter-spacing:0}
+#hud .chartAlarms small{font-size:.94em;display:block;font-weight:500;color:var(--alarm);margin-top:.11em}
+@media(max-height:400px) and (orientation:landscape),(max-height:680px) and (orientation:portrait){
+ #hud .chartScroll h3:first-child{display:none}
+ html #hud .cartography.largeMap .chartTools{gap:.32em}
+}
+@media(max-width:620px) and (orientation:landscape){
+ #hud .chartAlarms span{font-size:.85em}
+ #hud .chartAlarms svg{width:18px}
+}

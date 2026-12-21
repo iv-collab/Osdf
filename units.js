@@ -1,5 +1,7 @@
+import {rangedFamily} from './ranged.js'
 import {royalHead,royalPlate,royalShoulder,royalCuff,royalBlade,obsidianShield} from './royal-art.js'
-import {arbalistBow,civicKit,civicHead} from './cityGuard.js'
+import {harness,rangedCap,warBow,sling,arbalest,aimStock,windSling,bracer} from './ranged-kit.js'
+import {civicKit,civicHead} from './cityGuard.js'
 import * as T from 'three';
 import {isVikingFigure,norseKit,norseHead,norseMantle,norseArms,norseMotion} from './vikingModels.js';
 import { vehicle } from './vehicle.js';
@@ -16,22 +18,31 @@ const mix=(c,k)=>new T.Color(c).multiplyScalar(k);
 // hand-overlapped scale, painted planks, embossed trim and chain mail. It
 // remains a single atlas and each articulated soldier draws in one pass.
 function finishes(siege=false,extended=false){
- const w=256,h=extended?1024:512,pixels=new Uint8ClampedArray(w*h*4),gloss=new Uint8Array(w*h);
+ // Work in the original 256 × 128 UV lanes at either resolution. Each
+ // sample is evaluated analytically, including the sub-thread highlights.
+ const scale=globalThis.fineScans?4:1,w=256*scale,lane=128*scale,h=extended?8*lane:4*lane;
+ const pixels=new Uint8ClampedArray(w*h*4),gloss=new Uint8Array(w*h);
+ const reflectance=[24,217,46,57,195,57,130,148],relief=[.002,.0008,.001,.0012,.0038,.0011,.002,.0032];
  let seed=8772;
  function noise(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296-.5}
- for(let y=0;y<h;y++){
-  const band=y>>7,r=y%128,row=noise();
-  for(let x=0;x<w;x++){
-   const i=y*w+x,a=x*pi/128,b=r*pi/64,n=noise();
+ for(let iy=0;iy<h;iy++){
+  const y=iy/scale,band=y>>7,r=y%128,row=noise(),b=r*pi/64;
+  for(let ix=0;ix<w;ix++){
+   const x=ix/scale,i=iy*w+ix,a=x*pi/128,n=noise();
    let v=224+21*n;
    switch(band){
     case 0:{
      const crease=Math.sin(a*6+.67*Math.sin(2*b+a*3));
      v+=19*crease-15*crease**4+11*Math.sin(x*1.6)+7*Math.sin(r*2.7)+9*Math.sin((x+y)*.96)+5*row;
      const weave=Math.min((r+x)%32,(r-x+256)%32);
-     v+=weave===0?-47:weave<2?24:7*Math.sin(weave*pi/32);
+     v+=weave<1?-47:weave<2?24:7*Math.sin(weave*pi/32);
      v-=21*Math.exp(-((r-12)**2)*.07)+22*Math.exp(-((r-116)**2)*.07);
-     if((r===14||r===114)&&x%8<5)v+=27;
+     if(((r|0)===14||(r|0)===114)&&x%8<5)v+=27;
+     if(scale>1){
+      // Alternating twill ridges with a twist in each visible thread.
+      const cross=((x+r)&3)<2;
+      v+=cross?13*Math.sin(256*a+.55*Math.sin(64*b)):11*Math.sin(128*b+.44*Math.cos(128*a));
+     }
      break;
     }
     case 1:
@@ -40,15 +51,18 @@ function finishes(siege=false,extended=false){
      if(scratch<.8&&Math.cos(a*2.2+b)>0)v+=scratch<.39?-34:18;
      if(noise()>.489)v-=54;
      if(Math.sin(x*.17+r*.59)>.987&&Math.cos(a*2+b*4)>.16)v+=19;
+     if(scale>1)v+=6*Math.cos(165*b+.92*Math.sin(a*4))+3*Math.sin(101*b+6*a);
      break;
     case 2:{
      const grain=19*a+2.67*Math.sin(b*.69+a*3)+.19*Math.sin(b*4+a*9);
      v+=19*Math.sin(grain)+9*Math.sin(3*grain)+8*Math.sin(a*6)+16*n;
+     if(scale>1)v+=8*Math.sin(grain*12+.7*Math.sin(b*23));
      break;
     }
     case 3:{
      const pores=Math.sin(a*13+1.6*Math.cos(9*b))+.52*Math.cos(23*b+3*Math.sin(a*7));
      v+=6*Math.sin(a*5+b*2)+7*Math.sin(3*b+2*a)+9*n-17*Math.max(0,pores);
+     if(scale>1)v-=19*Math.max(0,Math.sin(163*a-4*pores)+Math.sin(122*b+3*pores)-1.05);
      break;
     }
     case 4:{
@@ -60,12 +74,14 @@ function finishes(siege=false,extended=false){
      v=145+84*Math.max(0,1-Math.abs(u+2)/10)+n*28+14*Math.sin(j+a*1.5);
      if(d<1.6)v=255;else if(d>12.6)v=63+39*n;else v-=d*3;
      if(Math.abs(u)<1&&f>3&&f<10)v+=35;
+     if(scale>1)v+=d<.5?-58:d>1.3&&d<2?27:6*Math.cos(6.6*f+u*.88);
      break;
     }
     case 5:{
      v=211+21*Math.sin(a*23+b*.15)+19*Math.sin(17*a-.25*Math.sin(2*b))+14*Math.sin(a*6+b*.42)+42*n;
-     if((x%32===0||x%32===1))v-=62;
-     if(x%32===2)v+=31;
+     if(x%32<2)v-=62;
+     else if(x%32<3)v+=31;
+     if(scale>1)v+=9*Math.sin(a*251+1.3*Math.sin(a*17+b*.7));
      const nick=(x*.48+.63*r+3*Math.sin(a+2*b))%17;
      if(nick<1&&Math.sin(a*3+2*b)>.41)v+=nick<.4?60:-74;
      break;
@@ -74,28 +90,32 @@ function finishes(siege=false,extended=false){
      const u=x%32-16,curve=32*Math.sin(pi*u/16),d=Math.abs(Math.abs(r-64)-Math.abs(curve));
      v+=d<4?39:d<9?-94:r<21||r>107?-81:18*n;
      if(r<17||r>111)v+=57;
+     if(scale>1&&d<5)v+=18*Math.cos(4.2*d);
      break;
     }
     case 7:{
      const u=(x+8*(Math.floor(r/8)%2))%16-8,d=Math.hypot(u,(r%8-4)*1.6);
      v=d<3.6?82:Math.abs(d-5.3)<1.9?187+45*Math.cos(.4*u+(r%8)*.46):114;
+     if(scale>1)v+=Math.abs(d-4.3)<.34?33:Math.abs(d-6.73)<.31?-27:0;
      v+=26*n;break;
     }
    }
-   pixels.fill(v,4*i,4*i+3);pixels[4*i+3]=255;
-   gloss[i]=[24,217,46,57,195,57,130,148][band]+19*n;
+   pixels[4*i]=v;pixels[4*i+1]=v;pixels[4*i+2]=v;pixels[4*i+3]=255;
+   const shine=reflectance[band]+19*n;
+   gloss[i]=scale===1?shine:Math.min(255,Math.max(0,shine+(v-212)*(band===0?.12:.29)));
    if(siege&&band===2){
     // Along-grain boards with a rubbed arris, forged straps and domed nails.
-    const end=Math.min(x,255-x),edge=Math.min(r,127-r);
+    const end=Math.min(x,256-1/scale-x),edge=Math.min(r,128-1/scale-r);
     const knot=Math.hypot((x-92)*.26,r-81);
     const fibre=r+.82*Math.sin(x*.074+r*.17)+6*Math.exp(-knot*.092)*Math.cos(knot*.17);
     let light=224+16*Math.sin(fibre*.66)+21*Math.sin(fibre*1.94)+24*n+16*row;
     if(knot<8)light-=64-17*Math.sin(knot*3);
     if(edge<6)light+=edge<2?-78:28;
-    if(end<3||end===11)light*=.58;
-    if(end>=4&&end<=10){
+    if(scale>1)light+=10*Math.sin(fibre*6.4+.5*Math.sin(3*a));
+    if(end<3||(end|0)===11)light*=.58;
+    if(end>=4&&end<11){
      const dx=end-7,dy=edge-32;
-     light=dx===-3?159:dx===3?55:82+30*n;
+     light=dx< -2?159:dx>=3?55:82+30*n;
      if(dx*dx+dy*dy*.034<7)light=182-25*dx-4*dy;
      gloss[i]=209;
      pixels[4*i]=light*.55;pixels[4*i+1]=light;pixels[4*i+2]=light*1.87;
@@ -105,6 +125,7 @@ function finishes(siege=false,extended=false){
  }
  function map(bytes,mode){
   const t=new T.DataTexture(bytes,w,h,mode);
+  t.anisotropy=scale;
   t.wrapS=T.RepeatWrapping;t.magFilter=T.LinearFilter;t.minFilter=T.LinearMipmapLinearFilter;
   t.generateMipmaps=true;t.needsUpdate=true;return t;
  }
@@ -114,10 +135,10 @@ function finishes(siege=false,extended=false){
  // much steeper relief than the brushed grain on a polished breastplate.
  const emboss=new Uint8Array(w*h*4);
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-  const i=4*(y*w+x),band=y>>7;
-  const depth=[.002,.0008,.001,.0012,.0038,.0011,.002,.0032][band];
+  const i=4*(y*w+x),band=Math.floor(y/lane);
+  const depth=relief[band]*(scale>1?1.52:1);
   const dx=(pixels[4*(y*w+(x+1)%w)]-pixels[4*(y*w+(x+w-1)%w)])*depth;
-  const dy=(pixels[Math.min(i+4*w,pixels.length-4)]-pixels[Math.max(0,i-4*w)])*depth;
+  const dy=(pixels[(y+1)%lane?i+4*w:i]-pixels[y%lane?i-4*w:i])*depth;
   const d=127/Math.sqrt(1+dx*dx+dy*dy);
   emboss[i]=128-d*dx;emboss[i+1]=128-d*dy;emboss[i+2]=128+d;emboss[i+3]=255;
  }
@@ -140,8 +161,22 @@ function finishes(siege=false,extended=false){
  };
  m.color.setRGB(1.134,1.134,1.134);return m;
 }
-const surface=finishes(false,true),vehicleSurface=finishes();
-vehicleSurface.side=T.DoubleSide;
+// Galleries and Canvas previews can precede a match of a different quality.
+// The vehicle and soldier materials share the same textures and GPU uploads.
+const atlases=new Map();
+function surfaceFor(vehicle=false,siege=false){
+ const key=(globalThis.fineScans?4:0)+(siege?2:vehicle?1:0);
+ if(!atlases.has(key)){
+  let m;
+  if(vehicle&&!siege){
+   const main=surfaceFor();
+   m=main.clone();m.onBeforeCompile=main.onBeforeCompile;
+  }else m=finishes(siege,!siege);
+  if(vehicle)m.side=T.DoubleSide;
+  atlases.set(key,m);
+ }
+ return atlases.get(key);
+}
 function band(c){
  if(typeof c==='string'||c.isColor)return 0;
  if(c===oak||c===0x875032||c===0x865024||c===0x734127)return 2;
@@ -150,7 +185,6 @@ function band(c){
  const r=c>>16,b=c&255;
  return Math.abs(r-b)<42?1:3;
 }
-let siegeSurface;
 function plankUV(g,u){
  // Locate the rectangular box faces in each batched part. Cylinder rims,
  // sails and banners keep their original UVs. No extra meshes or draws.
@@ -170,23 +204,45 @@ function plankUV(g,u){
   }
  }
 }
-function weatherVehicle(model,siege){
- if(siege&&!siegeSurface){siegeSurface=finishes(true);siegeSurface.side=T.DoubleSide}
+// A carriage can be previewed in two eras. Share its vertex/index buffers,
+// but keep the plank and general vehicle atlas coordinates independent.
+const vehicleLayouts=[new WeakMap(),new WeakMap()];
+function weatherVehicle(model,siege,boat,seed){
+ const finish=surfaceFor(true,siege),layout=vehicleLayouts[siege?1:0];
  model.traverse(o=>{
   if(!o.isMesh)return;
-  const g=o.geometry;
-  if(!g.attributes.uv){
+  const original=o.geometry;
+  if(!layout.has(original)){
+   const g=new T.BufferGeometry();
+   for(const name in original.attributes)g.setAttribute(name,original.attributes[name]);
+   g.setIndex(original.index);g.boundingSphere=original.boundingSphere;
    const {position:p,color:c}=g.attributes,u=[];
    for(let i=0;i<p.count;i++){
     const r=c.getX(i),v=c.getY(i),b=c.getZ(i),lane=r>v*1.45&&v>b*2?2:Math.abs(r-b)<.14&&Math.abs(v-b)<.12?1:0;
-    u.push(p.getX(i)*.56+p.getZ(i)*.62,(lane+.5+.40*Math.sin(p.getY(i)*3.1+p.getZ(i)*.42))*.25);
+    u.push(p.getX(i)*.56+p.getZ(i)*.62,(lane+.5+.40*Math.sin(p.getY(i)*3.1+p.getZ(i)*.42))*(siege?.25:.125));
    }
    if(siege)plankUV(g,u);
    g.setAttribute('uv',new T.Float32BufferAttribute(u,2));
+   layout.set(original,g);
   }
-  o.material=siege?siegeSurface:vehicleSurface;
+  o.geometry=layout.get(original);
+  o.material=finish;
  });
+ if(!boat)carriageMotion(model.userData,model.children[0],seed);
  return model;
+}
+// Motion stays in the chassis frame, leaving root placement, shafts, wheel
+// travel and the projectile release phase in the original rig's control.
+function carriageMotion(driver,chassis,seed,wheels){
+ const animate=driver.tick;
+ driver.tick=(time,state,phase=0,travel)=>{
+  animate(time,state,phase,travel);
+  if(wheels&&travel!=null)wheels.rotation.x=(travel*2.85/wheels.position.y)%(2*pi);
+  const roll=state==='walk'?((travel??time)+seed)*6.92:0;
+  const kick=state==='attack'?Math.sin(phase*23)*Math.exp(-phase*8):0;
+  chassis.rotation.x=.007*Math.sin(roll)+.003*Math.sin(roll*2.7)-.034*kick;
+  chassis.rotation.z=.005*Math.sin(roll*.73)+.003*Math.sin(roll*1.9);
+ }
 }
 function sculpt(){
  const pts=[],norm=[],col=[],bones=[],ids=[],joint=[],idx=[],uv=[];
@@ -311,8 +367,9 @@ function kit(item,era,nation,color,gear,gem,female){
  const sahel=/Sahel/.test(n),greek=/Hellenic|hoplite|Iberian|caetratus/i.test(n);
  const roman=greek||(!north&&!east&&!sahel&&era===1);
  const noble=gear>=2||hero||item.s==='unique'||/guard|knight|retinue|officer|plumed|centurion/i.test(n);
- const gun=service?!/Lancer/.test(n):/gunpowder/.test(role)||/gunner|arquebus|dragoon|line infantry|musketeer|grenadier guard/i.test(n)||icon==='musket';
- const bow=!gun&&(icon==='bow'||/horse archer|camel archer/i.test(n)), cross=bow&&/crossbow/i.test(n);
+ const family=rangedFamily(item);
+ const gun=family?family==='rifle'||family==='gun':service?!/Lancer/.test(n):/gunpowder/.test(role)||/gunner|arquebus|dragoon|line infantry|musketeer|grenadier guard/i.test(n)||icon==='musket';
+ const bow=family?!gun:!gun&&(icon==='bow'||/horse archer|camel archer/i.test(n)), cross=family?family==='crossbow':bow&&/crossbow/i.test(n);
  const spear=!gun&&!bow&&!civ&&(icon==='spear'||elephant||/lanc|hussar|hoplite|horseman|rider|knight|spear|Gendarme|Clibanarius|Cataphract|Mamluk|Velites|Equites|Immortal|pikeman|scutatus/i.test(n));
  const heavy=!service&&(gear>=2&&!civ&&!gun&&!bow||/heavy|shock|hero/.test(role)||/Legionary|Comitatenses|hoplite|Druzhina|guard|knight|halberd|pikeman|spearman|brigandine|Shield/.test(n));
  const banner=/Banner sergeant/.test(n);
@@ -747,7 +804,7 @@ function outfit(b,k){
   }
   armsOfHouse(b,k,(a,c)=>[.116*a,1.163+.112*c,chest+.021+.009*c]);
  }
- if(!k.service&&(gun||bow||civ||role==='musician')){
+ if(!k.service&&!k.ranged&&(gun||bow||civ||role==='musician')){
   rod(gun?linen:hide,[-.164,1.301,.129],[.133,.953,.108],.038);
   if(gun)rod(linen,[.14,1.31,.13],[-.126,.95,.119],.038);
   if(healer){
@@ -780,21 +837,7 @@ function outfit(b,k){
  if(/Pavise/i.test(n)||k.civic==='arbalist'){
   pavise(b,k,-.09,1,-.298);
  }
- if(bow&&!k.viking){
-  // Nocking hand reaches back over the right shoulder.
-  rod(hide,[.17,.837,-.23],[-.25,1.44,-.202],.088,.101);
-  rod(gold,[-.215,1.389,-.209],[-.236,1.424,-.202],.11);
-  for(const s of [-1,0,1]){
-   const x=.25+s*.044,y=1.575+s*.045;
-   rod(oak,[-x,1.378,-.209],[-x-.12,y,-.211],.014);
-   rod(linen,[-x-.084,y-.055,-.211],[-x-.13,y+.019,-.211],.024,.018);
-   if(era<=4)b.panel(s?ivory:color,[[-x-.064,y-.078,-.211],[-x-.094,y+.01,-.211],[-x-.154,y+.068,-.211],[-x-.125,y+.002,-.211]]);
-  }
-  if(era<=4){
-   rod(color,[-.112,1.243,-.211],[-.206,1.379,-.207],.105,.109);
-   rod(brass,[.125,.893,-.229],[.14,.873,-.23],.097,.097);
-  }
- }
+ if(k.ranged)harness(b,k)
  tube(east?color:boot,0,.951,.002,.223,.222,.086,16,null,.753);
  for(const d of sides)tube(hide,0,.951+d*.039,.002,.224,.224,.008,16,null,.759);
  box(brass,0,.953,.176,.093,.083,.045);box(boot,0,.953,.201,.064,.05,.011);
@@ -926,6 +969,7 @@ function head(b,k){
  if(k.civic){civicHead(b,k);return}
  if(k.viking){norseHead(b,k);return}
  if(k.service){serviceCap(b,k);return}
+ if(k.ranged&&rangedCap(b,k))return
  if(k.medieval&&k.spear&&!k.mount&&!k.noble&&!k.gear){
   // Kettle helm over a linked mail collar, with the nose and cheek straps left open.
   b.finishAs(7);tube(steel,0,1.429,-.014,.141,.198,.176,12,null,.67);b.finishAs(-1);
@@ -1192,7 +1236,7 @@ function pennant(b,k,x,h,z){
 function arms(b,k){
  const {pivot,egg,box,tube,rod}=b;
  const {n,gun,bow,cross,civ,priest,healer,mount,cloth,heavy,metal,skin,drummer,horn,color,dark,spear,hero,noble,shield,roman,greek,east,north,era,banner}=k;
- const ranged=gun||bow,a=mount?.436:.359,sling=/sling/i.test(n),longbow=bow&&!cross&&!sling;
+ const ranged=gun||bow,a=mount?.436:.359,longbow=bow&&!cross&&!k.sling;
  const left=longbow?[.04,1.323,.624]:ranged?[.101,1.269,.48]:drummer?[.21,1.257,.316]:shield?[a-.049,1.063,.341]:[a,.841,mount?.306:.097];
  const right=longbow?[.04,1.323,.376]:ranged?[-.087,1.223,.261]:drummer?[-.214,1.238,.35]:horn?[-.089,1.38,.338]:[-a,1.009,.279];
  for(const s of sides){
@@ -1238,10 +1282,11 @@ function arms(b,k){
    for(const t of [.32,.714,.82])rod(t===.714?iron:brass,p(t),p(t+.055),.098-.02*t,.098-.02*t,8);
   }
   if(k.royal)royalCuff(b,k,s,elbow,hand)
+  else if(k.ranged)bracer(b,k,s,elbow,hand)
   pivot('hand'+s,'elbow'+s,...hand);
   const handTone=heavy?boot:skin;
   egg(handTone,...hand,.143,.16,.133,null,8);
-  if(!ranged&&!drummer&&!horn){
+  if(!drummer&&!horn){
    for(let i=-1;i<3;i++)egg(heavy?hide:skin,hand[0]+.008*s,hand[1]+i*.029-.014,hand[2]+.057,.078,.031,.048,[0,.05,.04*s],5);
    egg(heavy?hide:skin,hand[0]-.042*s,hand[1]+.025,hand[2]+.055,.046,.086,.043,[0,0,s*.34],6);
   }
@@ -1251,8 +1296,11 @@ function arms(b,k){
   }
   if(drummer)rod(oak,hand,[s*.072,1.193,.438],.017,.024);
  }
- if(k.civic&&k.cross){arbalistBow(b,k,left);return}
- if(k.viking&&(!bow||k.cross)&&k.viking!=='villager'){norseArms(b,k,left,right);return}
+ if(k.cross)return arbalest(b,k,left)
+ if(gun)return firearm(b,k,left)
+ if(k.sling)return sling(b,right)
+ if(longbow)return warBow(b,k,left,right)
+ if(k.viking&&k.viking!=='villager'){norseArms(b,k,left,right);return}
  const [lx,ly,lz]=left;
  if(shield){
   pivot('buckler','hand1',...left);
@@ -1289,57 +1337,7 @@ function arms(b,k){
   }
   if(!k.medieval&&!k.royal)egg(gold,lx,ly,face+.074,.174,.179,.172,null,8);
  }
- if(longbow){
-  const len=/longbow/i.test(n)?.89:.647;
-  pivot('bow','hand1',...left);
-  pivot('nock','bow',...right);
-  b.use('bow');
-  for(const s of sides){
-   const mid=[lx,ly+s*len*.584,lz-.064],tip=[lx,ly+s*len,lz-.257];
-   b.use('bow');
-   rod(oak,left,mid,.031,.023);
-   rod(brass,[lx,ly+s*.096,lz-.016],[lx,ly+s*.129,lz-.02],.034,.032);
-   if(era<=4){
-    rod(hide,[lx,ly+s*.13,lz-.014],[lx,ly+s*.22,lz-.025],.032,.03);
-    pivot('limb'+s,'bow',...mid);
-    rod(ivory,[lx,ly+s*len*.939,lz-.227],tip,.021,.017,6);
-   }
-   rod(oak,mid,tip,.027,.014);
-   rod(linen,tip,right,.006,.006,5,'nock');
-  }
-  pivot('shaft','nock',...right);
-  rod(oak,right,[lx+.013,ly,lz+.477],.012);
-  rod(steel,[lx+.013,ly,lz+.471],[lx+.014,ly,lz+.593],.036,.003,5);
-  for(const s of sides)b.panel(linen,[right,[lx,ly+s*.036,right[2]+.025],[lx,ly+s*.025,right[2]+.101],[lx,ly,right[2]+.135]]);
- }else if(sling){
-  pivot('sling','hand-1',...right);
-  for(const x of [-.04,.04])rod(hide,right,[x,1.674,.561],.011);
-  egg(iron,0,1.68,.562,.131,.086,.093);
- }else if(cross||gun){
-  pivot('stock','hand1',...left);
-  if(k.service){firearm(b,k);return}
-  rod(oak,[-.164,1.272,.056],[.142,1.31,.681],.067,.043,8);
-  const barrel=t=>[-.021+.328*t,1.333+.012*t,.292+.692*t];
-  rod(iron,barrel(0),barrel(1),.041,.033,10);
-  if(gun){
-   for(const t of [.034,.245,.629,.895])rod(t===.245?brass:steel,barrel(t),barrel(t+.044),.046,.045,9);
-   rod(coal,barrel(1.02),barrel(1.052),.025,.025,9);
-   box(hide,-.183,1.277,.026,.097,.171,.218,[.035,.436,0]);
-   box(brass,-.223,1.282,-.064,.108,.174,.029,[.035,.436,0]);
-   rod(brass,[-.023,1.304,.356],[-.015,1.422,.354],.022,.028,6);
-   box(iron,-.016,1.421,.36,.069,.031,.042);
-   rod(oak,[.052,1.254,.463],[.249,1.258,.912],.013,.018,6);
-  }
-  if(cross){
-   for(const s of sides){
-    rod(iron,[.13,1.311,.643],[.111+s*.428,1.312,.542-s*.143],.052,.014);
-    rod(linen,[.111+s*.428,1.312,.542-s*.143],[.001,1.359,.303],.007);
-   }
-  }else{
-   rod(brass,[.29,1.345,.956],[.319,1.345,1.011],.046);
-   if(/Musketeer|Line infantry/.test(n))rod(silver,[.31,1.314,1.011],[.446,1.312,1.311],.039,.002,4);
-  }
- }else if(drummer){
+ if(drummer){
   b.use('body');tube(color,0,.996,.351,.256,.256,.353,12);
   for(const s of sides)tube(gold,0,.997+.167*s,.351,.264,.264,.043,12);
   tube(linen,0,1.192,.351,.251,.251,.019,12);
@@ -1587,7 +1585,7 @@ function climb(r,k,phase,t){
     r.tool.position.set(-.304,.028,-.324).sub(handPoint);
     r.tool.rotation.set(k.spear||k.banner?-.236:-.41,.03,.256);
    }
-   if(r.sling){r.sling.position.set(-.205,-.26,-.304).sub(handPoint);r.sling.rotation.set(-.52,0,.7)}
+   if(r.sling){r.sling.position.set(-.205,-.26,-.304).sub(handPoint);r.sling.rotation.set(-.52,0,.7);r.shaft.scale.setScalar(.0001)}
    if(r.horn){r.horn.position.set(-.206,.045,-.204).sub(handPoint);r.horn.rotation.set(-1.55,0,.08)}
   }else{
    if(r.buckler){
@@ -1597,11 +1595,16 @@ function climb(r,k,phase,t){
    if(r.stock){
     r.stock.position.set(-.024,.028,-.37).sub(handPoint);
     r.stock.rotation.set(-1.318,.032,.839);
+    if(r.nock){
+     r.nock.position.z=-.29;r.shaft.scale.setScalar(.0001);
+     r.limb1.rotation.y=r['limb-1'].rotation.y=0;
+    }
    }
    if(r.bow){
     r.bow.position.set(-.133,.06,-.34).sub(handPoint);
     r.bow.rotation.set(-.15,pi,.46);
     r.nock.position.z=-.257;r.shaft.scale.setScalar(.0001);
+    r.limb1.rotation.x=r['limb-1'].rotation.x=0;
    }
   }
  }
@@ -1642,6 +1645,7 @@ function animate(r,k,seed){
   hooves.push({upper:r[name],lower:r[name+'k'],hoof:r['hoof'+suffix],fore,beat:side*fore});
  }
  const shift=r.waist?.position.y,lift=r.beast?.position.y;
+ const lungRate=1.89+.166*Math.sin(seed*17),glanceRate=.59+.068*Math.cos(seed*13);
  let wasClimbing=false;
  const stowed=[r.tool,r.buckler,r.bow,r.stock,r.horn,r.sling].filter(Boolean);
  // The stance part of each stride travels backwards at precisely world
@@ -1650,12 +1654,18 @@ function animate(r,k,seed){
  function tick(time,state='idle',phase,locomotionSeconds){
   const climbing=state==='climb'&&!mount,watch=state==='watch'&&!mount;
   if(phase==null)phase=climbing?time*1.65/.612:state==='work'?time%1:0;
-  const walk=state==='walk',work=state==='work',attack=state==='attack'||work,
+  const walk=state==='walk',idle=state==='idle',work=state==='work',attack=state==='attack'||work,
     t=time+seed,rate=mount?(elephant?5.4:10.46):11.85,
     step=((locomotionSeconds??time)+seed)*rate,cycle=step/(2*pi),
     stride=walk?Math.cos(step):0,support=walk?Math.sin(step):0,
-    spring=walk?Math.abs(support)*.039:Math.sin(t*2.67)*.005,
+    breath=idle?Math.sin(t*lungRate+.26*Math.sin(t*lungRate)):0,
+    spring=walk?Math.abs(support)*.039:idle?.005*breath:Math.sin(t*2.67)*.005,
     swing=attack?Math.sin(pi*phase):0,impact=swing*swing;
+  // Look, hold, and return. Feet stay rooted as the pelvis transfers
+  // weight and the shoulders follow the glance by a fraction of a beat.
+  const gaze=idle?Math.sin(t*glanceRate):0;
+  const glance=idle?Math.sign(gaze)*ease((Math.abs(gaze)-.743)/.214):0;
+  const lean=idle&&!mount?.033*Math.sin(t*.737+.41*Math.sin(t*.825)):0;
   // Combat lands at the simulation hit, phase zero. Tools follow a slower
   // overhead work stroke followed by a weighted recovery.
   const part=attack?(work?phase:(phase+.62)%1):0;
@@ -1667,12 +1677,15 @@ function animate(r,k,seed){
   if(mount){
    r.beast.position.y=lift+spring;
    r.beast.rotation.x=stride*.039+.068*swing;
-   r.muzzle.rotation.x=stride*.084+Math.sin(t*1.72)*.042-.112*swing;
-   r.muzzle.rotation.y=Math.sin(t*1.418)*.04;
+   r.muzzle.rotation.x=stride*.084+Math.sin(t*1.72)*.042-.112*swing+.041*breath;
+   r.muzzle.rotation.y=Math.sin(t*1.418)*.04-.119*glance;
    if(r.horseCrest)r.horseCrest.rotation.set(.118*stride+.068*Math.sin(t*5.387),.094*support,.089*Math.cos(t*4.77));
    r.tail.rotation.z=Math.sin(t*3.23)*.142+.121*support;
    r.tail.rotation.x=.066*Math.cos(t*2.21)+(walk?.24+.101*stride:0);
-   if(elephant)r.trunk.rotation.x=-.2*stride-.634*swing;
+   if(elephant){
+    r.trunk.rotation.x=-.2*stride-.634*swing+.097*breath;
+    r.trunk.rotation.z=idle?.12*Math.sin(t*1.36):.061*support;
+   }
    if(horse){
     // A diagonal pair of feet stays planted while the opposite pair swings
     // through. Solve each knee in the moving frame of the horse's body.
@@ -1722,14 +1735,15 @@ function animate(r,k,seed){
   if(climbing){climb(r,k,phase,t);return}
   const scan=watch?Math.sin(t*1.24+.391*Math.sin(t*2.48)):0;
   const braced=!mount&&(watch||attack);
-  r.waist.position.x=walk&&!mount?.027*support:0;
-  r.waist.position.y=shift+(mount?.12*spring:walk?-.056-.04*Math.cos(2*step+.248):spring-(braced?.034+.049*contact:0));
-  r.body.rotation.x=(walk?.089:.017)+.019*Math.sin(t*2.8)+(melee?(work?.49:.174)*contact-.088*raise:gun?-.116*recoil:.082*impact);
-  r.body.rotation.y=.122*stride+(melee?.284*contact-.369*raise-.149*follow:gun?-.296-.064*recoil:-.07*swing);
-  r.body.rotation.z=-.048*support+(melee?.084*contact-.116*raise:0);
+  r.waist.position.x=walk&&!mount?.027*support:lean;
+  r.waist.position.y=shift+(mount?.12*spring:walk?-.056-.04*Math.cos(2*step+.248):spring-(braced?.034+.049*contact:idle?.013:0));
+  const saddle=walk&&horse?.036*Math.sin(2*step-.39):0;
+  r.body.rotation.x=(walk?.089:.017)+(idle?-.027*breath:.019*Math.sin(t*2.8))+saddle+(melee?(work?.49:.174)*contact-.088*raise:gun?-.116*recoil:.082*impact);
+  r.body.rotation.y=.122*stride+.049*glance+(melee?.284*contact-.369*raise-.149*follow:gun?-.296-.064*recoil:-.07*swing);
+  r.body.rotation.z=-.048*support+.78*lean+(melee?.084*contact-.116*raise:0);
   const look=.087*Math.sin(t*.91)+.124*Math.sin(t*.438)**9;
-  r.head.rotation.y=look*(attack?0:1)-.72*r.body.rotation.y;
-  r.head.rotation.x=-r.body.rotation.x*.51+.026*Math.cos(t*2)+(work?.326*contact:0);
+  r.head.rotation.y=look*(attack?0:1)+.243*glance-.72*r.body.rotation.y;
+  r.head.rotation.x=-r.body.rotation.x*.51+.026*Math.cos(t*2)-.048*Math.abs(glance)+(work?.326*contact:0);
   r.head.rotation.z=-r.body.rotation.z*.48;
   if(watch){
    r.body.rotation.set(.061+.013*Math.cos(t*2.2),.16*scan-(gun||k.cross?.373:0),0);
@@ -1749,6 +1763,10 @@ function animate(r,k,seed){
     footPoint.set(s*.141-r.waist.position.x,.115+liftFoot-r.waist.position.y,thigh.position.z+dz);
     reach(thigh,calf,ankle,footPoint,.118*s,0,1);
     ankle.rotateX(.344*Math.sin(q*2*pi)+.146*sweep);
+   }else if(idle&&!mount){
+    footPoint.set(s*.157-lean,.115-r.waist.position.y,-s*.052);
+    reach(thigh,calf,ankle,footPoint,.16*s,0,1);
+    ankle.rotateY(s*.088);
    }else if(braced){
     const forward=melee?.077*contact:0;
     footPoint.set(s*.177,.115-r.waist.position.y,s*.162+forward*(s>0?1:0));
@@ -1758,7 +1776,7 @@ function animate(r,k,seed){
     thigh.rotation.set(mount?0:s*.052,0,0);
     calf.quaternion.identity();ankle?.quaternion.identity();
    }
-   if(r.bow)continue;
+   if(r.bow||r.stock||r.sling)continue;
    const lifted=bow||gun||drummer||horn;
    const a=lifted?.041:mount?.063:shield||s<0?.207:.361;
    const arm=r['arm'+s],elbow=r['elbow'+s],hand=r['hand'+s];
@@ -1773,18 +1791,7 @@ function animate(r,k,seed){
     else if(s<0&&!banner&&!horn){arm.rotation.x=-.25;arm.rotation.z=-.096}
    }
    if(attack){
-    if(k.cross&&k.era<=4){
-     // Snap back at release, lower the stock to load, then bring it to the eye.
-     const snap=Math.sin(phase*31)*Math.exp(-phase*13);
-     arm.rotation.x=.395*impact-.145*snap;
-     if(s<0)arm.rotation.z=.32*impact;
-    }else if(gun){
-     const reload=ease((phase-.153)/.22)*(1-ease((phase-.643)/.261));
-     arm.rotation.x=-.188+.51*reload-.19*recoil;
-     if(s<0)elbow.rotation.set(.403*reload,-.26*reload,-.184*reload);
-     else if(r.stock)r.stock.rotation.x=-.14*reload;
-    }else if(bow)arm.rotation.x=-.211*swing;
-    else if(s<0&&!banner){
+    if(s<0&&!banner){
      if(spear){
       arm.rotation.set(.269*raise-.889*contact,-.213*contact,-.188*raise);
       elbow.rotation.x=-.331*raise+.269*contact;
@@ -1798,9 +1805,9 @@ function animate(r,k,seed){
     }
    }
   }
-  if(r.stock&&!attack)r.stock.rotation.x=0;
-  if(r.sling)r.sling.rotation.set(attack?phase*4*pi:0,0,attack?-.74:0);
-  if(r.bow)archery(r,attack,watch,phase,t,scan,stride,horse);
+  if(r.stock)aimStock(r,k,reach,attack,watch,phase,t,scan,stride);
+  if(r.sling)windSling(r,reach,attack,phase,t,stride);
+  if(r.bow)archery(r,attack,watch,phase,t,scan,stride,mount);
   if(r.tool){
    const lower=spear?(watch?.692:mount?.392:.078):.096;
    r.tool.rotation.x=banner?0:spear?lower+.65*raise+(mount?1.619:1.901)*contact:.047-.14*raise+1.528*contact+.456*follow;
@@ -1822,7 +1829,11 @@ let serial=0;
 export function character(item,era=1,nation='France',color='#b42829',gear=0,gem=null,female=false,phaseSeed,viking){
  if(!isVikingFigure(viking))viking=undefined;
  const engine=/howitzer|ironclad|armoured cruiser/i.test(item.n);
- if(!engine&&(item.s==='ships'||item.s==='machines'||(item.s==='newunits'&&['wagon','cannon','fish','ship','flame'].includes(item.i))))return weatherVehicle(upgradeVehicle(vehicle(item,era,nation,color,phaseSeed),gear,gem),item.s==='machines'&&era<=4);
+ if(!engine&&(item.s==='ships'||item.s==='machines'||(item.s==='newunits'&&['wagon','cannon','fish','ship','flame'].includes(item.i)))){
+  const boat=item.s==='ships'||['ship','fish','flame'].includes(item.i);
+  const model=upgradeVehicle(vehicle(item,era,nation,color,phaseSeed),gear,gem);
+  return weatherVehicle(model,item.s==='machines'&&era<=4,boat,phaseSeed??(++serial*1.67)%17);
+ }
  female=Boolean(female&&(item.n==='Landed lord'||item.n==='Sovereign'));
  const key=[item.n,era,nation,color,gear,gem,female,item.rideOverride,viking,item.royalStyle].join('|');
  if(!cache.has(key)){
@@ -1834,6 +1845,8 @@ export function character(item,era=1,nation='France',color='#b42829',gear=0,gem=
   }
   if(item.civic)civicKit(k,item.civic)
   if(viking)norseKit(k,viking,item.rideOverride)
+  k.sling=k.bow&&/sling/i.test(k.n)
+  k.ranged=!k.civ&&!k.royal&&(k.bow||k.gun)
   if(engine)industrialVehicle(b,k,jewels[gem]);
   else{
    if(k.mount)b.offset(fourLegs(b,k),k.elephant?-.17:-.131);
@@ -1843,7 +1856,7 @@ export function character(item,era=1,nation='France',color='#b42829',gear=0,gem=
   cache.set(key,{...b.finish(),k});
   if(cache.size>108)cache.delete(cache.keys().next().value);
  }
- const {g,joint,k}=cache.get(key),group=new T.Group(),mesh=new T.SkinnedMesh(g,surface),rig={},stack=[];
+ const {g,joint,k}=cache.get(key),group=new T.Group(),mesh=new T.SkinnedMesh(g,surfaceFor()),rig={},stack=[];
  group.name=item.n;group.add(mesh);
  for(const {name,parent,x,y,z} of joint){
   const bone=rig[name]=new T.Bone();stack.push(bone);
@@ -1865,7 +1878,9 @@ export function character(item,era=1,nation='France',color='#b42829',gear=0,gem=
   rig.head.rotation.x+=.145*tired+.122*hit-.133*rally
   if(resting)rig.head.rotation.y+=.25*Math.sin(t*.89)*Math.max(0,Math.sin(t*.45))
  }
- group.userData.tick=(engine?motorTick:animate)(rig,k,phaseSeed??(++serial*1.67)%17);
+ const seed=phaseSeed??(++serial*1.67)%17;
+ group.userData.tick=(engine?motorTick:animate)(rig,k,seed);
+ if(engine&&!k.ship)carriageMotion(group.userData,rig.base,seed,rig.wheels);
  group.userData.dispose=()=>mesh.skeleton.dispose();
  if(viking)norseMotion(group,rig,k,reach)
  group.userData.tick(0,'idle',0);

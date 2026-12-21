@@ -4,6 +4,7 @@
 import {B,items,worker,by,cityTroops,dist,clamp} from './world.js'
 import {isWall,clearance} from './walls.js'
 import {hostile} from './alliance.js'
+import {cityCatapult,garrisonVacancy,quiet} from './city-rebuild.js'
 
 const keys=['food','wood','stone','iron','gold']
 const work={
@@ -69,21 +70,22 @@ function squares(s,t,g){
  }
  return {pool,primary}
 }
-function square(t,g,near,unit,arriving=false){
+function square(t,g,near,unit,arriving=0){
  const b=t.borough
  let chosen,score=Infinity
  for(let n=0;n<b.pool.length;n++){
   const q=b.pool[n]
   let d=dist(q,near)+(n>=b.primary?1.2:0)
   if(d>=score)continue
+  if(arriving>.58&&g.buildings.some(v=>clearanceAt(v,q)<arriving))continue
   // Prefer an open doorway. Distinct offset positions keep coworkers out
   // of one another's way while goods move between the same two districts.
   for(const other of g.citizens){
    if(other===unit)continue
-   if(dist(other,q)<1.1){d+=arriving?Infinity:4;break}
+   if(dist(other,q)<Math.max(1.1,arriving+other.r)){d+=arriving?Infinity:4;break}
    if(other.tripTo===n)d+=3
   }
-  if(g.guards.some(v=>dist(v,q)<1.16))d+=arriving?Infinity:3
+  if(g.guards.some(v=>dist(v,q)<Math.max(1.16,arriving+v.r)))d+=arriving?Infinity:3
   if(unit&&dist(q,unit)<1.5)d+=5
   if(d<score){chosen=n;score=d}
  }
@@ -93,14 +95,14 @@ function assign(u,key,t){
  Object.assign(u,{occupation:key,nickname:work[key].title,job:key,town:true,timber:t.wood,merchant:key==='gold',
   phaseJob:'idle',pack:0,tripTo:-1,workLeft:0,jobDelay:0})
 }
-function arrive(s,t,g,spawn,key){
+function arrive(s,t,g,spawn,key,vacancy){
  const source=first(g,key?work[key].source:[26,27,69])||first(g,[47])
  if(!source)return false
- const n=square(t,g,source,null,true)
- const q=t.borough.pool[n]
- if(!q||s.things.some(u=>u.team!==t.id&&u.hp>0&&dist(u,q)<u.r+.5))return false
  const guardCycle=number(g,69)?[0,1,2,1,0,3]:[0,1,0]
- const i=key?civilian(key):cityTroops[guardCycle[g.guards.length%guardCycle.length]]
+ const i=key?civilian(key):vacancy?.unit||cityTroops[guardCycle[g.guards.length%guardCycle.length]]
+ const n=square(t,g,source,null,i.radius)
+ const q=t.borough.pool[n]
+ if(!q||s.things.some(u=>u.team!==t.id&&u.hp>0&&dist(u,q)<u.r+i.radius))return false
  const u=spawn(s,t,i,q.x,q.z)
  u.angle=t.axis*Math.PI/2
  if(key){
@@ -109,7 +111,8 @@ function arrive(s,t,g,spawn,key){
   g.citizens.push(u);g.jobs[key]++
  }else{
   Object.assign(u,{town:true,timber:t.wood,patrol:true,station:{x:q.x,z:q.z}})
-  if(number(g,31)){u.gear=1;u.armor+=1}
+  if(vacancy?.home){u.sentry=true;u.sentryHome=vacancy.home}
+  if(!i.siege&&number(g,31)){u.gear=1;u.armor+=1}
   g.guards.push(u)
  }
  return true
@@ -131,9 +134,10 @@ export function initBorough(s,t,spawn){
   history:[],last:null,initialGuard:0,posts:0,net:zero(),production:zero(),goods:0}
  for(const u of s.things)if(u.team===t.id&&u.merchant&&slots(u))assign(u,'gold',t)
  const g=census(s,t)
- b.initialGuard=g.guards.length
  b.posts=number(g,26)+number(g,27)+number(g,69)
  Object.assign(b,squares(s,t,g))
+ arrive(s,t,g,spawn,null,{unit:cityCatapult(t)})
+ b.initialGuard=g.guards.length
  for(let i=g.citizens.length;i<Math.min(g.capacity-2,b.big?10:7);i++){
   if(!arrive(s,t,g,spawn,chooseWork(t,g)))break
  }
@@ -261,13 +265,17 @@ function households(s,t,g,spawn,production){
   if(b.growth>=100&&arrive(s,t,g,spawn,chooseWork(t,g))){v.food-=24;b.growth=0}
  }else if(people>=g.capacity)b.growth=0
  else b.growth=Math.max(0,b.growth-.25)
- if(g.guards.length<g.limit){
+ if(g.guards.length<g.limit&&!g.threat&&quiet(s,t)){
   const bonus=number(g,26)?1.5:1
-  b.recruit=Math.min(1,b.recruit+(g.threat?1/18:1/42)*bonus)
-  if(b.recruit>=1&&v.gold>=62&&v.iron>=18&&v.food>=34&&arrive(s,t,g,spawn,null)){
-   v.gold-=62;v.iron-=18;v.food-=34;b.recruit=0
+  const vacancy=garrisonVacancy(t,g.guards)
+  const cost=vacancy?.unit.fee||{gold:62,iron:18,food:34}
+  const seconds=vacancy||g.guards.length<b.initialGuard?12:42
+  b.recruit=Math.min(1,b.recruit+bonus/seconds)
+  if(b.recruit>=1&&Object.keys(cost).every(k=>v[k]>=cost[k])&&arrive(s,t,g,spawn,null,vacancy)){
+   for(const k in cost)v[k]-=cost[k]
+   b.recruit=0
   }
- }else b.recruit=0
+ }else if(g.guards.length>=g.limit)b.recruit=0
  t.pop=g.guards.length+g.citizens.length
  t.cap=g.limit+g.capacity
  return gold

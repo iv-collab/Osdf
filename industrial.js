@@ -106,31 +106,66 @@ export function serviceCap(b,k){
   }
  }
 }
-export function firearm(b,k){
- const {rod,box,egg}=b,{n,era,mount}=k,scope=/Marksman|Sharpshooter/.test(n),bayonet=/infantry|rifleman/i.test(n)
- const service=era>=8,L=scope?1.225:bayonet?1.151:mount?.81:.91
- const P=(d,y=0)=>[-.18+.426*d,1.279+.049*d+y,.036+.905*d]
- rod(wood,P(0,-.05),P(.284),.082,.047,8)
- rod(iron,P(-.012,-.052),P(.026,-.045),.089)
- rod(wood,P(.232),P(L*.838),.049,.032)
- rod(iron,P(.194,.041),P(L,.041),.037,.024,9)
- rod(pitch,P(L,.041),P(L+.01,.041),.018)
- rod(steel,P(.23,.042),P(.442,.042),.044)
- for(const d of [.464,L*.76])rod(service?iron:bronze,P(d,.019),P(d+.03,.019),.057)
- if(service){
-  box(pitch,...P(.415,-.061),.056,.118,.111,[.09,.438,0])
-  const a=P(.315,.045)
-  egg(steel,a[0]-.066,a[1]+.014,a[2],.062,.061,.061)
+export function firearm(b,k,[x,y,z]){
+ const {rod,box,egg,panel}=b,{n,era,mount}=k
+ const scope=/Marksman|Sharpshooter/i.test(n),bayonet=/infantry|rifleman|musketeer/i.test(n)&&!scope
+ const bronzeAge=/hand[- ]?gonn|hand[- ]?cannon|swivel/i.test(n)
+ const modern=k.service&&era>=8,hunt=/jaeger/i.test(n),gilt=modern?steel:brass
+ const L=bronzeAge?.435:scope?.749:mount?.385:bayonet?.684:hunt?.651:.514
+ const p=(u,v=0,w=0)=>[x+v,y+.021+w,z+u]
+ // A timber tiller under a short banded tube distinguishes the oldest
+ // gunner at strategy scale. Ring highlights pick out the hollow mouth.
+ b.pivot('stock','hand1',x,y,z)
+ if(bronzeAge){
+  rod(wood,p(-.598),p(.208),.037,.058,9)
+  for(const u of [-.56,-.39,-.09,.027])rod(brass,p(u),p(u+.023),.059,.061,9)
+  rod(bronze,p(-.192,0,.063),p(L,0,.063),.084,.055,12)
+  for(const d of [-.187,-.144,.017,.24,L-.054])rod(brass,p(d,0,.063),p(d+.026,0,.063),d<0?.092:.08,d<0?.091:.076,12)
+  rod(pitch,p(L,0,.063),p(L+.005,0,.063),.042,.042,12)
+  rod(iron,p(-.19,-.032,.109),p(-.209,-.042,.156),.014,.018,6)
+  egg(0xff9d42,...p(-.21,-.043,.161),.033,.029,.037,null,6)
+  return
+ }
+ const stock=modern?0x5d4031:hunt?0xb1723e:0x874624
+ rod(stock,p(-.52,0,-.032),p(-.301),.071,.041,9)
+ box(stock,...p(-.457,0,-.049),.086,.096,.134,[-.186,0,0])
+ box(modern?iron:gilt,...p(-.532,0,-.044),.103,.144,.031)
+ rod(stock,p(-.328),p(L*.69),.054,.031,9)
+ rod(iron,p(-.298,0,.042),p(L,0,.042),.036,.025,10)
+ rod(steel,p(-.329,0,.046),p(-.091,0,.046),.042,.036,10)
+ rod(pitch,p(L,0,.042),p(L+.009,0,.042),.018,.018,10)
+ for(const d of [-.313,-.087,L*.613,L-.063])rod(gilt,p(d,0,.04),p(d+.024,0,.04),d>0?.034:.044,d>0?.034:.044,10)
+ for(const s of sides){
+  // Chased side plates and blued foresight.
+  const a=(u,t=0)=>p(u,s*.047,t)
+  panel(gilt,[a(-.323,.031),a(-.09,.028),a(-.167,-.009),a(-.274,-.016)])
+  for(const t of [-.248,-.193])egg(pitch,...a(t,.019),.012,.013,.012,null,5)
+  rod(gilt,p(-.302,0,-.031),p(-.26,s*.024,-.085),.009,.008,5)
+  rod(gilt,p(-.26,s*.024,-.085),p(-.207,0,-.034),.009,.008,5)
+ }
+ box(iron,...p(L-.043,0,.077),.017,.043,.033)
+ if(k.service){
+  box(iron,...p(-.102,0,-.048),.059,.11,.095,[.09,0,0])
+  rod(steel,p(-.245,.033,.059),p(-.23,.081,.099),.012,.014,7)
+  egg(iron,...p(-.23,.081,.099),.047,.048,.045,null,7)
+ }else{
+  rod(gilt,p(-.263,-.024,.042),p(-.267,-.036,.125),.019,.011,7)
+  box(iron,...p(-.264,-.033,.128),.05,.026,.057)
+  rod(wood,p(-.027,0,-.046),p(L-.03,0,-.046),.012,.011,5)
+  rod(gilt,p(L-.092,0,-.046),p(L-.039,0,-.046),.015,.017,6)
  }
  if(scope){
-  for(const d of [.328,.579])box(iron,...P(d,.104),.046,.072,.042)
-  rod(pitch,P(.187,.137),P(.704,.137),.037)
-  rod(iron,P(.647,.137),P(.763,.137),.045,.056)
-  rod(0x74d9de,P(.763,.137),P(.773,.137),.041)
+  for(const d of [-.241,.059])box(iron,...p(d,0,.096),.046,.072,.042)
+  rod(pitch,p(-.332,0,.125),p(.192,0,.125),.036,.038,9)
+  rod(iron,p(.103,0,.125),p(.237,0,.125),.043,.055,10)
+  for(const d of [-.342,-.253,.054,.209])rod(gilt,p(d,0,.125),p(d+.029,0,.125),d>.19?.056:.04,d>.19?.057:.04,10)
+  rod(0x235766,p(.238,0,.125),p(.243,0,.125),.045,.045,12)
+  egg(0xa6f1dd,...p(.247,-.015,.141),.026,.018,.009,null,6)
+  rod(iron,p(-.133,0,.125),p(-.133,0,.187),.033,.031,9)
  }else if(bayonet){
-  rod(iron,P(L-.133),P(L,-.027),.023)
-  rod(light,P(L,-.027),P(L+.272,-.028),.036,.002,4)
- }
+  rod(iron,p(L-.133),p(L,0,-.027),.023)
+  rod(light,p(L,0,-.027),p(L+.272,0,-.028),.036,.002,4)
+ }else if(hunt)rod(gilt,p(.1,0,.078),p(.294,0,.078),.008,.006,5)
 }
 export function industrialVehicle(b,k,jewel){
  const {n,gear,color,dark}=k,{box,tube,panel,egg,rod,pivot,use}=b

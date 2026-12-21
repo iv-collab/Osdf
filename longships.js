@@ -1,3 +1,5 @@
+import {clanLevy,deployRaider} from './clan-growth.js'
+import {protectedRealm} from './viking-peace.js'
 import {crater} from './caldera.js'
 import {B,items,dist,worker,main} from './world.js'
 import {isWall,clearance} from './walls.js'
@@ -232,11 +234,12 @@ export function sailRaid(s,p,order,spawn,spawnViking,message){
  if(p.pendingVoyage){
   const {target,wave}=p.pendingVoyage
   const home=s.things.find(v=>v.team===target&&v.hp>0&&(v.royal||items[v.def]===main))
-  if(home)launchFlotilla(s,p,home,wave,spawn,spawnViking,order,message)
+  if(home&&!protectedRealm(s,p,target))launchFlotilla(s,p,home,wave,spawn,spawnViking,order,message)
   p.pendingVoyage=null
  }
  for(const ship of s.things){
   if(ship.team!==p.id||!naval(s,ship)||!ship.landing)continue
+  if(protectedRealm(s,p,ship.raidTarget))continue
   const q=ship.landing
   if(dist(ship,q)>.92){
    if(ship.task!=='walk')order(s,[ship],q)
@@ -264,6 +267,8 @@ function beach(s,z,side,needed){
  }
 }
 function launchFlotilla(s,p,home,wave,spawn,spawnViking,order,message){
+ const plan=clanLevy(s,p,['bondi','axe','bow'],1)
+ if(plan.length<3)return
  const side=Math.sign(home.x-s.map.river(home.z))||1
  const out=home.z>s.map.size/2?-1:1
  const end=beach(s,home.z,side,3)
@@ -271,11 +276,12 @@ function launchFlotilla(s,p,home,wave,spawn,spawnViking,order,message){
  const start=beach(s,end.z+out*32,-side,3)
  if(!start)return
  const ship=spawnViking(s,p,'ship',start.x,start.z,spawn)
+ p.pop++
  fitShip(s,p,ship)
  Object.assign(ship,{wave,raidTarget:home.team,landing:{...end,home:home.id}})
  const sites=landingSites(s,ship,3)
  const party=sites.map((q,j)=>{
-  const u=spawnViking(s,p,['bondi','axe','bow'][j],q.x,q.z,spawn)
+  const u=deployRaider(s,p,plan[j],q,spawn,spawnViking)
   Object.assign(u,{wave,raidTarget:home.team})
   return u
  })
