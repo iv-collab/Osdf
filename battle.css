@@ -40,3 +40,10 @@
 .facility span:last-child{margin-left:auto}
 .facility .pic{width:2.35em;height:2.35em}
 .council h3{margin:.45em 0}
+
+.ageRisk{display:flex;align-items:center;gap:.8em;padding:.75em 1em;color:#ecd6a5;background:#0b1522b8;border-left:2px solid #caac66;grid-column:1/-1}
+.ageRisk.risk{color:#ffb18e;border-left-color:#e4804a}
+.ageRisk .ico{flex-shrink:0;font-size:1.55em}
+.ageRisk p{font-size:.94em;line-height:1.2;color:#d9d4c7;margin:.2em 0 0}
+
+.orders .cmd.stoneCmd .treasure-art{height:2.1em;width:2.1em;max-height:62%;max-width:85%;overflow:visible}

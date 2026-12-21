@@ -4,7 +4,7 @@
 //                        drawing   ground
 const sizes={
  'Sun oracle':[4.5,4.18],
- 'Hall of champions':[5.25,4.95],
+ 'Hall of Glory':[5.25,4.95],
  'Main building / Manor':[6.35,5.9],
  'House (plot)':          [3.69,3.54],
  'Storehouse':            [4.57,4.22],

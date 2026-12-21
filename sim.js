@@ -1,3 +1,6 @@
+import {advanceService} from './lifespan.js'
+import {royalGlory,invoke,aegis} from './glory.js'
+import {settleOrder} from './smith.js'
 import {protection,matchup,attackTiming,reachOf} from './combat.js'
 import {tradeBonus} from './trades.js'
 import {issue,partyTick,advanceParties} from './squad-orders.js'
@@ -20,7 +23,7 @@ import {attachHorses,horseTick,releaseHorse,initRide,attackPower,cavalry,absorbH
 import {YEAR,PERIOD,WARNING,DURATION,exposed,vents,crater} from './caldera.js'
 import {attachWild,advanceWild,bankSpot} from './foraging.js'
 import {footprint} from './scale.js'
-import {armsShop,heroDef,roster,elites,cityTroops,honours,degree,items,eras,by,all,main,worker,warrior,R,B,dist,clamp,rank,ranks,geography,spawnNodes,nations,isUnit,isBuild,isTech,passive} from './world.js'
+import {armsShop,heroDef,dorian,roster,elites,cityTroops,honours,degree,items,eras,by,all,main,worker,warrior,R,B,dist,clamp,rank,ranks,geography,spawnNodes,nations,isUnit,isBuild,isTech,passive} from './world.js'
 import {alive,guard,inaugurate,decree,govern,worksRate,materialRate,region,lord} from './realm.js'
 export function sign(s,p,code){
  const result=decree(s,p,code,spawn)
@@ -29,7 +32,13 @@ export function sign(s,p,code){
 }
 function advisor(s,p){
  const d=p.court
- if(!alive(s,p)){sign(s,p,'heir');return}
+ const ruler=alive(s,p)
+ if(!ruler){sign(s,p,'heir');return}
+ if(d.crown){
+  const injured=owned(s,p,v=>v.kind==='u'&&v.hp<v.max*.7)
+  if(injured.filter(v=>dist(v,ruler)<=12).length>=2||ruler.hp<ruler.max*.65)invoke(s,p,ruler,'lion')
+  if(injured.filter(v=>v.struck>s.time-3).length>=3||ruler.struck>s.time-3&&ruler.hp<ruler.max*.55)invoke(s,p,ruler,'aegis')
+ }
  if(d.approval<47||p.stock.food<60){if(d.tax!==0)sign(s,p,'tax0');if(p.stock.food>260)sign(s,p,'feast')}
  else if(d.approval>70&&d.tax===0)sign(s,p,'tax1')
  if(!d.crown&&s.time>85)sign(s,p,'crown')
@@ -79,7 +88,7 @@ export function attach(s){
  if(s.players.length&&!s.result&&!s.players[0].dead){
   // A missing entity with a recorded ID has fallen. Never revive on load.
   s.heroIds??=s.heroId==null?[]:[s.heroId]
-  for(let slot=s.heroIds.length;slot<roster.length;slot++)summon(s,s.players[0],slot)
+  for(let slot=s.heroIds.length;slot<roster.length;slot++)if(!roster[slot].recruitCost)summon(s,s.players[0],slot)
  }
  // Upgrade old battles once. Lost captains keep their slots in saved rosters.
  if(!s.result)for(const p of s.players.slice(1))if(!p.dead&&!p.heroIds)deployHeroes(s,p)
@@ -276,7 +285,7 @@ function honourNotice(s,p,i,prev){
  if(!p.id&&prev<tier)message(s,a.name+' · Rank '+tier+' earned')
 }
 function deployHeroes(s,p){
- roster.forEach((_,slot)=>summon(s,p,slot))
+ roster.forEach((h,slot)=>{if(!h.recruitCost)summon(s,p,slot)})
  s.index.get(p.id?p.heroIds[0]:s.heroId).horseHp=HORSE_HP
 }
 function summon(s,p,slot=0){
@@ -289,11 +298,20 @@ function summon(s,p,slot=0){
 }
 export function recallHero(s,p,b,slot=0){
  const h=roster[slot]
- if(!h||!b||p.id||b.team!==p.id||b.hp<=0||b.site||b.up||items[b.def]!==B[65])return 'Complete a Hall of Champions first'
+ if(!h||!b||p.id||s.players[0]!==p||s.result||p.dead||s.index.get(b.id)!==b||b.team!==p.id||b.hp<=0||b.site||b.up||items[b.def]!==B[65])return 'Complete a Hall of Glory first'
+ if(h===dorian&&p.era<B[65].req)return 'Dorian requires Era II'
  if(s.index.get(s.heroIds[slot])?.hp>0)return h.n+' is already in the field'
- if(p.stock.gold<180)return 'Requires 180 gold'
+ const price=h.recruitCost?(s.heroIds[slot]?h.recallCost:h.recruitCost):180
+ if(p.stock.gold<price)return 'Requires '+price+' gold'
  if(h.pop&&p.pop+p.queued+h.pop>p.cap)return 'Build a house for more room'
- p.stock.gold-=180;summon(s,p,slot);recount(s)
+ if(h===dorian){
+  const spot=deployment(s,b,h.radius+.24)
+  if(!spot)return 'Clear space beside the Hall of Glory'
+  const u=spawn(s,p,h,spot.x,spot.z)
+  Object.assign(u,{hero:true,nickname:h.n,angle:spot.angle,female:false,packXP:180})
+  s.heroIds[slot]=u.id
+ }else summon(s,p,slot)
+ p.stock.gold-=price;recount(s)
 }
 export function warcry(s,u){
  if(u?.team!==0)return 'Select a living hero first'
@@ -301,9 +319,15 @@ export function warcry(s,u){
 }
 function teamWarcry(s,u){
  const h=items[u?.def],slot=roster.indexOf(h)
- if(slot<0||!u.hero||u.id!==(u.team?s.players[u.team]?.heroIds:s.heroIds)?.[slot]||u.hp<=0)return 'Select a living hero first'
+ if(slot<0||!u.hero||s.result||s.players[u.team]?.dead||s.index.get(u.id)!==u||u.id!==(u.team?s.players[u.team]?.heroIds:s.heroIds)?.[slot]||u.hp<=0)return 'Select a living hero first'
  if(u.callAt>s.time)return h.ability+' ready in '+Math.ceil(u.callAt-s.time)+' s'
- if(slot===2){
+ if(h===dorian){
+  if(u.embarked||u.hidden)return 'Bring Dorian into the field first'
+  for(const v of owned(s,s.players[u.team],v=>v.kind==='u'&&!v.hidden&&!v.embarked&&dist(v,u)<=h.radiusM)){
+   v.hp=Math.min(v.max,v.hp+Math.ceil(v.max*.25))
+   v.dawnUntil=s.time+12
+  }
+ }else if(slot===2){
   const foes=s.things.filter(v=>v.hp>0&&canFight(s,u,v)&&v.kind==='u'&&!s.players[v.team]?.dead&&dist(v,u)<=h.radiusM)
    .sort((a,b)=>dist(u,a)-dist(u,b)).slice(0,5)
   if(!foes.length)return 'Volley needs an enemy within 16 m'
@@ -382,7 +406,18 @@ export function deployEngine(s,p,shop,key,checkOnly=false){
  const machine=key==='ballista'?by('machines','Ballista'):key==='catapult'?by('machines','Onager'):null
  if(!machine)return 'Unknown siege engine'
  if(p.pop+p.queued+machine.pop>p.cap)return 'Need '+machine.pop+' free population · Build a house'
- const m=s.map,r=machine.radius+.2
+ const spot=deployment(s,shop,machine.radius+.2)
+ if(!spot)return 'Clear space beside the Arms Exchange'
+ if(!checkOnly){
+  const engine=spawn(s,p,machine,spot.x,spot.z)
+  engine.angle=spot.angle
+  if(key==='catapult')engine.nickname='Catapult'
+  recount(s)
+ }
+ return ''
+}
+function deployment(s,shop,r){
+ const m=s.map
  for(const gap of [.35,1.35])for(let n=0;n<32;n++){
   const a=shop.angle+n*Math.PI/16,d=shop.r+r+gap
   const x=shop.x+Math.sin(a)*d,z=shop.z+Math.cos(a)*d,t={x,z}
@@ -391,21 +426,14 @@ export function deployEngine(s,p,shop,key,checkOnly=false){
   if(crater(m,t.x,t.z,r)||overlapsSite(s,x,z,r))continue
   if(s.nodes.some(v=>v.amount>0&&dist(t,v)<v.r+r))continue
   if(s.things.some(v=>v.hp>0&&(isWall(v)?clearance(v,t):dist(v,t)-v.r)<r))continue
-  if(!checkOnly){
-   const engine=spawn(s,p,machine,x,z)
-   engine.angle=a
-   if(key==='catapult')engine.nickname='Catapult'
-   recount(s)
-  }
-  return ''
+  return {x,z,angle:a}
  }
- return 'Clear space beside the Arms Exchange'
 }
 export function produce(s,b,i){
  let p=s.players[b.team],cost=fee(p,i),lack=missing(p,cost)
  if(norse(p)&&i===worker)return 'Villagers arrive automatically · Build a Longhouse for more space'
  if(norse(p)&&replacedByMuster(i))return 'Use Norse recruitment'
- if(roster.includes(i))return 'Recall '+i.n+' at the Hall of Champions'
+ if(roster.includes(i))return 'Recall '+i.n+' at the Hall of Glory'
  if((elites.includes(i)||cityTroops.includes(i))&&!choices(p,b).includes(i))return 'Requires '+i.m['Trained at']+' in Era '+i.req
  if(i===lord)return 'Use the court to appoint a ruler'
  if(i.workshop){
@@ -544,13 +572,17 @@ function complete(s,p,b){
  if(i.s==='monuments'){
  research(s,p,i,b.nickname||i.title);p.landmarks.push(i.id)
  if(p.era===eras.length){if(s.cfg.mode==='wonder')finish(s,p,p.nation+' completed the '+(b.nickname||i.title));recount(s);return}
- p.era++;const ruler=alive(s,p);if(ruler)updateEra(s,ruler,p);message(s,p.nation+' entered '+eras[p.era-1]);if(!p.id&&owned(s,p,(v,j)=>j===main&&v.era<=p.era-2).length)message(s,'Modernize the manor before its third era of neglect')
+ p.era++
+ const losses=advanceService(s,p,destroy)
+ const ruler=alive(s,p);if(ruler)updateEra(s,ruler,p);message(s,p.nation+' entered '+eras[p.era-1]);if(!p.id&&owned(s,p,(v,j)=>j===main&&v.era<=p.era-2).length)message(s,'Modernize the manor before its third era of neglect')
+ if(!p.id&&losses)message(s,losses+(losses===1?' soldier died':' soldiers died')+' of old age · Recover their gear')
  if(p.era===4&&['Vikings','Rus'].includes(p.nation)){p.split=p.nation==='Rus'?['Ukraine','Russia']:['Normans','Vikings'];if(p.id)lineage(s,p,p.split[rnd(s)<.5?0:1])}
  for(let u of owned(s,p,(u,j)=>u.kind==='b'&&p.era-u.era>=3&&j.s!=='monuments'))destroy(s,u)
  }
  recount(s)
 }
 function task(u,kind,target){
+ delete u.tradeOrder
  if(u.detail){delete u.detail;delete u.detailDistance;delete u.detailAt;delete u.skipped}
  if(u.windTarget&&target?.id!==u.windTarget)cancelSwing(u)
  if(kind==='walk'||kind==='march')u.recoverUntil=0
@@ -580,6 +612,7 @@ export function order(s,units,t,attackMove=false,visit=false){
  if(isReady(t)&&units.some(v=>v&&v.team===t.team&&foot(v)))manWall(s,units.filter(v=>v&&v.team===t.team),t)
  units.forEach((v,j)=>{
  if(!v||v.hp<=0||v.up&&v.kind==='u')return
+ delete v.tradeOrder
  if(s.shopArrivals?.length)s.shopArrivals=s.shopArrivals.filter(a=>a.buyer!==v.id)
  if(v.kind==='b'){v.rally=t&&{x:t.x,z:t.z};return}
  let i=items[v.def]
@@ -786,7 +819,7 @@ function economy(s,p,credit=true){
  for(let v of s.things)if(v.hp>0&&v.team===p.id&&v.kind==='u'){let i=items[v.def];if(i.role==='fishing'&&v.viking!=='knarr'&&v.task!=='gather'&&!s.w.winter)inc.food+=1;if(/trade/.test(i.role))inc.gold+=1}
  if(steam(p))inc.gold+=has('Rail depot')*2
  inc.faith+=2*has('Sun oracle')
- inc.influence+=.3*has('Sun oracle')+.5*has('Hall of champions')
+ inc.influence+=.3*has('Sun oracle')+.5*has('Hall of Glory')
  inc.influence+=has('Telegraph office')*(powered(p)?.6:.3)
  if(norse(p))norseIncome(s,p,inc)
  govern(s,p,inc,credit,spawn)
@@ -947,7 +980,7 @@ function fireVolley(s,u){
  for(const id of u.volleyTargets){
   const v=s.index.get(id)
   if(v?.hp>0&&canFight(s,u,v)&&dist(u,v)<=reach){
-   const kit=packStats(u,s.time),raw=40*(1+kit.attack)*(u.weakenedUntil>s.time?.8:1)
+   const kit=packStats(u,s.time,s),raw=40*(1+kit.attack)*(u.weakenedUntil>s.time?.8:1)
    launch(s,u,v,armamentDamage(raw,0,kit,infusion(u),kit.crit?rnd(s):1),{y:(u.riding?2.29:1.55)+(u.lift||0),hero:true})
   }
  }
@@ -986,7 +1019,7 @@ function attack(s,p,u,dt){
  if(s.time<u.releaseAt)return
  release(s,u)
  let mult=(1+bonus(p,'power')+rank(u)*.05+u.gear*.18+(ranged?bonus(p,'arrows'):0)+(cavalry(u)?bonus(p,'cav'):0)+(i.ship?bonus(p,'naval'):0)+(i.siege?bonus(p,'siege'):0))
- const kit=packStats(u,s.time),rune=infusion(u)
+ const kit=packStats(u,s.time,s),rune=infusion(u)
  mult*=1+kit.attack
  if(u.weakenedUntil>s.time)mult*=.8
  mult*=matchup(u,v)*tradeBonus(p,u,'attack')
@@ -1001,7 +1034,7 @@ function attack(s,p,u,dt){
  if(u.gem==='Fire')mult*=s.w.rain?1.11:1.22
  if(u.kind==='b'&&p.court.crown&&p.court.edict===2)mult*=1.3
  const ruler=alive(s,p)
- if(ruler&&ruler!==u&&u.kind==='u'&&dist(u,ruler)<12)mult*=1.1
+ if(!p.court.crown&&ruler&&ruler!==u&&u.kind==='u'&&dist(u,ruler)<12)mult*=1.1
  if(u.guard&&p.court.purse<.01)mult*=.5
  if(u.blessed>s.time||u.valor>s.time)mult*=1.18
  if(u.kind==='u'&&!i.civ&&!i.ship&&!i.siege&&s.things.some(t=>t!==u&&t.team===u.team&&t.def===cityTroops[3].id&&t.hp>0&&dist(t,u)<=8)){
@@ -1086,13 +1119,17 @@ function hurt(s,v,damage){
 }
 function strike(s,u,v,n,shot){
  if(v.hp<=0||!canFight(s,u,v))return
+ // Resolve the two reigns once per impact, including volleys, explosive ships,
+ // siege splash and tower shots. Weather, illness and lava are not strikes.
+ if(v.kind==='u'&&aegis(s,s.players[v.team]))return
+ n*=1+royalGlory(s,s.players[u.team])
  if(v.kind==='u'){
   v.hitFrom=Math.atan2(u.x-v.x,u.z-v.z)
   v.struck=s.time
   v.hitForce=clamp(n/v.max*4,.3,1)
  }
- const defended=tradeBonus(s.players[v.team],v,'defense')*shieldWall(s,v,n)*(v.ward>s.time?.65:1)*(1-packStats(v,s.time).guard)
- const damage=shot?.element==='spirit'?defended+(n-defended)*shot.conversion:defended
+ const defended=tradeBonus(s.players[v.team],v,'defense')*shieldWall(s,v,n)*(v.ward>s.time?.65:1)*(1-packStats(v,s.time,s).guard)
+ const damage=(shot?.element==='spirit'?defended+(n-defended)*shot.conversion:defended)*(1-royalGlory(s,s.players[v.team]))
  const dealt=Math.min(v.riding?v.horseHp:v.hp,damage)
  hurt(s,v,damage);v.hurt=s.time+.35
  applyInfusion(s,u,v,shot,dealt)
@@ -1176,13 +1213,15 @@ function unitTick(s,u,p,i,dt){
  break
  }
  case 'visit':{
-  if(!openShop(s,p,v)||!shopper(s,p,u)){task(u,'idle');break}
+  if(!openShop(s,p,v)||!shopper(s,p,u)){if(u.tradeOrder)message(s,'Trade cancelled · Visitor or shop unavailable');task(u,'idle');break}
   const d=dist(u,v)
   if(d+.6<(u.shopDistance??Infinity)){u.shopDistance=d;u.shopSince=s.time}
   if(walk(s,p,u,v,dt,u.r+v.r+1.15)){
    u.angle=Math.atan2(v.x-u.x,v.z-u.z)
+   const ticket=u.tradeOrder
    task(u,'idle')
-   ;(s.shopArrivals??=[]).push({buyer:u.id,shop:v.id})
+   if(ticket)(s.counterOrders??=[]).push({buyer:u.id,ticket})
+   else (s.shopArrivals??=[]).push({buyer:u.id,shop:v.id})
   }else if(s.time-u.shopSince>65*s.map.mapScale){
    task(u,'idle');message(s,'Arms Exchange unreachable · Check the route and gates')
   }
@@ -1409,6 +1448,14 @@ export function step(s){
   if(u.recoverUntil>s.time&&(u.action==='idle'||u.action==='watch'))u.action='attack'
  }
  resolveShots(s)
+ if(s.counterOrders){
+  for(const {buyer,ticket} of s.counterOrders){
+   const report=settleOrder(s,s.index.get(buyer),s.index.get(ticket.shop),ticket)
+   message(s,report)
+   s.lastTrade={report,tick:s.tick}
+  }
+  delete s.counterOrders
+ }
  settleExtraction(s)
  s.fx=s.fx.filter(v=>s.time-v.t<=v.duration)
 }

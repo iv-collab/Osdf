@@ -1,3 +1,4 @@
+import {royalHead,royalPlate,royalShoulder,royalCuff,royalBlade} from './royal-art.js'
 import {arbalistBow,civicKit,civicHead} from './cityGuard.js'
 import * as T from 'three';
 import {isVikingFigure,norseKit,norseHead,norseMantle,norseArms,norseMotion} from './vikingModels.js';
@@ -314,7 +315,7 @@ function kit(item,era,nation,color,gear,gem,female){
  const bow=!gun&&(icon==='bow'||/horse archer|camel archer/i.test(n)), cross=bow&&/crossbow/i.test(n);
  const spear=!gun&&!bow&&!civ&&(icon==='spear'||elephant||/lanc|hussar|hoplite|horseman|rider|knight|spear|Gendarme|Clibanarius|Cataphract|Mamluk|Velites|Equites|Immortal|pikeman|scutatus/i.test(n));
  const heavy=!service&&(gear>=2&&!civ&&!gun&&!bow||/heavy|shock|hero/.test(role)||/Legionary|Comitatenses|hoplite|Druzhina|guard|knight|halberd|pikeman|spearman|brigandine|Shield/.test(n));
- const banner=/Banner sergeant|Sovereign|Landed lord/.test(n);
+ const banner=/Banner sergeant/.test(n);
  const royal=n==='Sovereign'||n==='Landed lord',western=!east&&!north&&!sahel&&!roman,medieval=western&&era>=2&&era<=5;
  const shield=royal||!(service||gun||bow||civ||drummer||horn||banner||/shock|musician/.test(role)||/flail|berserk|halberd|axe|pikeman|bombs|duellist|elephant|caetratus|Landsknecht/i.test(n));
  const skin=sahel?0x97512d:east?0xc27a49:north?0xe9ad76:0xe8a36a;
@@ -616,7 +617,7 @@ function outfit(b,k){
  const {pivot,egg,tube,rod,box}=b;
  const {n,role,cloth,color,dark,hero,noble,heavy,mount,bow,gun,era,skin,metal,civ,north,east,greek,roman,priest,healer}=k;
  const robe=priest||healer||role==='musician',draped=!k.service&&(hero||noble||north||heavy&&!bow&&era<=3);
- const livery=k.medieval&&era<=4&&!civ&&!robe&&!mount&&!hero&&!gun&&!k.drummer&&!k.horn;
+ const livery=!k.royal&&k.medieval&&era<=4&&!civ&&!robe&&!mount&&!hero&&!gun&&!k.drummer&&!k.horn;
  pivot('waist',mount?'beast':null,0,.81,0);
  for(const s of sides){
   const upper='leg'+s,f=s<0?.052:-.052;
@@ -694,7 +695,7 @@ function outfit(b,k){
  pivot('body','waist',0,.954,0);
  b.shell(cloth,[[.908,.18,.132],[.991,.205,.135],[1.024,.224,.153],[1.05,.212,.149],
   [1.124,.225,.161],[1.238,.261,.183],[1.302,.277,.167],[1.339,.231,.159],[1.369,.134,.112]],22,7,.037);
- if(heavy&&!gun){
+ if(heavy&&!gun&&!k.royal){
   if(roman||east||/brigandine|lamellar|scale/i.test(n)){
    b.finishAs(4);
    tube(metal,0,1.142,0,.289,.216,.349,18,null,.722);
@@ -816,20 +817,7 @@ function outfit(b,k){
  }
  tube(skin,0,1.382,.014,.1,.104,.168,9);
  tube(priest||healer?color:dark,0,1.344,.003,.149,.238,.091,10,null,.833);
- if(k.royal){
-  // Ermine over a mail collar and a chain of office around the shoulders.
-  tube(iron,0,1.326,.024,.185,.302,.13,12,null,.67);
-  for(const s of sides){
-   egg(ivory,.204*s,1.354,-.029,.302,.155,.39,[0,0,-s*.269]);
-   for(let i=0;i<5;i++){
-    const t=i*.25;
-    egg(coal,(.134+.035*i)*s,1.403-.016*i,.073,.027,.039,.037,null,5);
-    egg(i%2?gold:brass,s*(.184-.17*t),1.324-.17*t,.139+.083*t,.057,.058,.032,null,6);
-   }
-  }
-  egg(gold,0,1.111,.221,.134,.139,.04,null,8);
-  box(0x951d25,0,1.113,.255,.063,.065,.028,[0,0,pi/4]);
- }
+ if(k.royal)return royalPlate(b,k)
  if(draped&&!civ){
   egg(color,0,1.337,-.093,.611,.163,.311);
   egg(gold,-.167,1.341,.143,.087,.089,.043,null,6);
@@ -853,14 +841,7 @@ function outfit(b,k){
   function stroke(u,v,width,height,rot=0,c=gold){
    box(c,u,y+v,z+.24*v,width,height,.025,[.235,0,rot]);
   }
-  if(k.royal){
-   stroke(0,-.078,.313,.051);
-   for(let i=-1;i<=1;i++){
-    stroke(.111*i,.006,.062,.157,i*-.222);
-    stroke(.127*i,.109,.066,.066,pi*.25,ivory);
-   }
-   stroke(0,-.172,.092,.092,pi*.25);
-  }else if(k.nation==='England'||k.nation==='Normans'){
+  if(k.nation==='England'||k.nation==='Normans'){
    stroke(0,0,r*.54,r*2.35,0,ivory);stroke(0,.026,r*2.19,r*.54,0,ivory);
   }else if(k.east){
    stroke(0,0,r*1.41,r*1.41,pi*.25);stroke(0,0,r*1.41,r*1.41,0);
@@ -888,6 +869,7 @@ function head(b,k){
  const visor=(heavy||k.gear>0)&&!k.royal&&!roman&&!east&&era>=3&&era<=5&&!gun&&!north&&!civ&&!bow&&!k.horn&&!k.drummer;
  const beard=!k.female&&!visor&&!isHood&&!/maiden/i.test(n)&&(north||east||hero||civ);
  pivot('head','body',0,1.392,.015);
+ if(k.royal)return royalHead(b,k)
  // A tapered jaw, broad cheekbones and recessed sockets give the face
  // distinct planes under the helmet even in the orthographic battle view.
  b.finishAs(3);
@@ -944,13 +926,7 @@ function head(b,k){
  if(k.civic){civicHead(b,k);return}
  if(k.viking){norseHead(b,k);return}
  if(k.service){serviceCap(b,k);return}
- if(k.royal&&!east&&!north){
-  // A velvet cap and an open-faced coronet leave the lord identifiable.
-  egg(k.dark,0,1.66,0,.359,.238,.354,[.21,0,0],12);
-  egg(color,0,1.714,-.009,.279,.17,.28,null,11);
-  egg(gold,0,1.801,-.023,.049,.048,.048,null,6);
-  for(const s of sides)rod(hair,[s*.132,1.57,-.019],[s*.146,1.424,-.072],.041,.051,7);
- }else if(k.medieval&&k.spear&&!k.mount&&!k.noble&&!k.gear){
+ if(k.medieval&&k.spear&&!k.mount&&!k.noble&&!k.gear){
   // Kettle helm over a linked mail collar, with the nose and cheek straps left open.
   b.finishAs(7);tube(steel,0,1.429,-.014,.141,.198,.176,12,null,.67);b.finishAs(-1);
   for(const side of sides){
@@ -1079,17 +1055,7 @@ function head(b,k){
    if(era>=5)egg(metal,0,1.725,.004,.094,.216,.317);
   }
  }
- if(k.royal){
-  // Gilt circlet with a central ruby and pearls along the ridge.
-  tube(gold,0,1.661,.012,.21,.186,.094,16);
-  tube(brass,0,1.623,.012,.199,.198,.014,16);
-  for(let i=0;i<8;i++){
-   const a=i*pi/4,x=.177*Math.sin(a),z=.012+.177*Math.cos(a);
-   tube(gold,x,1.752,z,.012,.073,i%2?.135:.203,6);
-   egg(i%2?ivory:gold,x,i%2?1.817:1.858,z,.055,.058,.055,null,6);
-  }
-  box(0xb72d27,0,1.662,.214,.057,.063,.029,[0,0,pi/4]);
- }else if(hero&&!roman){
+ if(hero&&!roman){
   tube(gold,0,1.697,.002,.198,.186,.089,12);
   for(let i=0;i<8;i++)tube(gold,.157*Math.sin(i*pi/4),1.786,.157*Math.cos(i*pi/4),.004,.054,.143,5);
  }else if(!roman&&!isHat&&!civ&&!ranger&&(noble||era>=4||heavy&&!north||k.horse&&!isHood&&!gun)){
@@ -1173,7 +1139,9 @@ function heater(b,k,x,y,z){
  const {panel,egg,rod}=b;
  const h=/Norman/.test(k.n)||k.nation==='Normans'?.638:.546;
  const ring=[[-.327,.343],[-.183,.321],[0,.368],[.183,.321],[.327,.343],[.303,-.075],[.235,-.262],[0,-h],[-.235,-.262],[-.303,-.075]];
- const vertex=([a,c],s,depth)=>[x+a*s,y+c*s,z+depth-.63*(a*s)**2];
+ // Royal shields are carried outboard, leaving the mantle and chain visible.
+ const point=(u,v,d)=>k.royal?[x+.07+.657*u+.42*d,y-.091+.826*v,z-.38*u+.79*d]:[x+u,y+v,z+d];
+ const vertex=([a,c],s,depth)=>point(a*s,c*s,depth-.63*(a*s)**2);
  const core=vertex([0,0],1,.076),rear=vertex([0,0],1,-.005);
  for(let i=0;i<ring.length;i++){
   const p=ring[i],q=ring[(i+1)%ring.length],split=k.nation==='Normans'||k.nation==='Poland';
@@ -1184,7 +1152,7 @@ function heater(b,k,x,y,z){
   if(k.era<=4)panel(k.noble?ivory:gold,[vertex(p,.855,.079),vertex(q,.855,.079),vertex(q,.817,.079),vertex(p,.817,.079)]);
   egg(gold,...vertex(p,.923,.081),.026,.027,.023,null,5);
  }
- const field=(a,c)=>[x+.239*a,y+.035+.237*c,z+.097-.021*a*a];
+ const field=(a,c)=>point(.239*a,.035+.237*c,.097-.021*a*a);
  armsOfHouse(b,k,field);
  if(k.era<=4)for(const s of sides){
   const a=vertex([.243*s,.236],1,-.017),c=vertex([.191*s,-.202],1,-.017);
@@ -1242,7 +1210,8 @@ function arms(b,k){
    rod(color,sleeve(.255),sleeve(.548),.126,.111,8);
    rod(noble?gold:ivory,sleeve(.548),sleeve(.648),.113,.104,8);
   }
-  if((heavy||k.gear)&&!civ&&!k.service&&!gun){
+  if(k.royal)royalShoulder(b,k,s)
+  else if((heavy||k.gear)&&!civ&&!k.service&&!gun){
    // Shoulder lames overlap from upper arm to collar. Roll each edge in
    // brass and carry the rivets on the same bone as the plate.
    const edging=k.gear>=2||noble?gold:brass;
@@ -1268,6 +1237,7 @@ function arms(b,k){
    rod(metal,p(.33),p(.825),.089,.074,9);
    for(const t of [.32,.714,.82])rod(t===.714?iron:brass,p(t),p(t+.055),.098-.02*t,.098-.02*t,8);
   }
+  if(k.royal)royalCuff(b,k,s,elbow,hand)
   pivot('hand'+s,'elbow'+s,...hand);
   const handTone=heavy?boot:skin;
   egg(handTone,...hand,.143,.16,.133,null,8);
@@ -1377,6 +1347,7 @@ function arms(b,k){
  }else{
   const [x,y,z]=right;
   pivot('tool','hand-1',x,y,z);
+  if(k.royal)return royalBlade(b,k,x,y,z)
   if(civ){
    rod(oak,[x,y-.359,z-.081],[x,y+.551,z+.133],.028);
    const p=[x,y+.532,z+.135];
@@ -1854,13 +1825,14 @@ export function character(item,era=1,nation='France',color='#b42829',gear=0,gem=
  const key=[item.n,era,nation,color,gear,gem,female,item.rideOverride,viking].join('|');
  if(!cache.has(key)){
   const b=sculpt(),k=kit(item,era,nation,color,gear,gem,female);
+  if(k.royal){k.roman=false;k.metal=[0x56637b,0x899aa7,0xaabbd2,0xe6b459][gear]||steel}
   if(item.civic)civicKit(k,item.civic)
   if(viking)norseKit(k,viking,item.rideOverride)
   if(engine)industrialVehicle(b,k,jewels[gem]);
   else{
    if(k.mount)b.offset(fourLegs(b,k),k.elephant?-.17:-.131);
    if(!k.ox&&!k.loose){outfit(b,k);head(b,k);arms(b,k);if(k.service)fieldKit(b,k);if(k.viking)norseMantle(b,k)}
-   if(!viking&&(gear||gem))adorn(b,k);
+   if(!k.royal&&!viking&&(gear||gem))adorn(b,k);
   }
   cache.set(key,{...b.finish(),k});
   if(cache.size>108)cache.delete(cache.keys().next().value);

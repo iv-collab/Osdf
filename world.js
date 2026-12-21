@@ -18,7 +18,7 @@ export function cost(s=''){let c={};for(let m of s.matchAll(/([\d,]+)\s+(food|wo
 // Append after all historic content. Numeric IDs persist in local saves.
 for(const [n,k,i,t,Cost,HP,radius,artKey] of [
  ['Sun oracle','Religious','sun','Produces 2 faith and 0.3 influence per second.','140 wood, 145 stone, 60 gold',1550,4.5,'oracle'],
- ['Hall of champions','Military','battle','Train elite troops or recall a fallen hero for 180 gold. Produces 0.5 influence per second.','160 wood, 175 stone, 85 gold',2050,5.25,'hall']
+ ['Hall of Glory','Military','battle','Recruit Dorian for 4,500 gold, recall heroes or train elite troops. Produces 0.5 influence per second.','160 wood, 175 stone, 85 gold',2050,5.25,'hall']
 ]){
  names.push(n);dims.push(radius)
  items.push({s:'buildings',n,k,t,i,e:2,x:'',r:[],m:{Function:t,Cost,Build:'55 s',HP},artKey})
@@ -34,7 +34,7 @@ export const elites=[
  ['Spartan swordsman','spartan',1,'heavy-inf',185,21,'1.6','1.46',7,1,25,'70 food, 30 iron, 20 gold','Barracks','A round shield and greaves protect this front-line fighter. Train at a barracks from Era I.'],
  ['Crimson Guard','guardelite',2,'heavy-inf',250,30,'1.9','1.36',9,2,32,'90 food, 35 iron, 55 gold','Barracks','A heavily armoured mace fighter for breaking through infantry lines. Train at a barracks from Era II.'],
  ['Crimson Rider','riderelite',2,'heavy-cav',290,29,'2.1','2.1',7,2,38,'120 food, 45 iron, 75 gold','Stable','This swift mounted warrior excels against archers. Train at a stable from Era II.']
-].map(([n,artKey,e,Role,HP,Attack,Range,Speed,armour,Pop,time,Cost,station,t])=>({n,artKey,e,t,k:'Elite',s:'newunits',i:'shield',x:'',r:[],m:{Role,HP,Attack,Range,Speed,'Armour (melee / ranged)':armour+' / '+armour,Pop:String(Pop),Cost,Train:time+' s','Trained at':station+' / Hall of champions'}}))
+].map(([n,artKey,e,Role,HP,Attack,Range,Speed,armour,Pop,time,Cost,station,t])=>({n,artKey,e,t,k:'Elite',s:'newunits',i:'shield',x:'',r:[],m:{Role,HP,Attack,Range,Speed,'Armour (melee / ranged)':armour+' / '+armour,Pop:String(Pop),Cost,Train:time+' s','Trained at':station+' / Hall of Glory'}}))
 // Preserve legacy indices for the captain and every earlier entity.
 items.push(...roster,...elites)
 // Append after every legacy item so existing saves keep their original indices.
@@ -56,6 +56,16 @@ armsShop.m.Function=armsShop.t
 names.push(armsShop.n)
 dims.push(3.1)
 items.push(armsShop)
+// Keep historical IDs intact. Only the original three heroes deploy for free.
+export const dorian={
+ ...heroDef,n:'Dorian',artKey:'dorian',e:2,profession:'Bronze sentinel',
+ recruitCost:4500,recallCost:1800,ability:'Dawn Guard',radiusM:8,cooldown:60,
+ summary:'Heals nearby allies for 25% of maximum life and raises attack by 30% for 12 seconds.',
+ m:{...heroDef.m,HP:650,Attack:49,Range:'2.6',Speed:'1.55','Armour (melee / ranged)':'10 / 9',Pop:'2',Cost:'4500 gold'}
+}
+dorian.t='Recruit at the Hall of Glory. Allies within 8 m take 15% less damage. '+dorian.ability+' · '+dorian.summary
+roster.push(dorian)
+items.push(dorian)
 export const honours=[
  {family:'wolf',name:'Wolf of the realm',goal:'supplies delivered',levels:[0,200,600,1400,3000],value:p=>Math.floor(p.delivered||0)},
  {family:'helm',name:'Helm of valour',goal:'enemies defeated',levels:[0,3,10,25,50],value:p=>p.kills}

@@ -1,3 +1,4 @@
+import {packStats} from './gear-bonus.js'
 import {reachOf} from './combat.js'
 import {vents} from './caldera.js'
 import {B,items,dist,clamp} from './world.js'
@@ -181,31 +182,35 @@ export function wallTick(s,p,u,dt,walk,order,fire,canFight=(s,u,v)=>u.team!==v.t
  }
  if(u.phase==='rise'||u.phase==='down'){
  const up=u.phase==='rise'
- if(dist(u,a)>.05){stepTo(u,a,dt*u.spd);return}
+ if(dist(u,a)>.05){stepTo(u,a,dt*u.spd*(1+packStats(u,s.time).speed));return}
  u.x=a.x;u.z=a.z;u.angle=b.angle+Math.PI;u.action='climb'
  u.lift=clamp((u.lift||0)+(up?1:-1)*1.65*dt,0,h)
  if(up&&u.lift>=h)u.phase='mount'
  if(!up&&u.lift<.001){
  const next=u.after
  unpost(u)
- if(next){const t=s.index.get(next.id);order(s,[u],t?.hp>0?t:{x:next.x,z:next.z},next.attackMove)}
+ if(next){
+  const t=s.index.get(next.id)
+  order(s,[u],t?.hp>0?t:{x:next.x,z:next.z},next.attackMove,!!next.tradeOrder)
+  if(next.tradeOrder&&u.task==='visit')u.tradeOrder=next.tradeOrder
+ }
  }
  return
  }
  if(u.phase==='exit'){
  if(busy()&&dist(u,a)<1.45)return
- if(stepTo(u,a,dt*u.spd))u.phase='down'
+ if(stepTo(u,a,dt*u.spd*(1+packStats(u,s.time).speed)))u.phase='down'
  u.lift=onTop(s,b,u);return
  }
  if(u.phase==='cross'&&u.route?.length){
  const t=u.route[0],w=s.index.get(t.from),v=s.index.get(t.to)
  if(!isReady(w)||!isReady(v)){drop(s,u);return}
- if(stepTo(u,t,dt*u.spd)){u.wallAt=t.to;u.route.shift()}
+ if(stepTo(u,t,dt*u.spd*(1+packStats(u,s.time).speed))){u.wallAt=t.to;u.route.shift()}
  u.lift=surface(s,w)+(surface(s,v)-surface(s,w))*clamp(1-dist(u,t)/1.35,0,1)-floor(s,u)
  return
  }
  if(u.phase==='mount'||u.phase==='cross'){
- if(stepTo(u,slotPos(b,u.slot),dt*u.spd))stand(s,u,b)
+ if(stepTo(u,slotPos(b,u.slot),dt*u.spd*(1+packStats(u,s.time).speed)))stand(s,u,b)
  u.lift=onTop(s,b,u);return
  }
  u.lift=onTop(s,b,u);u.action='watch'

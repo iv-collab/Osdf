@@ -1,6 +1,9 @@
-import {siteForms,omenInfo} from './sanctums.js'
+import {stones,stoneCooldown} from './stones.js'
+import {siteForms,omenInfo,siteCache} from './sanctums.js'
 import {plates} from './relic-plates.js'
 import {wares} from './treasure.js'
+import {sample} from './stock.js'
+import {art} from './treasure-art.js'
 
 const forms=Object.keys(siteForms)
 const elements={fire:['Fire','#ffae6d'],frost:['Ice','#9ce9fe'],poison:['Poison','#c0de75']}
@@ -8,7 +11,16 @@ const time=n=>Math.floor(n/60)+'m '+String(n%60).padStart(2,'0')+'s'
 const marks=['I','II','III','IV','V','VI','VII','VIII','IX']
 const glyph=(d)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="${d}"/></svg>`
 
-export function openJournal(site){
+function cofferNote(chest,s){
+ const action=chest.taken?'Recovered':chest.retry?'Clear space in your bag or vault':'Step within 5 m to collect'
+ const stone=stones[chest.key]
+ if(stone)return `<div class="rjLoot rjStone" style="--stone:${stone.color}">${art(chest.key)}<div><b>${wares[chest.key].name} · ${action}</b>
+  Keep in a unit’s bag to prevent death from old age.<br>${stone.effect} All stones share a ${stoneCooldown}-second cooldown.</div></div>`
+ const t=sample(chest.key,s),d=wares[t.key]
+ return `<div class="rjLoot">${art(t.key)}<div><b>${d.name} · Legendary · Lv ${t.level}</b>
+  ${t.aura.kind==='attack'?'Damage':'Protection'} +${t.aura.power}% within 5 m<br>${action}</div></div>`
+}
+export function openJournal(site,s){
  if(document.getElementById('relicJournal'))return
  let form=site.form,element=site.element
  const d=document.createElement('dialog')
@@ -45,10 +57,12 @@ export function openJournal(site){
   }
   article.innerHTML=`<div class="rjKicker">${local?(site.salvage?'Unearthed ruin':'Selected site')+' &nbsp; ◆ &nbsp; '+label:'Field notes &nbsp; ◆ &nbsp; '+(forms.indexOf(form)<4?'Sanctuaries':'Remnants')}</div>
    <h2>${name}</h2><p>${lore}</p>
+   ${local&&siteCache(site)?.seen?cofferNote(siteCache(site),s):''}
    <div class="rjStats"><span>Radius<b>5 m</b></span><span>Stay<b>${local?time(site.duration):'2–3 min'}</b></span><span>Power lasts<b>${local?time(site.lifetime):'2–3 min'}</b></span></div>
    ${local?'':`<div class="rjElements">${Object.keys(elements).map(k=>`<button data-rj="${k}" aria-pressed="${element===k}">${elements[k][0]}</button>`).join('')}</div>`}
    ${known?outcome(site.positive):outcome(true)+outcome(false)}
-   <div class="rjNotes">${local&&site.claimed?'Recovered <b>'+(wares[site.find]?.name||'treasure')+'</b>.':'The first of your units to finish the stay takes a treasure for the bag or vault.'} Each unit can awaken a site once. Leaving early resets the timer. ${known?'':'The first awakening reveals which power this site holds.'}</div>
+   <div class="rjNotes">${local&&site.claimed?'Recovered <b>'+(wares[site.find]?.name||'treasure')+'</b>.':'The first of your units to finish the stay takes a treasure for the bag or vault.'} Each unit can awaken a site once. Leaving early resets the timer. ${known?'':'The first awakening reveals which power this site holds.'}
+   ${local&&!siteCache(site)?.seen?'<br><b>Scout for hidden treasure.</b> Pass within 12 m of ancient sites. Fog and blizzards reduce sight. Gold rings mark legendary weapons. A red, blue or pink ring marks the land’s hidden Immortal Stone.':''}</div>
    ${local?'':`<button class="rjReturn" data-rj="${site.form}">Return to selected site</button>`}`
   article.scrollTop=0
  }

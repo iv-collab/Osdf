@@ -3,6 +3,7 @@ import {shrineModel} from './shrine-model.js'
 import {remainsModel} from './remains-model.js'
 import {verge} from './relic-dressing.js'
 import {relicFX} from './relic-fx.js'
+import {cofferState,attachCoffer} from './relic-coffer.js'
 
 const shrineForms=new Set(['wing','urn','war','harvest'])
 export function antiquities(scene,s,low){
@@ -13,6 +14,7 @@ export function antiquities(scene,s,low){
    const {x,z,form,angle=0}=site
    const shrine=shrineForms.has(form)
    const model=shrine?shrineModel(site,lod):remainsModel(site,lod)
+   const chest=attachCoffer(model,site,s.map,lod)
    const ground=s.map.land(x,z)
    const group=new T.Group()
    group.name='Old sanctuary • '+site.id
@@ -23,7 +25,8 @@ export function antiquities(scene,s,low){
    scene.add(group)
    const focus=new T.Vector3(...(model.userData.altar||[0,1.3,1.02]))
    group.localToWorld(focus)
-   const entry={site,shrine,group,model,fringe,lod,ground,focus}
+   if(chest)group.localToWorld(chest)
+   const entry={site,shrine,group,model,fringe,lod,ground,focus,chest,state:cofferState(site)}
    cache.set(site.id,entry)
    return entry
  }
@@ -63,7 +66,7 @@ export function antiquities(scene,s,low){
        if(q.x< -scale*11||q.x>w+scale*11||q.y< -scale*11||q.y>h+scale*15)continue
      }
      const lod=size<(low?22:14)*(e?.lod===0?.8:1)?1:0
-     if(e&&e.lod!==lod){release(e);e=null}
+     if(e&&(e.lod!==lod||e.state!==cofferState(v))){release(e);e=null}
      e??=create(v,lod)
      e.present=e.group.visible=true;e.last=t
      lights.altar(t,e,fx)

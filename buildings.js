@@ -3566,7 +3566,7 @@ function makeModel(item,era,nation,color,seat,keep,attachment,stones){
  else if(farm)estate(Math.min(5,Math.max(1,era)),{face,local,box,tube,disc,beam,animated,barrel,crate,arch,paving,hay,windowAt,hanging,bouquet,rand,team})
  else if(industrial)industry()
  else if(seat>0&&look(/^Main building/))lordSeat()
- else if(n==='Hall of champions'||n==='Hall of Heroes')hallOfChampions()
+ else if(n==='Hall of Glory'||n==='Hall of Heroes')hallOfChampions()
  else if(n==='Sun oracle')sunOracle()
  else if(mud&&key!=='market')earthen()
  else if(asian&&key==='gate')torii()
@@ -3749,7 +3749,7 @@ export function building(item,era=1,nation='France',color='#2a6dab',seat=0,keep=
    if(m.name==='beacon')m.rotation.y=time*1.49
    if(m.name==='lamp'){
     m.scale.y=1+.058*sn(time*4.38+i)+.039*cs(time*9.7+i)
-    if(typeof keep==='string'&&keep.startsWith('viking-')||item.n==='Hall of champions'||item.n==='Hall of Heroes'||item.n==='Sun oracle'){
+    if(typeof keep==='string'&&keep.startsWith('viking-')||item.n==='Hall of Glory'||item.n==='Hall of Heroes'||item.n==='Sun oracle'){
      m.rotation.z=-wind*(.184+.116*sn(time*4.16+i))
      m.rotation.y=time*1.547+i
     }

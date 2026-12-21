@@ -1,3 +1,4 @@
+import {royalGlory} from './glory.js'
 import {items,rank} from './world.js'
 import {attackPower,cavalry} from './mounts.js'
 import {packStats} from './gear-bonus.js'
@@ -46,11 +47,11 @@ export function matchup(u,v){
  return mod*(i.siege?.72:1)
 }
 export function describeFighter(s,u){
- const p=s.players[u.team],t=attackTiming(u,s.time),k=packStats(u,s.time)
+ const p=s.players[u.team],t=attackTiming(u,s.time),k=packStats(u,s.time,s)
  const range=d=>reachOf(u,p,s.w,d).toFixed(1),[a,b]=[range(-1),range(1)].map(Number).sort((a,b)=>a-b)
  const [tag,n]=counter(u)
  const i=items[u.def],extra=(p.mods?.power||0)+rank(u)*.05+(u.gear||0)*.18+(u.range>4?p.mods?.arrows||0:0)+(cavalry(u)?p.mods?.cav||0:0)+(i.ship?p.mods?.naval||0:0)+(i.siege?p.mods?.siege||0:0)
- const power=attackPower(u)*(1+extra)*tradeBonus(p,u,'attack')*(1+k.attack)
+ const power=attackPower(u)*(1+royalGlory(s,p))*(1+extra)*tradeBonus(p,u,'attack')*(1+k.attack)
  const own=u.atk>0
  const special=tag==='Work tools'?'Structures':tag
  return {power,armour:[false,true].map(r=>+(protection(u,r)+k.armor+(u.gear||0)+(p.mods?.armor||0)+(r?u.seaArmor||0:0)).toFixed(1)).join(' / '),

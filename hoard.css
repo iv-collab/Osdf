@@ -169,3 +169,66 @@ html #drawer.armory.hoard .ar-ring{bottom:calc(2.45em + 2%);width:92%;opacity:.7
  .ho-rack .ho-cell{width:5.7vw}
  .ho-stock{gap:1em}
 }
+/* Load, acquisition rules and the Exchange order book. */
+.ho-load{font-size:.92em;color:#cbc3b4;line-height:1.32;text-align:center;padding-bottom:.52em;font-variant-numeric:tabular-nums}
+.ho-load strong,.ho-radiance,.ho-load b{color:#f9cc7c}
+.ho-load b{display:block;color:#a8e1de}
+.ho-tools{display:grid;gap:.45em;flex:none}
+.ho-tools:empty{display:none}
+.ho-fit,.ho-shelves,.ho-route{display:flex;align-items:stretch;gap:.45em;flex-wrap:wrap}
+.ho-route{align-items:center;color:#ffd69a;justify-content:space-between;font-size:.94em}
+.ho-route .ho-op{min-height:1.8em}
+.ho-fit .ho-op,.ho-shelves button{flex:1 0 auto}
+.ho-fit .ho-op .ico{width:1.12em;height:1.12em}
+.ho-fit .ho-op i{position:relative;width:1.6em;height:.91em;border-radius:1em;background:#100f0f;box-shadow:0 0 0 1px #918168}
+.ho-fit .ho-op i:before{content:'';position:absolute;left:.12em;top:.12em;width:.67em;height:.67em;background:#b9ac97;border-radius:50%}
+.ho-fit [aria-pressed=true] i:before{left:auto;right:.12em;background:#b7f9d4}
+.ho-fit [aria-pressed=true] i{background:#185649}
+.ho-fit [aria-pressed=true]{color:#bbe5cf;border-color:#76b592}
+.ho-shelves{gap:.15em;font-size:.94em}
+.ho-shelves button{padding:.44em .38em;border-bottom:2px solid #554f43;color:#c4c0af}
+.ho-shelves button[aria-pressed=true]{background:linear-gradient(transparent,#ab67283d);border-color:#e6bc61;color:#ffdc95}
+.ho-shelves button:last-child{color:#ffe0a2}
+.ho-cell .ho-tag{color:#ffda8b;font-size:.9em;padding:.1em .33em;line-height:1}
+.ho-tag:before{content:'';display:inline-block;width:.55em;height:.55em;border-radius:100%;margin-right:.27em;box-shadow:inset 0 0 0 1px #e9af45;background:#ffdd79}
+.ho-flare{position:absolute;right:.15em;top:0;color:#ffdc87;font-style:normal;text-shadow:0 0 .45em #ff7b00}
+.ho-project,.ho-radiance{font-size:.94em;margin-top:.4em}
+.ho-project{color:#c1cdde}
+.ho-visit{color:#ffdc98;border-bottom:1px solid #c39759;margin-right:.45em}
+.ho-note strong{display:block}
+@media(min-width:681px) and (max-height:580px){
+ .ho-load{font-size:.81em;padding-bottom:.18em}
+ .ho-fit .ho-op{min-height:2.2em}
+ .ho-stock{overscroll-behavior:contain}
+ .ho-grid{min-height:7.6em;max-height:28vh}
+ .ho-shelves{font-size:.91em}
+ .ho-grid:has(.ho-tag){min-height:8.6em}
+ .ho-rack .ho-cell{width:min(5.1vw,10vh)}
+}
+@media(max-width:680px){
+ .ho-load{font-size:.84em;padding-bottom:.3em}
+ .ho-shelves{display:grid;grid-template-columns:repeat(3,1fr)}
+ .ho-shelves button{min-height:2.4em}
+ .ho-fit{gap:.25em;font-size:.94em}
+ .ho-fit .ho-op{padding:.3em .4em}
+ .ho-fit .ho-op .ico{display:none}
+ .ho-person{height:clamp(280px,38dvh,405px)}
+ .ho-grid .ho-tag{font-size:.75em}
+}
+/* Keep the counter and its confirmation together on narrow screens.
+   The model still sits below it, with the same equipment slots. */
+@media(max-width:680px){
+ .ho-stock:has(.ho-shelves){order:-1}
+ .ho-frame{overflow:clip}
+}
+@media(max-width:680px) and (max-height:430px){
+ .ho-stock{order:-1;padding:.55em .65em;gap:.45em}
+ .ho-grid{--slots:8;max-height:36vh}
+ .ho-layout{padding-top:.32em}
+ .ho-tabs button{height:2.55em;flex-direction:row;gap:.45em}
+ .ho-title h2{font-size:1em}
+ .ho-title .ho-purse{width:auto;gap:.7em}
+}
+@media(min-width:520px) and (max-width:680px) and (max-height:430px){
+ .ho-shelves{grid-template-columns:repeat(6,1fr)}
+}

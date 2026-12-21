@@ -85,3 +85,73 @@
 }
 @media(max-height:360px) and (orientation:landscape){.company footer{display:none}.warriorCard h3{margin:.1em 0}.warriorCard p{font-size:.94em}}
 @media(max-width:700px) and (orientation:landscape){.company h1{font-size:.84em}.company nav button{min-width:5.1em}.company .lead{font-size:.92em}}
+
+/* The Hall of Glory has a fourth, recruitable hero. Keep the roster index
+   stable for saves and hotkeys even when the cards stack on a phone. */
+.company .roll.glory{width:min(100%,81em);grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.14fr);gap:.82em}
+.gloryBank{display:grid;gap:.12em;margin-left:auto;margin-right:1em;font-size:.95em;font-variant-numeric:tabular-nums}
+.gloryBank b,.gloryBank span,.gloryBanner,.glory .warriorCard h3 em{display:flex;align-items:center;gap:.38em}
+.gloryBank b{color:#f9d895}
+.gloryBank .treasure-art,.gloryBank .ico{width:1.26em;height:1.26em}
+.glory .warriorCard section{padding:.75em .55em .85em}
+.glory .warriorCard h3{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.2em .58em}
+.glory .warriorCard h3 em{font:400 .93em var(--body);white-space:nowrap;gap:.18em;color:#d4dfed}
+.glory .warriorCard h3 .ico{width:1.06em;height:1.06em}
+.glory .vital.waiting{color:#ffd895}
+.glory .dorian{--aura:#9c6238;background:linear-gradient(160deg,#71432c 0%,#2d1f24 28%,#181b28 81%);border-color:#f5ca7a;box-shadow:inset 0 0 0 2px #351e19,inset 0 0 0 3px #cf985681,inset 0 0 2em #080e1b}
+.glory .dorian .unitArt{background:radial-gradient(ellipse at 50% 36%,#a25e31,#6a3128 40%,#241721 78%);border-color:#da9d5759}
+.glory .dorian .unitArt:before{border-color:#ffd783bc;outline-color:#f4c07082}
+.glory .dorian .unitArt:after{background:linear-gradient(transparent 65%,#281b20f7);box-shadow:inset 0 0 35px #0e12236e}
+.glory .dorian h2{color:#ffe59c;text-shadow:0 2px 6px #b15d1838}
+.glory .dorian small{color:#ffd89f}
+.glory .dorian .lead:enabled{background:linear-gradient(#aa5133,#7d281f);border-color:#ffdd97;box-shadow:inset 0 0 0 2px #5e3017,inset 0 0 0 3px #f4c2724a}
+.gloryBanner{font-size:.92em;line-height:1.2;font-weight:400;text-align:left;background:linear-gradient(100deg,#15283d,#193452);border:1px solid #ba96574d;color:#ffe1a3;margin:.58em .16em 0;padding:.38em .57em;gap:.55em}
+.gloryBanner .ico{width:1.62em;height:1.62em;fill:#d7ad6830}
+@media(min-aspect-ratio:1/1) and (max-width:958px){
+ .company[data-page="0"] h1{display:none}
+ .company[data-page="0"] nav{position:static;transform:none}
+ .company .roll.glory{gap:.42em}
+ .glory .warriorCard section{padding:.55em .25em}
+ .glory .warriorCard h3{font-size:.89em}
+ .glory .warriorCard h2{font-size:1.4em}
+ .glory .warriorCard small{letter-spacing:.09em}
+ .glory .warriorCard .lead{font-size:.92em;margin:0 .32em .3em}
+}
+@media(min-aspect-ratio:1/1) and (max-height:620px){
+ .company .roll.glory{width:100%;gap:.48em;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.26fr)}
+ .glory .warriorCard section{padding:.24em .2em}
+ .glory .warriorCard h2{font-size:1.25em}
+ .glory .warriorCard h3{font-size:.89em;gap:.1em .33em}
+ .glory .warriorCard p{font-size:.95em}
+ .glory .warriorCard .unitArt img{width:auto;height:166%}
+ .glory .warriorCard.hero img{top:-33%;height:192%}
+ .glory .dorian{grid-template-rows:minmax(5em,1fr) auto auto}
+ .gloryBanner{font-size:.9em;padding:.22em .32em;gap:.22em;margin:.38em 0 0}
+ .gloryBanner .ico{width:1.32em;height:1.32em}
+ .company[data-page="0"] footer{font-size:.84em}
+}
+@media(min-aspect-ratio:1/1) and (max-height:415px){
+ .company[data-page="0"] footer{display:none}
+ .company .roll.glory{gap:.36em}
+ .glory .warriorCard h3{margin:.16em 0 .11em}
+ .glory .warriorCard .lead{min-height:36px;margin:0 .05em .05em;font-size:.9em}
+}
+@media(min-aspect-ratio:1/1) and (max-height:350px){
+ .glory .warriorCard,.glory .dorian{grid-template-rows:minmax(3.6em,1fr) auto auto}
+ .glory .vital i{width:2.6em}
+ .glory .vital{font-size:.84em}
+}
+@media(max-aspect-ratio:1/1){
+ .company[data-page="0"] header{flex-wrap:wrap;row-gap:.52em}
+ .company[data-page="0"] nav{flex:1;min-width:0;margin-right:.5em}
+ .gloryBank{display:flex;justify-content:space-between;margin:0 .22em;flex-basis:100%;order:1;font-size:1em}
+ .company .roll.glory{display:flex;flex-direction:column;gap:.58em}
+ .glory .warriorCard{flex:1 0 auto;grid-template-rows:auto auto;min-height:12.5em}
+ .glory .warriorCard section{padding:.46em .14em}
+ .glory .dorian{order:-1}
+ .glory .warriorCard h3{gap:.1em .36em}
+ .glory .warriorCard .lead{font-size:.9em;margin:0 .12em .12em .44em}
+ .glory .dorian .unitArt img{width:100%;height:auto;top:50%;transform:translate(-50%,-50%) scale(1.6)}
+ .gloryBanner{font-size:.88em;padding:.35em;gap:.3em;margin:.4em 0 0 .2em}
+ .company[data-page="0"] footer{font-size:.84em}
+}

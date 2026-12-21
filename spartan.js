@@ -3,17 +3,20 @@ import {gait,stepLeg,hipDrop,impact,cloakMotion,eyelids} from './heroMotion.js'
 import * as T from 'three'
 import {sit,reach} from './riding.js'
 
-// Spartan shield bearer. Each moving part is a single indexed mesh. All the
-// fabric, tooling, heraldry and metalwork are generated at load time.
-export function spartan(color='#224e92',showcase=false,mounted=false){
+// The Spartan and Dorian share a skeleton. Each moving part is a single
+// indexed mesh. Generate fabric, tooling, heraldry and metalwork at load time.
+export function spartan(color='#224e92',showcase=false,mounted=false,dorian=false){
  const high=showcase,{sin,cos,PI,abs,sqrt,pow}=Math,tau=PI*2,ss=[-1,1]
  const v=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),rgb=x=>new T.Color(x)
- const gold=0xc39858,bronze=0x9b7754,rim=0xd4b582,steel=0x878888,iron=0x544d49,plate=0x473b35,
+ const gold=dorian?0xf9bd4e:0xc39858,bronze=dorian?0xb87430:0x9b7754,rim=dorian?0xffdb8a:0xd4b582,
+   steel=0x878888,iron=dorian?0x26243a:0x544d49,plate=dorian?0xb5793d:0x473b35,
    leather=0x422b24,hide=0x714431,ink=0x1d1617,skin=0xc38362,warm=0x914d3b,
    red=0xb31122,crimson=0x921320,scarlet=0xe02027,oxblood=0x53141c,team=rgb(color)
+ const blue=0x114080,lapis=0x183054,sapphire=0x3e97d4
  let seed=2047
  const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
- const world=new T.Group();world.name='Spartan'
+ const world=new T.Group();world.name=dorian?'Dorian':'Spartan'
+ if(dorian)world.scale.setScalar(mounted?1.035:1.106)
  const mat=armour()
  const parts=[],Y=v(0,1,0),Z=v(0,0,1)
  let P,xyz,indices,colors,finish
@@ -121,6 +124,20 @@ export function spartan(color='#224e92',showcase=false,mounted=false){
  grid(high?160:28,high?12:3,(u,t)=>pt(linen(u*tau,t),crimson,0,.81+fold(u*tau,t)*12+.12*t),true)
  if(high)for(const h of [.031,.096])grid(136,1,(u,t)=>pt(linen(u*tau,h+t*.012,.0013),h>.07?oxblood:red),true)
  if(high)grid(320,1,(u,t)=>pt(linen(u*tau,.065+t*.01+.017*sin(40*u*tau),.0014),oxblood),true)
+ if(dorian){
+  // Overlapping leather pteruges move with the pleated tunic.
+  for(let n=0;n<18;n++){
+   const k=n*tau/18,tip=.197+.031*cos(4*k)+.009*sin(3*k)
+   const leaf=(u,t,z=0)=>{
+    const a=k+(u-.5)*.303,w=.211+t*.111+z
+    return [w*sin(a),.024-t*tip-.017*(1-abs(u*2-1))*t**6,(.176+t*.057+z)*cos(a)]
+   }
+   grid(4,4,(u,t)=>pt(leaf(u,t),n%2?leather:lapis,.08,.8+.32*sin(u*PI)))
+   for(let h of [.11,.92])grid(4,1,(u,t)=>pt(leaf(u,h+.028*t,.002),gold,.52))
+   if(high)for(let k of [.1,.9])trim(seq(4,t=>leaf(k,t,.002)),.0016,bronze,.33)
+   gem(...leaf(.5,.82,.003),.008,rim)
+  }
+ }
  part(trunk,'Breastplate')
  loft([[-.103,.195,.143],[.024,.189,.138],[.15,.161,.123],[.244,.173,.127],[.375,.224,.151],[.501,.235,.130],[.573,.178,.117],[.622,.101,.084]],plate,.34,high?64:12,([x,y,z],a)=>{
   const front=Math.max(0,cos(a))
@@ -154,6 +171,25 @@ export function spartan(color='#224e92',showcase=false,mounted=false){
    grid(44,1,(u,t)=>pt(line(u,t),iron,.58))
  }
  if(high)for(let i=-6;i<=6;i++){let a=i*.20;gem(.194*sin(a),.059-.079*cos(a)**4,.154*cos(a),.0045,bronze)}
+ if(dorian){
+   // Fluted lower plates and a lapis-set clasp.
+   for(let j=0;j<3;j++){
+    const y=.126+j*.057,w=.177+.004*j
+    band(0,y+.031,0,w,.139+.003*j,.059,plate,.41)
+    band(0,y+.005,0,w+.006,.144+.003*j,.013,j===0?lapis:gold,.48)
+   }
+   for(let k of ss){
+    const edge=(u,t)=>[k*(.005+u*.181),.396+t*.011+.064*u*u,.18-.091*u*u]
+    grid(16,1,(u,t)=>pt(edge(u,t),gold,.55))
+    if(high)for(let i=0;i<7;i++){
+     const [x,y,z]=edge(.13+.11*i,0)
+     gem(x,y-.018,z+.003,.005,rim)
+    }
+   }
+   oval(0,.01,.155,.05,.046,.023,gold,.52)
+   oval(0,.01,.163,.039,.037,.023,blue,.28)
+   gem(0,.01,.184,.023,rim)
+ }
  loft([[.515,.113,.1],[.636,.083,.086],[.723,.088,.086]],skin)
  // Folded scarlet chlamys pinned with a bronze brooch.
  const drape=(a,t)=>{
@@ -161,19 +197,36 @@ export function spartan(color='#224e92',showcase=false,mounted=false){
   return [sin(a)*w,.642-.097*t-.052*f**5*t+.009*sin(a*7-4*t)+.06*sin(t*PI)+.008*cos(t*33+a*6),cos(a)*(.115+.089*t+.011*cos(a*9+7*t))+.01*f**6]
  }
  grid(high?90:18,high?28:4,(u,t)=>pt(drape(u*tau,t),red,0,.83+.14*sin(t*28+u*12*PI)),true)
+ if(dorian){
+   for(let h of [.88,.974])grid(high?116:28,1,(u,t)=>{
+    const a=u*tau,p=drape(a,h+t*.013)
+    p[0]+=.004*sin(a);p[2]+=.004*cos(a)
+    pt(p,gold,.28)
+   },true)
+   gem(0,.498,.238,.015,sapphire,.21)
+ }
  oval(0,.497,.213,.039,.039,.017,ink,.24)
  oval(0,.498,.222,.035,.035,.013,gold,.57)
  oval(0,.498,.229,.027,.027,.011,bronze,.56)
  if(high)for(let j=0;j<20;j++)gem(.031*sin(tau*j/20),.498+.031*cos(tau*j/20),.232,.0027,rim)
  const cloak=part(trunk,'Scarlet cloak',0,.596,-.139)
  const cloth=(u,t)=>{
-  const x=u*2-1,w=(.23+.151*t+.049*sin(t*PI)),a=x*4.76+.74*sin(t*3+1.6*x)
+  const x=u*2-1,w=dorian?.286+.257*t+.069*sin(t*PI):.23+.151*t+.049*sin(t*PI),a=x*4.76+.74*sin(t*3+1.6*x)
   const rip=t**14*(.023*cos(11*a)+.021*sin(8*a)+.019*sin(26*a))
   if(mounted)return [x*w+.076*sin(t*2.7)*t,-t*.47+.034*x*x+t*.033*cos(a*1.5)+rip,-.035-.621*t-.089*sin(t*PI)+(.015+.028*t)*sin(a*3.5)+.013*sin(a*7)-.022*x*x]
   return [x*w+.076*sin(t*2.7)*t,-t*1.324+.034*x*x+t*.033*cos(a*1.5)+rip,-.035-.213*t-.089*sin(t*PI)+(.015+.028*t)*sin(a*3.5)+.013*sin(a*7)-.022*x*x]
  }
  grid(high?109:16,high?40:6,(u,t)=>pt(cloth(u,t),red,0,.69+.21*sin(u*31+.4*t)+.079*sin(t*12)))
- if(high)for(const h of [.92,.934])grid(90,1,(u,t)=>{
+ if(dorian){
+  const braid=(u,t)=>{
+   const p=cloth(u,t);p[2]-=.003
+   return p
+  }
+  for(const s of [.025,.96])grid(1,high?44:8,(u,t)=>pt(braid(s+u*.009,t),gold,.24))
+  for(const h of [.877,.933])grid(high?134:25,1,(u,t)=>pt(braid(u,h+t*.009),gold,.18))
+  if(high)grid(256,1,(u,t)=>pt(braid(u,.904+.017*sin(40*PI*u)+t*.004),gold,.23))
+ }
+ if(high&&!dorian)for(const h of [.92,.934])grid(90,1,(u,t)=>{
   let [x,y,z]=cloth(u,h+t*.003);pt([x,y,z-.001],crimson)
  })
  const legs=[]
@@ -195,6 +248,12 @@ export function spartan(color='#224e92',showcase=false,mounted=false){
     band(0,h+.016,-.007,x+.001,z+.0015,.004,hide)
     gem(x*k*.994,h,.008,.006,bronze)
    }
+  }
+  if(dorian){
+   oval(0,-.026,.08,.077,.081,.037,bronze,.47)
+   oval(0,-.028,.097,.058,.063,.029,gold,.52)
+   gem(0,-.027,.124,.021,blue,.21)
+   trim(seq(high?19:5,t=>ridge(0,t*.84)),.005,gold,.56)
   }
   // Sole, arch, toe straps, cross-wraps at the ankle.
   const foot=part(shin,'Sandals',0,-.434,0)
@@ -238,6 +297,15 @@ export function spartan(color='#224e92',showcase=false,mounted=false){
   grid(high?23:6,2,(u,t)=>pt(brow(u,t),bronze,.64,.65+.21*t))
   trim(seq(high?19:5,u=>brow(u,0)),.0037,0xb49973,.62)
   trim(seq(high?21:5,u=>brow(u,1)),.0032,rim,.57)
+  if(dorian){
+   const arc=(u,t)=>{
+     const p=brow(u,.68+t*.13)
+     p[0]+=k*.004*u;p[2]+=.006
+     return p
+   }
+   grid(high?23:9,1,(u,t)=>pt(arc(u,t),lapis,.32))
+   if(high)for(let j=0;j<10;j++)gem(...arc((j+.5)/10,.48),.004,rim)
+  }
   const cheek=(u,t)=>{
    const a=.238+u*(PI-.238)-.072*(1-t)
    const top=.143+.022*sin(Math.min(u*4,1)*PI*.44)+Math.min(u*3,1)*.063
@@ -265,22 +333,28 @@ export function spartan(color='#224e92',showcase=false,mounted=false){
  })
  // A raised ridge catches the sun across the nasal.
  for(const k of ss)trim([[0,.111,.169],[k*.012,.16,.157],[k*.015,.201,.156],[0,.259,.153]],.0022,rim,.61)
- gem(0,.228,.161,.008,oxblood,.25)
+ gem(0,.228,.161,dorian?.016:.008,dorian?blue:oxblood,.25)
  // Curved crest with alternating locks of horsehair, a bronze mount and individual flyaways.
  const plume=(u,t,x)=>{
   const a=-.64+u*2.44
-  const w=.179+t*(.128+.022*cos(u*4)+.018*sin(u*9)+.094*u**4)
+  const w=.179+t*(.128+.022*cos(u*4)+.018*sin(u*9)+.094*u**4+
+     (dorian?.121+.05*sin(PI*u)+.054*u**4:0))
   return [x+.009*sin(u*8.6)*t,.191+w*cos(a)-.02*t*u,-w*sin(a)-.075*t*t]
  }
  for(let k of ss){
   grid(high?28:10,2,(u,t)=>pt(plume(u,-.319+.379*t,k*.017),bronze,.62))
   trim(seq(high?26:9,u=>plume(u,.063,k*.018)),.005,gold,.52)
-  grid(high?85:13,high?12:3,(u,t)=>pt(plume(u,t,k*(.014+.021*t**.75)),crimson,0,.36+.45*t+rnd()*.36))
+  grid(high?85:13,high?12:3,(u,t)=>pt(plume(u,t,k*(.014+.021*t**.75)),
+   dorian&&u>.69&&u<.79?gold:crimson,0,.36+.45*t+rnd()*.36))
+  if(dorian){
+   trim(seq(high?29:9,u=>plume(u,-.19,k*.017)),.01,lapis,.25)
+   for(let n=0;n<13;n++)gem(...plume((n+.5)/13,-.17,k*.025),.005,rim)
+  }
  }
  grid(high?109:12,high?19:3,(u,t)=>pt(plume(u,high?.96+.072*rnd():1,(t-.5)*.069),red,0,.61+rnd()*.49))
  for(let i=0;i<(high?265:45);i++){
    const u=(i+.5)/(high?265:45),k=i%2?1:-1
-   grid(1,high?12:3,(v,t)=>pt(plume(u+(v-.5)*.006-.012*t*t,t*(.95+.075*sin(i)),k*(.016+t*.029)),i%5?crimson:scarlet,.05,.43+.62*t))
+   grid(1,high?12:3,(v,t)=>pt(plume(u+(v-.5)*.006-.012*t*t,t*(.95+.075*sin(i)),k*(.016+t*.029)),dorian&&u>.69&&u<.79?gold:i%5?crimson:scarlet,.05,.43+.62*t))
  }
  if(high)for(let i=0;i<720;i++){
    const h=.98+.11*rnd(),eta=rnd(),x=(rnd()-.5)*.073
@@ -298,6 +372,19 @@ export function spartan(color='#224e92',showcase=false,mounted=false){
   band(0,-.137,0,.083,.105,.038,team)
   band(0,-.176,0,.08,.096,.014,leather)
   if(high)band(0,-.119,0,.084,.106,.006,gold,.5)
+  if(dorian){
+   // Spun bronze shoulder cups over a second row of articulated scales.
+   for(let n=0;n<2;n++){
+    const y=-.123+.054*n,w=n?.093:.089
+    loft([[y,w+.018,.117,k*.021,0,.7],[y+.033,w+.013,.116,k*.021],
+          [y+.09,w,.101,k*.021],[y+.135,.039,.043,k*.021],[y+.138,.001,.001,k*.021]],plate,.51,high?28:8)
+    band(k*.021,y+.011,0,w+.019,.12,.018,n?gold:lapis,.51)
+   }
+   for(let n=-2;n<=2;n++){
+    const a=n*.71
+    gem(k*(.021+.112*cos(a)),-.045,.118*sin(a),.009,rim)
+   }
+  }
   const fore=part(upper,'Vambrace',0,-.32,0)
   loft([[-.274,.043,.039],[-.205,.045,.042],[-.096,.069,.069],[-.018,.059,.065],[.025,.05,.051]],skin,0,high?24:8)
   loft([[-.265,.046,.048],[-.22,.053,.054],[-.095,.071,.072],[-.061,.073,.071],[-.023,.072,.077]],plate,.34,high?24:8,([x,y,z],a)=>[x,y+(y>-.06?.023*cos(a):0),z])
@@ -315,51 +402,101 @@ export function spartan(color='#224e92',showcase=false,mounted=false){
   oval(-k*.045,.005,.036,.023,.041,.025,skin)
   arms.push({upper,fore,hand})
  }
- const sword=part(arms[0].hand,'Kopis',.028,0,0)
- cyl([0,0,-.123],[0,0,.095],.024,.02,ink,.1)
- if(high)for(let i=0;i<17;i++)cyl([0,0,-.11+.012*i],[0,0,-.106+.012*i],.025,.025,hide,.05)
- oval(0,0,-.124,.033,.039,.028,bronze,.59)
- oval(0,0,.093,.033,.084,.013,gold,.56)
- const blade=(u,t)=>{
-  const w=.027+.006*cos(PI*t*3)+.017*t
-  const end=1-t**6
-  return [.005-.086*t*t,.042*sin(PI*t)-.055*t*t+(u-.5)*2*w*end,.103+.601*t]
- }
- for(const k of ss){
-  grid(5,high?28:9,(u,t,i)=>{
-   const p=blade(u,t)
-   p[0]+=k*.011*(1-t**4)*[0,.62,1,.99,.3,.2][i]
-   pt(p,i===0||i===5?0xcbd6d6:i===3?0x5c6266:steel,.68)
-  })
+ const sword=part(arms[0].hand,dorian?'Alder spear':'Kopis',dorian?.004:.028,0,0)
+ if(dorian){
+  // A leaf-shaped, diamond-section spearhead with a gilt central ridge.
+  cyl([0,-.923,0],[0,.88,0],.021,.018,0x854328,.09)
+  cyl([0,-1.031,0],[0,-.888,0],.001,.025,bronze,.57)
+  cyl([0,-.202,0],[0,.185,0],.023,.022,lapis,.18)
+  if(high)for(let n=0;n<18;n++)band(0,-.186+.021*n,0,.024,.024,.004,n%4?hide:gold,.22)
+  cyl([0,.777,0],[0,.959,0],.024,.032,lapis,.3)
+  for(const h of [-.899,-.213,.201,.771,.815,.903,.933])
+   band(0,h,0,h>.886?.037:.027,h>.886?.037:.027,.017,gold,.54)
+  for(const k of ss){
+   const sections=[[.945,.013],[.989,.059],[1.048,.053],[1.188,.023],[1.259,0]]
+   grid(6,sections.length-1,(u,t,i,j)=>{
+    const [y,w]=sections[j]
+    const x=(u-.5)*2
+    pt([x*w,y,k*(1-abs(x))*(j===4?0:.016)],
+       i===0||i===6?0xeaf6ff:i===3?0xffcc66:i<3?0x788494:0xa7b7c8,.6)
+   })
+   trim([[0,.938,k*.015],[0,1.04,k*.017],[0,1.189,k*.016],[0,1.242,k*.004]],.004,gold,.53)
+   gem(0,1.003,k*.018,.013,sapphire,.34)
+  }
+ }else{
+  cyl([0,0,-.123],[0,0,.095],.024,.02,ink,.1)
+  if(high)for(let i=0;i<17;i++)cyl([0,0,-.11+.012*i],[0,0,-.106+.012*i],.025,.025,hide,.05)
+  oval(0,0,-.124,.033,.039,.028,bronze,.59)
+  oval(0,0,.093,.033,.084,.013,gold,.56)
+  const blade=(u,t)=>{
+   const w=.027+.006*cos(PI*t*3)+.017*t
+   const end=1-t**6
+   return [.005-.086*t*t,.042*sin(PI*t)-.055*t*t+(u-.5)*2*w*end,.103+.601*t]
+  }
+  for(const k of ss){
+   grid(5,high?28:9,(u,t,i)=>{
+    const p=blade(u,t)
+    p[0]+=k*.011*(1-t**4)*[0,.62,1,.99,.3,.2][i]
+    pt(p,i===0||i===5?0xcbd6d6:i===3?0x5c6266:steel,.68)
+   })
+  }
  }
  const shield=part(arms[1].hand,'Lambda aspis',.018,.025,.092)
- const R=.423
+ const R=dorian?.489:.423
  const face=(x,y,z=0)=>[x*R,y*R,.151*(1-x*x-y*y)+z]
  const ring=(a,r,z)=>face(sin(a)*r,cos(a)*r,z)
  // The broad bronze bowl is dished on both sides, with a folded rim and painted chevron.
  grid(high?124:24,high?39:6,(u,t)=>{
   t=.09+t*.91
   const dep=high?.0015*(rnd()-.5):0
-  pt(ring(tau*u,t,dep*t**.25),0x976543,.61,high?.62+.48*rnd()*t**.125:.95)
+  pt(ring(tau*u,t,dep*t**.25),dorian?t>.816?lapis:blue:0x976543,dorian?.33:.61,high?.62+.48*rnd()*t**.125:.95)
  },true)
- const dome=high?124:24,start=pt(face(0,0,.0001),0x976543,.61,.85)
+ const dome=high?124:24,start=pt(face(0,0,.0001),dorian?blue:0x976543,.61,.85)
  for(let i=0;i<dome;i++)pt(ring(tau*i/dome,.106,.0007),0x976543,.61,.84)
  for(let i=0;i<dome;i++)indices.push(start,start+1+i,start+1+(i+1)%dome)
  grid(high?60:16,high?14:4,(u,t)=>pt(ring(tau*u,t,-.018),leather,.21,.6+t*.47),true)
  const bead=[[.945,0],[.952,.005],[.961,.011],[.984,.01],[1,.002],[1,-.019],[.992,-.023],[.962,-.024],[.945,-.018]]
- grid(high?100:24,bead.length-1,(u,t,i,j)=>pt(ring(tau*u,...bead[j]),j===2?bronze:iron,.58),true)
+ grid(high?100:24,bead.length-1,(u,t,i,j)=>pt(ring(tau*u,...bead[j]),dorian?j===2?rim:gold:j===2?bronze:iron,.58),true)
  if(high)for(let i=0;i<32;i++){
    let a=tau*i/32
    gem(...ring(a,.967,.012),.005,bronze)
    gem(...ring(a,.967,-.025),.005,iron)
  }
- for(let k of ss){
+ if(dorian){
+  // A central sapphire and matching studs surround the raised sunbeams.
+  for(let n=0;n<16;n++){
+   const a=n*tau/16,L=n%2?.54:.737
+   for(const k of ss){
+    grid(2,high?13:5,(u,t)=>{
+     const arc=a+k*.157*u*(1-t),rad=.235+t*(L-.235)
+     pt(ring(arc,rad,.011+.022*(1-u)*(1-t)),u===1?bronze:k===1?gold:rim,.48)
+    })
+   }
+   if(n%2){
+    gem(...ring(a,.662,.01),.019,gold,.49)
+    gem(...ring(a,.662,.022),.012,sapphire,.23)
+   }
+  }
+  for(const [r,w,d,c] of [[.227,.034,.02,bronze],[.754,.013,.008,gold],[.782,.01,.009,rim],
+      [.81,.008,.01,gold],[.256,.012,.02,rim],[.164,.032,.069,gold]]){
+   grid(high?112:42,1,(u,t)=>pt(ring(u*tau,r+t*w,d),c,.53),true)
+  }
+  oval(0,0,.169,.117,.117,.056,bronze,.53,high?40:14)
+  oval(0,0,.189,.089,.089,.049,gold,.52,high?40:14)
+  oval(0,0,.208,.073,.073,.048,blue,.27,high?26:11)
+  for(let n=0;n<8;n++){
+   const a=tau*n/8
+   poly([ring(a,.13,.084),ring(a+.39,.049,.107),ring(a-.39,.049,.107)],rim,.45)
+  }
+  gem(0,0,.257,.027,sapphire,.32)
+  if(high)for(let n=0;n<36;n++)gem(...ring(n*tau/36,.211,.043),.006,rim)
+ }else for(let k of ss){
   grid(high?9:3,high?46:10,(u,t)=>{
    const x=k*t*(.668-.148*u), y=.411-.238*u-t*(1.061-.099*u)
    pt(face(x,y,high?.0034:.009),high?0xaa1018:0xe31520,.17,high?.72+.38*rnd():1)
   })
  }
- // Meander border and repoussé boss around the red lambda.
+ // A shared meander border around the sun or the red lambda.
  for(const radius of [.796,.922])grid(high?148:45,1,(u,t)=>pt(ring(tau*u,radius+t*.012,.0078),rim,.58))
  for(let i=0;i<24;i++){
    const pattern=[[0,.812],[.8,.812],[.8,.898],[.19,.898],[.19,.852],[.55,.852]]
@@ -370,7 +507,7 @@ export function spartan(color='#224e92',showcase=false,mounted=false){
     poly([point([u,r]),point([v,t]),point([v+du,t+dr]),point([u+du,r+dr])],rim,.61)
    }
  }
- for(let k of ss)for(let b of [0,1])grid(1,high?28:10,(u,t)=>{
+ if(!dorian)for(let k of ss)for(let b of [0,1])grid(1,high?28:10,(u,t)=>{
    const x=k*t*(.668-.148*b),y=.411-.238*b-t*(1.061-.099*b)
    pt(face(x+.013*k*u,y,.011),gold,.5)
  })
@@ -388,6 +525,15 @@ export function spartan(color='#224e92',showcase=false,mounted=false){
  if(mounted)sit(legs)
  const blink=eyelids(head,eyes,1.64)
  const ripple=cloakMotion(cloak,mounted)
+ // The right hand keeps the shaft upright on the march, draws it back
+ // over the shoulder and lowers it into a forward thrust at contact.
+ function spearPose(w,breathe,hit,swing){
+   const lift=Math.max(0,swing),off=mounted?.133:0
+   reach(arms[0],-.419-off+.065*hit-.052*lift,.212+.025*breathe+.118*hit+.191*lift,
+    .194+.035*w-.194*lift+.339*hit,.069+.089*w+1.541*hit+.744*lift,.081*hit,.103*(1-hit))
+   reach(arms[1],.421+off+.119*hit,.217+.012*breathe+.025*w+.026*hit,.317-.129*hit,
+    -.081+.06*hit,.081+.494*hit,-.061+.041*w)
+ }
  world.userData.tick=(time,action='idle',phase=(time*1.35)%1,locomotionSeconds=time)=>{
    const walk=action==='walk'||action==='climb',attack=action==='attack'||action==='strike'
    const breathe=sin(2.42*time),g=gait(locomotionSeconds,mounted),w=walk?sin(g):0
@@ -402,6 +548,7 @@ export function spartan(color='#224e92',showcase=false,mounted=false){
      head.rotation.set(-.044+.022*sin(time*2.35)-hit*.092,-trunk.rotation.y+.034+.068*sin(time*1.31),.016*cos(time*1.68))
      cloak.rotation.x=.044*sin(time*2.38)+walk*.206+hit*.117
      cloak.rotation.z=.032*sin(time*1.39)
+     if(dorian)return spearPose(w,breathe,hit,swing)
      reach(arms[0],-.516+.124*hit-.094*swing,.389+.128*swing-.129*hit,.193+.339*hit,-.814-.423*swing+1.353*hit+.028*w,-.297+.173*hit,-.147)
      reach(arms[1],.547,.299+.018*w,.223+.039*hit,-.038,1.179+.068*hit,0)
      return
@@ -433,6 +580,7 @@ export function spartan(color='#224e92',showcase=false,mounted=false){
    head.rotation.z=.016*cos(time*1.68)
    cloak.rotation.x=.044*sin(time*2.38)+walk*.206+hit*.117
    cloak.rotation.z=.032*sin(time*1.39)
+   if(dorian)return spearPose(w,breathe,hit,swing)
    const [right,left]=arms
    right.upper.rotation.z=-.262-.225*swing
    right.upper.position.y=.542-.044*hit

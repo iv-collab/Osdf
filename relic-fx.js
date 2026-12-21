@@ -1,7 +1,12 @@
 import * as T from 'three'
 import {rand} from './world.js'
+import {siteCache} from './sanctums.js'
 const {cos,sin,PI}=Math,tau=PI*2
 const palette={
+ gold:[[2.81,1.08,.12],[3.77,2.52,.88]],
+ immortal:[[2.83,.012,.015],[3.25,.25,.043]],
+ immortalFrost:[[.016,.428,2.69],[.85,2.24,3.67]],
+ immortalRose:[[2.61,.03,1.58],[3.12,.88,2.87]],
  fire:[[2.85,.319,.026],[3.58,1.71,.26]],
  frost:[[.066,.735,1.99],[1.17,2.7,3.8]],
  poison:[[.34,1.66,.076],[1.76,2.78,.41]]
@@ -90,6 +95,25 @@ export function relicFX(scene,low){
   const amp=spent?.75:1
   light(x,y+.28,z,1.39,1.29,ink,.29*pulse*amp)
   light(x,y+.12,z,.47,.42,hot,.41*amp)
+  if(entry.chest){
+   const {x,y,z}=entry.chest
+   const cache=siteCache(site),rise=cache.taken?Math.max(0,t-cache.opened):0
+   const glow=pulse*(1-rise/1.6),[amber,gold]=site.stone?palette[cache.key]:palette.gold
+   if(glow>0){
+    light(x,y+.36+rise,z,.98,1.13,amber,.53*glow)
+    if(site.stone)for(const d of [-1,1]){
+     const a=site.angle+(site.seed&1?-.29:.29)
+     light(x+.52*d*sin(a),y+rise,z+.52*d*cos(a),.52,.62,amber,.5*glow)
+    }
+    if(fx){
+     light(x,y+1.23+rise,z,.54,1.65,gold,.34*glow,1)
+     for(let i=0;i<(lod?6:18);i++){
+      const age=(t*.57+i*.618)%1,angle=slow+i*2.39,r=.48+rise*.51
+      light(x+cos(angle)*r,y+age*1.83+rise,z+sin(angle)*r,.104,.168,gold,glow*sin(age*PI),5)
+     }
+    }
+   }
+  }
   if(!fx)return
   const fire=element==='fire',ice=element==='frost',venom=element==='poison'
   const R=rand(seed|1)

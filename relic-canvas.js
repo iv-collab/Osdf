@@ -3,9 +3,15 @@
 import {shrineModel} from './shrine-model.js'
 import {remainsModel} from './remains-model.js'
 import {rand} from './world.js'
+import {cofferState,attachCoffer} from './relic-coffer.js'
+import {siteCache} from './sanctums.js'
 const {min,max,sin,cos,round,floor,PI}=Math,turn=2*PI
 const shrines=new Set(['wing','urn','war','harvest'])
 const glints={
+ gold:['#ff940e','#ffcc48','#ffffcd'],
+ immortal:['#fa0602','#ff2820','#ffb438'],
+ immortalFrost:['#005bde','#1d99ff','#9befff'],
+ immortalRose:['#e4006c','#ff20bc','#ffa5e6'],
  fire:['#ff6b10','#ffb43e','#ffe7ac'],
  frost:['#208cec','#60d8ff','#eaffff'],
  poison:['#5da50c','#adf539','#e5ff83']
@@ -97,13 +103,16 @@ export function relicLayer(renderAsset){
   const yaw=roundAngle(focus.angle-v.angle,turnSteps)
   const sun=v.angle,tilt=round(focus.tilt*tiltSteps)/tiltSteps
   // A site's seed sets which side collapsed, species and individual details.
-  const modelKey=[v.form,v.seed,v.element,lod].join('/')
+  const modelKey=[v.form,v.seed,v.element,lod,cofferState(v)].join('/')
   const key=[modelKey,ppm,yaw,sun,tilt,!!s.w.winter].join('/')
   let pic=images.get(key)
   if(pic)images.delete(key)
   else{
    let root=models.get(modelKey)
-   if(!root)root=(shrine?shrineModel:remainsModel)(v,lod)
+   if(!root){
+    root=(shrine?shrineModel:remainsModel)(v,lod)
+    root.userData.chest=attachCoffer(root,v,s.map,lod)
+   }
    else models.delete(modelKey)
    if(models.size>=6){
     const first=models.keys().next().value
@@ -113,6 +122,7 @@ export function relicLayer(renderAsset){
    pic=renderAsset(root,yaw,tilt,ppm,sun,false,false,0,s.w.winter,true,true)
    if(!pic)return
    pic.yaw=yaw;pic.tilt=tilt;pic.altar=root.userData.altar
+   pic.chest=root.userData.chest
    pixels+=pic.img.width*pic.img.height
    // Budget pixels rather than landmarks. The number of offscreen ruins
    // has no effect on cache size or the amount of sculpture work.
@@ -159,6 +169,24 @@ export function relicLight(g,el,scale,time,full){
  const x=ax*ca-sa*z,y=(ax*sa+ca*z)*st-base*ct,front=visible(x,y,(ax*sa+ca*z)*ct+base*st)
  g.save();g.translate(q.x,q.y);g.scale(scale,scale)
  g.globalCompositeOperation='lighter'
+ if(pic.chest){
+  const cache=siteCache(v),lift=cache.taken?max(0,time-cache.opened):0
+  const c=pic.chest,px=c.x*ca-sa*c.z,depth=c.x*sa+ca*c.z
+  const py=depth*st-(c.y+lift)*ct
+  if(lift<1.6&&visible(px,py,depth*ct+(c.y+lift)*st)){
+   const gold=glimmer(v.stone?cache.key:'gold'),k=(1-lift/1.6)*(.74+.22*sin(t*4.15))
+   g.globalAlpha=k
+   g.drawImage(gold,px-.97,py-1.6,1.94,2.44)
+   if(full)for(let i=0;i<18;i++){
+    const phase=(time*.57+i*.618)%1,angle=t+i*2.39
+    const r=.48+lift*.51,h=px+cos(angle)*r,j=py+sin(angle)*st*r-phase*ct*1.83
+    const size=max(.045,.76/scale)
+    g.globalAlpha=k*sin(phase*PI)
+    ellipse(g,h,j,size*1.48,size*.32,v.stone?glints[cache.key][1]:'#fff5a2')
+    ellipse(g,h,j,size*.32,size*2.07,'#ffffe4')
+   }
+  }
+ }
  if(front){
   const r=1.13+.14*sin(t*4.4)+.04*sin(t*16)
   g.globalAlpha=.69;g.drawImage(flare,x-r,y-r,2*r,2*r)

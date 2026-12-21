@@ -1,3 +1,5 @@
+import {royalStills} from './royal-stills.js'
+import {sovereign} from './realm.js'
 import * as T from 'three'
 import {bespoke,modelFor} from './companyModels.js'
 import {canRide,nativeHorse,rideModel,attackPower} from './mounts.js'
@@ -10,7 +12,7 @@ import {vikingShip,isNorthShip} from './vikingShip.js'
 import {north,traits,galleryOrder} from './raven.js'
 import {cityArt} from './city-stills.js'
 import {byzantineArt} from './byzantine-stills.js'
-const stills={...baseArt,...ravenArt,...cityArt,...byzantineArt}
+const stills={...baseArt,...royalStills,...ravenArt,...cityArt,...byzantineArt}
 import {animal} from './wildlife.js'
 import {fish} from './shoals.js'
 import {ico} from './ui.js'
@@ -26,9 +28,9 @@ const wildlifePlates=[
 const unitPoses=['Idle','March','Strike']
 
 export const plates=[
- ['hero','Aveline',heroDef,1,'Spear captain','Rally grants nearby troops 18% more attack for 15 seconds. Recall her at the Hall of Champions for 180 gold.'],
- ...roster.slice(1).map(h=>[h.artKey,h.n,h,1,h.profession,h.ability+' · '+h.summary+' Range '+h.radiusM+' m. Ready again in '+h.cooldown+' seconds.']),
- ...elites.map((e,j)=>[e.artKey,e.n,e,e.req,['Shield infantry','Elite infantry','Elite cavalry'][j],e.t+' Also available at the Hall of Champions.']),
+ ['hero','Aveline',heroDef,1,'Spear captain','Rally grants nearby troops 18% more attack for 15 seconds. Recall her at the Hall of Glory for 180 gold.'],
+ ...roster.slice(1).map(h=>[h.artKey,h.n,h,h.req,h.profession,h.ability+' · '+h.summary+' Range '+h.radiusM+' m. Ready again in '+h.cooldown+' seconds.']),
+ ...elites.map((e,j)=>[e.artKey,e.n,e,e.req,['Shield infantry','Elite infantry','Elite cavalry'][j],e.t+' Also available at the Hall of Glory.']),
  ['spear','Shield spearman',items[51],3,'Infantry','A long spear and overlapping armour make this infantryman a natural front rank for archers.'],
  ['guard','Praetorian',items[55],1,'Imperial guard','Layered metal scales, a crested helm and a broad painted shield distinguish the guard.'],
  ['knight','Knight of the Lily',items[73],4,'Cavalry','Use the knight’s speed to circle behind a shield line or intercept a raiding party.'],
@@ -40,9 +42,14 @@ export const plates=[
  ['outpost','Watchtower',B[42],1,'Defence','A timber gallery projects over the stone tower. Place it near a crossing to cover the approach.'],
  ['cathedral','Cathedral',items[511],4,'Sacred landmark','A rose window, copperwork and stained glass mark the tall Gothic nave.'],
  ['oracle','Sun Oracle',B[64],2,'Sacred site','A bronze dome shelters a ring of columns. Each oracle yields 2 faith and 0.3 influence per second.'],
- ['hall','Hall of Champions',B[65],2,'Military landmark','Train Spartans, Crimson Guards and Riders, or recall fallen heroes for 180 gold. The hall also earns 0.5 influence per second.'],
+ ['hall','Hall of Glory',B[65],2,'Military landmark','Recruit Dorian for 4,500 gold, recall fallen heroes or train elite troops. The hall also earns 0.5 influence per second.'],
  ['port','Harbour',B[30],2,'River trade','Place a dock beside the river to launch your fleet. Look for the galley’s moving oars and wind-filled sail.']
 ].map(([key,title,def,era,role,copy,levels=1],index)=>({key,title,def,era,role,copy,levels,index,unit:isUnit(def)}))
+for(const female of [false,true])plates.push({
+ key:female?'queen':'king',female,royal:true,def:sovereign,era:4,levels:1,index:plates.length,unit:true,
+ title:female?'Queen':'King',role:'Sovereign',facts:[['10–30%','Glory'],['12 m','Lion’s Call'],['6 s','Sun Aegis']],
+ copy:'A living monarch strengthens the whole realm. Lion’s Call heals nearby soldiers and quickens their march. Sun Aegis shields all your units from strikes.'
+})
 for(const entry of wildlifePlates)plates.push({...entry,def:entry.key,wild:true,index:plates.length,levels:1,unit:false})
 const navalPoses={ship:['Idle','Row','Volley'],drakkar:['Idle','Row','Attack'],knarr:['Idle','Row','Fish'],demo:['Idle','Row']}
 const extraPoses={villager:['Idle','Walk','Work'],volur:['Idle','Walk','Bless'],maiden:['Idle','March','Throw'],skane:['Idle','March','Fire']}
@@ -69,7 +76,7 @@ const make=(item,level)=>item.imperial?building(item.def,level,'Rome','#2067ba',
   item.unit?character(item.def,3,'Vikings','#864a2e',0,null,item.female,0,item.viking):building(item.def,item.era,'Vikings','#864a2e',0,'viking-'+(item.style||item.viking),item.attachment)):
  item.wild?(item.key==='fish'?fish(0):animal(item.key,0,true)):
  bespoke(item.def)?modelFor(item.def,'#254d87',true):
- item.unit?character(item.def,item.era,item.key==='guard'?'Rome':'France','#235db6',item.key==='knight'?2:1):
+ item.unit?character(item.def,item.era,item.key==='guard'?'Rome':'France','#235db6',item.key==='knight'?2:1,null,item.female):
  building(item.def,item.levels>1?level:item.era,'France','#2067ba',item.def===B[0]?2:0)
 
 export function studio(canvas,capture=false){
@@ -91,7 +98,7 @@ export function studio(canvas,capture=false){
  let graze=0,previous=0
  let m,p,az,el,zoom=1,aim=new T.Vector3(),size=1,span=1,pan=0,w=1,h=1
  function reset(){
-  az=({sheep:-.87,deer:-1.06,fish:-1.235,veteran:-.28,ranger:-.38,spartan:-.28,guardelite:.17,riderelite:-.87,knight:.86})[p.key]??(p.viking&&p.unit?(p.viking==='bow'?-.53:-.29):p.unit?-.16:.72)
+  az=({sheep:-.87,deer:-1.06,fish:-1.235,veteran:-.28,ranger:-.38,spartan:-.28,dorian:-.36,king:-.32,queen:-.32,guardelite:.17,riderelite:-.87,knight:.86})[p.key]??(p.viking&&p.unit?(p.viking==='bow'?-.53:-.29):p.unit?-.16:.72)
   if(p.ship)az=-.898
   if(p.imperial)az=p.key==='barracks'?.41:.52
   if(p.civic)az=p.unit?(p.civic==='arbalist'?-.603:-.49):.532
@@ -269,7 +276,7 @@ export function openGallery(host,back,def=heroDef,era=0,riding=undefined){
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();select(p.index+(e.key==='ArrowRight'?1:-1))}
  })
  on(canvas,'webglcontextlost',()=>{if(!discard&&gpu){fallback();select(p.index,level)}})
- const entry=plates.find(v=>v.viking||v.imperial?v.key===def:v.def===def)||plates[0]
+ const entry=plates.find(v=>v.viking||v.imperial||v.royal?v.key===def:v.def===def)||plates[0]
  select(entry.index,era?Math.min(entry.levels,era):undefined)
  let lastPaint=0
  function animate(now){

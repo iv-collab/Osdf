@@ -14,7 +14,12 @@ export function outfitKey(u){
 }
 
 const dark=0x291913,leather=0x75391e,hide=0xb36733,piping=0xe6a45f,oldGold=0xb57832,gold=0xffd66f,shine=0xffeda0
-const facets={crystal:0xc781ff,ruby:0xff3855,frost:0x42ebff}
+const facets={crystal:0xc781ff,ruby:0xff3855,frost:0x42ebff,
+ leafband:0x45d887,emberband:0xff5634,moonband:0x5ca7ff,kingsband:0xcf7aff,
+ feltcap:0x8abcac,nasalhelm:0xc19251,greathelm:0x739ab8,goldhelm:0xf94f45,
+ wraps:0xe7d2ab,bracers:0xbd884b,gauntlets:0xc7d6de,sandals:0xb58655,hideboots:0x94603c,greaves:0xc7d6de}
+const fabric={quilt:0xc19647,scalecoat:0x718493,plate:0x93a4b7,surcoat:0x295a9d,
+ wraps:0xbca682,bracers:0x794229,gauntlets:0x65768a,sandals:0x694327,hideboots:0x593528,greaves:0x647893}
 const tint=x=>elements[x?.element]?.color||facets[x?.key]||[0xd0d8df,0x65ded4,0xc799ff,0xffbb4a][x?.quality]||gold
 const metal=x=>x?.plus>0?gold:x?.quality>=2?0xe9b560:0xb1c3da
 const cloth=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x242121,shininess:22})
@@ -56,8 +61,7 @@ function casting(){
  return {band,stud,patch,triangle,line,bake}
 }
 
-// Only the unadorned satchel shell is shared between units. It is
-// independent of its wearer, team, gem and animation.
+// The unadorned satchel shell is independent of wearer, team and animation.
 const satchels=[]
 function satchel(detail){
  const k=detail?1:0
@@ -114,6 +118,125 @@ function satchel(detail){
  return satchels[k]=bake()
 }
 
+// Standardised equipment uses one mesh per shield pattern per detail level.
+// The face is painted in local XY so the field and the portrait renderer can
+// both draw the same rim, boss and heraldry without a texture dependency.
+const iron=0x465269,silver=0xb9cddd,ivory=0xffefcd,black=0x192132
+const patterns={
+ buckler:[.23,.23,hide,iron],sunwheel:[.33,.33,0xb72322,oldGold],
+ ravenwall:[.35,.35,ivory,iron],tideboard:[.33,.33,0x2353a2,silver],
+ owlshield:[.38,.38,0xc2833a,gold],thornkite:[.31,.48,0x16604c,oldGold],
+ wardcross:[.31,.38,0x8d9eb4,iron],pavise:[.31,.53,0x96542b,iron],
+ bastion:[.34,.57,0x7d90a6,silver]
+}
+const shields=new Map()
+function shieldMesh(key,detail){
+ const tag=key+Number(detail)
+ if(shields.has(tag))return shields.get(tag)
+ const [w,h,face,rim]=patterns[key],b=casting(),tau=2*Math.PI
+ const tower=key==='pavise'||key==='bastion',round=w===h,wood=key==='buckler'||key==='pavise'
+ const count=detail?40:20
+ const edge=round?Array.from({length:count},(_,i)=>{
+   const a=tau*i/count,x=Math.sin(a),y=Math.cos(a)
+   return [key==='owlshield'&&Math.abs(y)<.31?x*(.79+.68*Math.abs(y)):x,y]
+ }):tower?[[0,1],[.88,.96],[1,.84],[.93,-.9],[.76,-1],[-.76,-1],[-.93,-.9],[-1,.84],[-.88,.96]]:
+   [[0,1],[.94,.83],[1,.57],[.86,-.16],[.58,-.59],[0,-1],[-.58,-.59],[-.86,-.16],[-1,.57],[-.94,.83]]
+ const at=(x,y,z=.003)=>[x*w,y*h,z]
+ const line=(c,x,y,u,v,size,z=.005)=>b.line(c,x*w,y*h,u*w,v*h,z,size*w)
+ for(let i=0;i<edge.length;i++){
+   const [x,y]=edge[i],[X,Y]=edge[(i+1)%edge.length]
+   const a=(r,z)=>at(r*x,r*y,z),d=(r,z)=>at(r*X,r*Y,z)
+   b.triangle(leather,at(0,0,-.047),a(1,-.047),d(1,-.047))
+   b.patch(rim,a(1,-.047),a(1,0),d(1,0),d(1,-.047),.57)
+   b.patch(rim,a(1,0),a(.96,.01),d(.96,.01),d(1,0),1.2)
+   b.patch(rim,a(.96,.01),a(.88,0),d(.88,0),d(.96,.01))
+   b.triangle(face,at(0,0,0),d(.88,0),a(.88,0),.94+.08*y+.05*x)
+   if(detail){
+    b.patch(dark,a(.88,0),a(.86,.001),d(.86,.001),d(.88,0))
+    if(!round||i%2===0)b.stud(...a(.927,.011),.008,rim===iron?silver:shine,1,5)
+   }
+ }
+ if(wood||detail&&round){
+   for(let j=-3;j<=3;j++){
+    const x=j*.232,l=tower?.8:Math.sqrt(.72-x*x)
+    line(wood?dark:face,x,-l,x,l,.018,.0014)
+    if(wood&&detail)line(piping,x+.025,-l*.92,x+.025,l*.92,.012,.0016)
+   }
+ }
+ if(key==='tideboard'||key==='sunwheel'){
+   const sun=key==='sunwheel'
+   for(let i=0;i<8;i++){
+    const point=(a,r)=>at(Math.sin(a)*r,Math.cos(a)*r)
+    const a=tau*i/8
+    if(sun)b.triangle(gold,point(a-.36,.15),point(a+.3,.83),point(a+.42,.36))
+    else{
+     b.patch(ivory,point(a-.11,.22),point(a-.05,.6),point(a+.05,.6),point(a+.11,.22))
+     b.triangle(ivory,point(a,.83),point(a+.28,.5),point(a-.28,.5))
+    }
+   }
+ }else if(key==='ravenwall'){
+   for(const s of [-1,1]){
+    b.triangle(black,at(0,-.27),at(s*.72,.37),at(0,.22))
+    b.triangle(black,at(0,-.08),at(s*.26,-.64),at(0,-.52))
+    for(let i=0;i<3;i++)line(black,s*.29,i*.1-.13,s*(.57+i*.09),i*.15-.24,.075)
+   }
+   b.stud(0,.39*h,.006,.067,black,1.18)
+   b.triangle(black,at(.12,.53),at(.37,.4),at(.1,.36))
+   b.stud(.024,.44*h,.047,.012,gold)
+ }else if(key==='owlshield'){
+   for(const s of [-1,1]){
+    const x=s*w*.29
+    b.stud(x,.14*h,.01,.088,black,1.1,10)
+    b.stud(x,.14*h,.042,.062,ivory,1,10)
+    b.stud(x,.14*h,.061,.045,black)
+    b.stud(x-.011,.14*h+.017,.087,.009,gold)
+    b.triangle(black,at(0,.31),at(s*.58,.64),at(s*.48,.29))
+    for(let i=0;i<3;i++)line(black,s*.06,-.34-i*.12,s*(.49-i*.096),-.15-i*.15,.051)
+   }
+   b.triangle(dark,at(-.11,.05),at(.11,.05),at(0,-.22))
+ }else if(key==='thornkite'){
+   line(gold,0,-.68,0,.68,.054)
+   for(const s of [-1,1])for(let i=0;i<4;i++){
+    const y=-.54+.283*i,x=s*(.25+.124*i)
+    b.triangle(gold,at(0,y),at(x,y+.24),at(x*.66,y+.02))
+    line(ivory,0,y,x,y+.24,.016)
+   }
+ }else if(key==='wardcross'||wood){
+   const trim=key==='wardcross'?0x87192a:iron
+   line(trim,0,-.8,0,.85,.155)
+   line(trim,-.78,.11,.78,.11,.155)
+   if(!wood){
+    line(gold,0,-.79,0,.83,.03,.008)
+    line(gold,-.78,.11,.78,.11,.03,.008)
+   }
+ }else if(key==='bastion'){
+   for(const side of [-1,1]){
+    const y=side*.385
+    b.patch(black,at(-.65,y),at(0,y+.38),at(.65,y),at(0,y-.38))
+    b.patch(iron,at(-.45,y,.007),at(0,y+.27,.007),at(.45,y,.007),at(0,y-.27,.007))
+    b.stud(0,y*h,.01,.047,gold,1.15,4)
+   }
+ }
+ if(key!=='owlshield'&&key!=='ravenwall'){
+   const r=w*(key==='thornkite'?.16:.26)
+   b.stud(0,0,.01,r*1.21,dark,1,12)
+   b.stud(0,0,.033,r*1.08,rim===iron?gold:silver,1,12)
+   b.stud(0,0,.054,r*.89,key==='pavise'?oldGold:iron,1,12)
+ }
+ // Reinforcing straps on the back carry the grip out to the fist.
+ for(const s of [-1,1]){
+  const y=s*.114
+  const edge=round?Math.sqrt(w*w-y*y)*.88:w*.68
+  b.line(dark,-edge,y,edge,y,-.049,.043)
+  b.line(silver,-edge,y-.019,edge,y-.019,-.05,.006)
+  b.patch(iron,[-.024,y,-.047],[.024,y,-.047],[.024,y,-.148],[-.024,y,-.148])
+ }
+ b.band(dark,[[-.115,.021,.021,0,-.139],[.115,.021,.021,0,-.139]],6)
+ const geometry=b.bake()
+ shields.set(tag,geometry)
+ return geometry
+}
+
 // Waist height, hip offset, chest level and breastplate depth are local
 // to the corresponding skin bone or hero assembly, irrespective of rider.
 const cuts={
@@ -143,7 +266,49 @@ export function dress(model,u,detail=false){
   if(!shared)owned.push(geometry)
   return mesh
  }
- const mounted=!!u.riding
+ const mounted=!!u.riding,shieldKey=worn.offhand?.key
+ if(Object.hasOwn(patterns,shieldKey)){
+  const grip=fittings.find(b=>['buckler','Shield','Lambda aspis'].includes(b.name))
+  const shield=shieldMesh(shieldKey,detail)
+  if(grip){
+   if(grip.isBone){
+    // The original shield is rigidly skinned to just this one joint.
+    // Collapse those vertices to the hand on this skeleton only. Keep the
+    // animated joint itself at full scale for the new mesh and guard effects.
+    const skin=model.children.find(m=>m.isSkinnedMesh)?.skeleton
+    const j=skin?.bones.indexOf(grip)
+    if(j>=0)skin.boneInverses[j]=new T.Matrix4().makeScale(0,0,0)
+   }else{
+    for(const child of grip.children)if(child.isMesh)child.visible=false
+   }
+   const mesh=fit(grip,shield,'Equipped shield',true)
+   // Aveline's hand is near the top of her long shield.
+   if(grip.name==='Shield')mesh.position.y=.276-patterns[shieldKey][1]*.43
+   mesh.position.z=grip.isBone?.152:.057
+  }else{
+   // Archers, workers and two-handed fighters sling their shields, keeping
+   // both hands free to draw the bow, carry loads or use a tool.
+   const cape=fittings.find(b=>b.parent===torso&&['Mantle','Wolf pelt','cape','drape'].includes(b.name))
+   const mesh=fit(cape||torso,shield,'Slung shield',true)
+   const quiver=fittings.some(b=>b.name==='Quiver')
+   const fur=cape?.name==='Wolf pelt'
+   mesh.scale.setScalar(folk||mounted?.78:.86)
+   if(cape&&mounted&&!generic){
+    // A rider's mantle flares almost horizontally over the saddle.
+    mesh.position.set(quiver?-.087:0,-.254,fur?-.593:quiver?-.639:-.535)
+    mesh.rotation.set(fur?.827:.966,Math.PI,quiver?-.33:.122)
+   }else if(cape){
+    // Pivot with the fabric and sit just beyond the deepest pleats.
+    const gap=folk?.119:generic?.236:fur?.365:quiver?.374:.277
+    mesh.position.set(quiver?-.087:0,folk?-.236:-.297,-gap)
+    mesh.rotation.set(folk?.215:.325,Math.PI,quiver?-.33:.122)
+   }else{
+    const pack=!folk&&u.era>=7&&!mounted,bow=fittings.some(b=>b.name==='bow')
+    mesh.position.set(0,.14,pack?-.421:bow?-.386:-depth-.067)
+    mesh.rotation.set(pack||bow?.032:.16,Math.PI,.122)
+   }
+  }
+ }
  if(!folk){
  const pouch=fit(torso,satchel(detail),'Field satchel',true)
  pouch.position.set(hip,belt-(mounted?.073:.123),generic?.196:.172)
@@ -173,11 +338,16 @@ export function dress(model,u,detail=false){
  if(worn.neck||worn.stone||worn.back||worn.chest){
   const b=casting(),pin=worn.neck||worn.stone
   if(worn.chest){
+   const key=worn.chest.key,c=fabric[key]
    const y=heart-.101,r=folk?folk.chest+.009:generic?.254:.203,d=folk?folk.depth+.013:generic?.194:.173
    for(let i=0;i<3;i++){
     const a=y+.034*i,R=r+.006*i,D=d+.008*i
-    b.band(i===1?0x536079:0x374458,[[a,R,D],[a+.04,R-.012,D-.01]])
-    b.band(metal(worn.chest),[[a-.003,R+.002,D+.002],[a+.009,R+.003,D+.003]])
+    b.band(c||(i===1?0x536079:0x374458),[[a,R,D],[a+.04,R-.012,D-.01]])
+    b.band(key==='quilt'?leather:metal(worn.chest),[[a-.003,R+.002,D+.002],[a+.009,R+.003,D+.003]])
+    if(key==='scalecoat')for(let j=-4;j<=4;j++){
+     const t=(j+i%2*.5)*.216
+     b.stud(R*Math.sin(t),a+.017,D*Math.cos(t),.024,j%2?silver:0x7d919e,.85,6)
+    }
    }
   }
   for(const s of [-1,1]){
@@ -208,7 +378,14 @@ export function dress(model,u,detail=false){
   const head=fittings.find(b=>b.parent===torso&&/^(head|Hood and braid|Ostap)|helm/i.test(b.name))
   if(head){
    const b=casting(),r=folk?.123:generic?.186:head.name==='Ostap'?.117:.149,y=folk?.16:generic?.24:.194
-   b.band(metal(worn.head),[[y,r,r],[y+.028,r-.001,r-.002]],18)
+   const key=worn.head.key
+   b.band(key==='feltcap'?0x365764:metal(worn.head),[[y,r,r],[y+.028,r-.001,r-.002]],18)
+   if(key==='goldhelm')for(const s of [-1,1])for(let i=0;i<3;i++){
+    const X=s*r,Z=.039-i*.033,base=[X*.9,y,Z],tip=[X*(1.71-i*.18),y+.104+i*.03,Z-.085]
+    const ridge=[X*1.18,y+.044,Z+.006]
+    b.triangle(i===1?oldGold:gold,base,tip,ridge)
+    b.triangle(shine,ridge,tip,[X*.92,y+.028,Z+.009])
+   }
    b.stud(0,y+.016,r+.006,.028,gold,1.32,4)
    b.stud(0,y+.016,r+.02,.016,tint(worn.head),1.26,4)
    fit(head,b.bake(),'Helm band')
@@ -224,7 +401,7 @@ export function dress(model,u,detail=false){
   if(generic)side=joint.name.endsWith('-1')?-1:1
   else if(elite)side=Math.sign(joint.position.x)
   else if(joint.name==='Archer’s bracer')side=joint===bowArm?-1:1
-  const piece=boot?worn.feet:(worn.hands||(side>0?worn.offhand:worn.weapon))
+  const piece=boot?worn.feet:(worn.hands||(side>0?worn.offhand||worn.ring:worn.weapon))
   if(!piece)continue
   const distal=joint.children.find(b=>/^(hand-?1|foot-?1|Hand|Gauntlet|Ankle pivot|Sandals)$/.test(b.name))
   const axis=distal?.position.clone()||new T.Vector3(boot&&generic?.024*side:0,-.318,boot&&generic?-.084:0)
@@ -242,15 +419,23 @@ export function dress(model,u,detail=false){
   }
   const r=folk?(boot?.071:.054):boot?(joint.name==='Greave'?.111:generic?.098:.09):(generic?.082:.073)
   const b=casting()
-  b.band(0x3e4c64,[[-.064,r,r],[.053,r*.89,r*.89]])
-  for(const y of [-.06,.044])b.band(metal(piece),[[y,r+.003,r+.003],[y+.014,r+.002,r+.002]])
-  b.band(tint(piece),[[0,r,r],[.012,r,r]])
+  const shell=fabric[piece.key],wide=piece.key==='greaves'||piece.key==='gauntlets'
+  const R=wide?r*1.13:r,L=wide?.092:.06,trim=shell&&!wide?leather:metal(piece)
+  if(piece!==worn.ring){
+   b.band(shell||0x3e4c64,[[-L-.004,R,R],[L-.007,R*.89,R*.89]])
+   for(const y of [-L,L-.016])b.band(trim,[[y,R+.003,R+.003],[y+.014,R+.002,R+.002]])
+   b.band(tint(piece),[[0,R,R],[.012,R,R]])
+  }
+  if(!boot&&side>0&&worn.ring){
+   b.band(metal(worn.ring),[[.026,R+.005,R+.005],[.04,R+.005,R+.005]])
+   b.stud(0,.033,R+.006,.021,tint(worn.ring),1.06,6)
+  }
   const band=fit(joint,b.bake(),boot?'Greave trim':'Wrist guard')
   band.position.copy(axis).multiplyScalar(boot?.52:.64).add(offset)
   band.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize())
  }
  // Each rig owns the bespoke meshes. Geometry on the source rig, common
- // material and the two reusable case shells all remain unmodified.
+ // material and the reusable shell and shield meshes remain unmodified.
  const release=model.userData.dispose
  model.userData.fieldKit=true
  model.userData.dispose=()=>{

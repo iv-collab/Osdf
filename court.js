@@ -1,3 +1,4 @@
+import {powers,powerWait} from './glory.js'
 import {taxes,faceOf,identity,title,guard,alive,proposals,forecast,region,structures} from './realm.js'
 import {shield} from './heraldry.js'
 import {ico,esc,button} from './ui.js'
@@ -6,7 +7,7 @@ const crown='<svg class="ico diadem" viewBox="0 0 64 64" aria-hidden="true"><pat
 export const portrait=n=>'<span class="portrait" style="background-position:'+n%3*50+'% '+Math.floor(n/3)*50+'%"></span>'
 export function rulerSetup(cfg){
  const face=faceOf(cfg),royal=cfg.realm==='kingdom'
- return button('portrait',portrait(face)+'<div><b>'+title({face,crown:royal})+' '+esc(identity(cfg))+'</b><small>'+ (royal?'Kingdom · Policies and provinces':'City · +20% building speed and +15% food')+'</small></div><em>Ruler &amp; arms '+ico('forward')+'</em>','rulerSetup')
+ return button('portrait',portrait(face)+'<div><b>'+title({face,crown:royal})+' '+esc(identity(cfg))+'</b><small>'+ (royal?'Kingdom · 10–30% Glory and royal powers':'City · +20% building speed and +15% food')+'</small></div><em>Ruler &amp; arms '+ico('forward')+'</em>','rulerSetup')
 }
 export function rulerSeal(p){
  return '<span class="signet">'+portrait(p.court.face)+crown+'</span><span class="sealText"><b>'+title(p.court)+' '+esc(p.court.name)+'</b><span id="sealInfo"></span></span><kbd>L</kbd>'
@@ -29,6 +30,12 @@ export function courtPage(s,p,tab){
  const pct=n=>Math.floor(n)+'%'
  const numberOf=(n,thing)=>n+' '+thing+(n===1?'':'s')
  const group=keys=>'<div class="courtGrid">'+keys.map(k=>action(k)).join('')+'</div>'
+ const royalPowers=()=>heading('Royal powers',u?'Glory · '+d.glory+'%':'Awaiting succession')+
+ '<div class="courtGrid"><div class="decree current"><span class="decHead">'+crown+' Glory</span><span class="decDesc">'+(u?'All your troops and buildings deal '+d.glory+'% more damage and take '+d.glory+'% less damage from attacks.':'Appoint a successor in Household to restore royal powers.')+'</span><span class="decPrice">10–30% per reign</span></div>'+
+ Object.entries(powers).map(([key,power])=>{
+  const wait=powerWait(s,u,key)
+  return '<button class="decree" data-act="royal-'+key+'" '+(!u||wait?'disabled':'')+'><span class="decHead">'+ico(power.icon)+power.name+'</span><span class="decDesc">'+power.info+'</span><span class="decPrice">'+(!u?'Vacant throne':wait?'Ready in '+wait+' s':'Activate · '+power.cd+' s cooldown')+'</span></button>'
+ }).join('')+'</div>'
  const taxGuide=()=>heading('Resident tax',numberOf(stats.residents,'resident')+' · Personal '+signed(stats.tax)+'/s · City '+signed(p.inc.gold)+'/s')+
  '<div class="courtGrid">'+taxes.map(([,rate],j)=>action('tax'+j,'','<span class="taxReturn">'+signed(stats.residents*rate*(p.counts.Courthouse?1.1:1))+' gold/s</span>')).join('')+'</div>'
  function settlement(){
@@ -73,10 +80,10 @@ export function courtPage(s,p,tab){
  heading('City orders',d.crown?'Royal capital':'+20% building speed · +15% food')+
  '<div class="courtGrid">'+['feast','works','mend'].map(k=>action(k)).join('')+'</div><div class="courtEnd">'+button('council',ico('people')+' Settlement council')+button('build',ico('hammer')+' Build')+'</div>':
  tab==='kingdom'?(d.crown?
- heading('Royal policy',d.wait>s.time?'Change in '+Math.ceil(d.wait-s.time)+'s':'One policy · 45s between changes')+
+ royalPowers()+heading('Royal policy',d.wait>s.time?'Change in '+Math.ceil(d.wait-s.time)+'s':'One policy · 45s between changes')+
  '<div class="courtGrid">'+[0,1,2].map(j=>action('edict'+j)).join('')+'</div>':
  heading('Coronation','From city to kingdom')+
- '<div class="coronation"><section><p>Trade your city bonuses for a royal policy, control of provinces and six guard slots.</p><div>'+limits.map(([key,n,m])=>'<span class="'+(n>=m?'met':'')+'">'+(n>=m?'✓ ':'')+key+' '+n+'/'+m+'</span>').join('')+'</div></section>'+action('crown')+'</div>')+
+ '<div class="coronation"><section><p>Claim 10–30% Glory for all troops and buildings. Unlock Lion’s Call, Sun Aegis, royal policies and six guard slots.</p><div>'+limits.map(([key,n,m])=>'<span class="'+(n>=m?'met':'')+'">'+(n>=m?'✓ ':'')+key+' '+n+'/'+m+'</span>').join('')+'</div></section>'+action('crown')+'</div>')+
  heading('Provincial charters','30 personal gold + 12 influence each')+
  '<div class="courtGrid">'+[0,1,2].map(j=>{
  const r=region(s,j),owner=r.owner===p.id?'Yours':r.owner<0?'Unclaimed':esc(s.players[r.owner].nation)
@@ -84,7 +91,7 @@ export function courtPage(s,p,tab){
  }).join('')+'</div><p class="courtFoot">Outnumber rivals within 12 m of a bridge to seize their charter. A stronger enemy force interrupts provincial income.</p>':
  heading('Personal retinue',g.length+' / '+(d.crown?6:3)+' guards · '+stats.wages.toFixed(2)+' gold/s upkeep')+
  '<div class="courtGrid">'+[u?'hire':'heir','rest','gift'].map(k=>action(k)).join('')+'</div>'+
- '<div class="royalNote">'+ico('sword')+'<div><strong>'+(u?'Command aura · +10% attack within 12 m':'The seat is vacant')+'</strong><p>'+(u?'Select the ruler to see the command radius. Guards fight at half strength without pay.':'Appoint a successor at the manor to restore military leadership and royal powers.')+'</p></div></div>'+
+ '<div class="royalNote">'+ico('sword')+'<div><strong>'+(u?d.crown?'Glory · +'+d.glory+'% damage and protection':'Command aura · +10% attack within 12 m':'The seat is vacant')+'</strong><p>'+(u?d.crown?'Use Lion’s Call and Sun Aegis under Kingdom or select your ruler on the field.':'Select the ruler to see the command radius. Guards fight at half strength without pay.':'Appoint a successor at the manor to restore military leadership and royal powers.')+'</p></div></div>'+
  heading('Privy purse','25% of recovered loot')+
  '<div class="moneyRows">'+row('Tax income',signed(stats.tax)+'/s')+row('Guard wages',signed(-stats.wages)+'/s')+row('Net personal income',signed(stats.tax-stats.wages)+'/s')+'</div>'+
  '<div class="courtEnd">'+button('escort',ico('banner')+' Select household')+button('regroup',ico('shield')+' Rally guards')+'</div>'

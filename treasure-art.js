@@ -1,3 +1,4 @@
+import {legendDrawing} from './legend-art.js'
 // Original inventory miniatures. Paint the small planes separately so that
 // metal, hide, cloth and cut stones retain different edges at 32–64 px.
 const palette={
@@ -37,9 +38,9 @@ const artByKey={
 const templates=new Map()
 let serial=0
 export function art(key){
- if(!Object.prototype.hasOwnProperty.call(artByKey,key))key='empty'
  if(!templates.has(key)){
-  const body=artByKey[key]()
+  const body=Object.hasOwn(artByKey,key)?artByKey[key]():legendDrawing(key)
+  if(!body)return art('empty')
   const defs=Object.entries(palette).filter(([id])=>body.includes('#@'+id+')')).map(([id,colors])=>{
     const stops=colors.split(' ')
     return '<linearGradient id="@'+id+'" x1="0" x2="'+(id==='gold'?'100%':'60%')+'" y1="0" y2="'+(id==='gold'?'45%':'100%')+'">'+

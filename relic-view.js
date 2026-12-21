@@ -1,3 +1,4 @@
+import {legendDrawing,weaponTilt} from './legend-art.js'
 import {art} from './treasure-art.js'
 
 // Coordinates follow the weapon spine. Keep polish, chips and the elemental
@@ -135,15 +136,16 @@ function armour(k){
  return group('translate(-161 -161) scale(5.03)',art(k).replace('class="treasure-art"',''))
 }
 const hues={fire:'ff7622',frost:'7ceeff',storm:'339fff',poison:'aed43a',drain:'9960ff',spirit:'ffe059',blood:'ff1e4a'}
+const stoneTints={immortal:'#ff4f17',immortalFrost:'#38c5ff',immortalRose:'#ff69ad'}
 let seq=0
 export function showRelic(container,item,animation=''){
- const k=item.key,e=hues[item.element],tint='#'+(e||'ffce79')
- const edged=['gladius','pugio','stiletto','falx','dawn','blade'].includes(k)
- const long=['staff','thorn','mace','greataxe','greatmaul','pilum','hasta','axe','hammer','pike'].includes(k)
- const arch=['warbow','bow'].includes(k)
+ const k=item.key,stone=stoneTints[k],e=stone?null:hues[item.element],tint=stone||'#'+(e||'ffce79')
+ const edged=['starfang','sabre','gladius','pugio','stiletto','falx','dawn','blade'].includes(k)
+ const long=['hatchet','flail','halberd','warpick','wildfire','bellhammer','frostspine','staff','thorn','mace','greataxe','greatmaul','pilum','hasta','axe','hammer','pike'].includes(k)
+ const arch=['nightbloom','arbalest','warbow','bow'].includes(k)
  const charge=Math.max(.25,Math.min(1,Number(item.conversion)||.25))
- const angle=edged?36:long?(k==='greataxe'||k==='greatmaul'?22:32):arch?29:0
- const shape=edged?blade(k):long?haft(k):arch?bow():armour(k)
+ const angle=weaponTilt[k]||(edged?36:long?(k==='greataxe'||k==='greatmaul'?22:32):arch?29:0)
+ const shape=legendDrawing(k,true)||(edged?blade(k):long?haft(k):arch?bow():armour(k))
  const id='rv'+(++seq)+'-'
  const frame=document.createElement('div')
  frame.style.cssText='position:relative;width:100%;height:100%;isolation:isolate;pointer-events:none;overflow:hidden'
@@ -182,6 +184,50 @@ export function showRelic(container,item,animation=''){
    ctx.globalAlpha=Math.max(0,Math.min(a,1));ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)
   }
   ctx.globalCompositeOperation='lighter'
+  if(stone){
+   const pulse=.5+.5*Math.sin(t*3.8)
+   // Each stone carries its own light, reflected independently by its facets.
+   if(k==='immortal'){
+    glow(-3,0,61,'#ff1906',.18+.16*pulse)
+    for(let i=0;i<32;i++){
+     const v=(i*.618+t*(.45+.19*(i%3)))%1,side=i%2?1:-1
+     const x=side*(39+73*Math.abs(Math.sin(i*3.78))+13*Math.sin(v*8+i))
+     const y=95-237*v+28*Math.sin(i*.72),a=Math.sin(v*Math.PI)**2
+     glow(x,y,7+i%8,i%3?'#ed2812':'#ffb328',a*.7)
+     ctx.globalAlpha=a;ctx.strokeStyle=i%4?'#ff8b21':'#fff8cb';ctx.lineWidth=1+i%3*.42
+     ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-2*Math.cos(v*8+i),y+3+i%7);ctx.stroke()
+    }
+   }else if(k==='immortalFrost'){
+    glow(-5,-6,57,'#036dff',.31+.3*pulse)
+    // An arc leaps between the crack in the middle and a changing outer tip.
+    for(let j=0;j<3;j++){
+     const phase=t*2.39+j*.332,amp=Math.sin(phase*Math.PI)**8
+     if(amp<.02)continue
+     const n=Math.floor(phase)*5+j,side=n%2?1:-1
+     const x0=side===1?45:-24,y0=side===1?-24:6
+     const x1=side*(113+24*Math.sin(n)),y1=124*Math.cos(n*4.3)
+     ctx.beginPath();ctx.moveTo(x0,y0)
+     for(let i=1;i<=13;i++){
+      const q=i/13,m=18*Math.sin(q*Math.PI),a=Math.floor(t*11)+i*21.6
+      ctx.lineTo(x0+(x1-x0)*q+Math.cos(a*4.1)*m,y0+(y1-y0)*q+Math.sin(a)*m)
+     }
+     for(const [w,c,a] of [[6,'#005aff',.46],[2.5,'#36cdff',.8],[1.2,'#eeffff',1]]){
+      ctx.strokeStyle=c;ctx.globalAlpha=amp*a;ctx.lineWidth=w;ctx.stroke()
+     }
+     glow(x1,y1,23,tint,amp*.52)
+    }
+   }else{
+    glow(0,5,71,'#ff328e',.43+.32*pulse)
+    for(let i=0;i<13;i++){
+     const a=t*.47+i*2.4,x=123*Math.sin(a),cy=102*Math.cos(a)
+     const flicker=(.5+.5*Math.cos(t*3.3+i*8))**5
+     if(flicker<.05)continue
+     glow(x,cy,17,'#ff9bdf',flicker*.75)
+     ctx.globalAlpha=flicker;ctx.strokeStyle='#ffefff';ctx.lineWidth=1.5
+     ctx.beginPath();ctx.moveTo(x-5,cy);ctx.lineTo(x+5,cy);ctx.moveTo(x,cy-9);ctx.lineTo(x,cy+9);ctx.stroke()
+    }
+   }
+  }
   if(e){
    const power=.12+charge*.33
    for(let i=0;i<8;i++)glow(Math.sin(i*.65+t*3)*6,-145+i*(long?9:24),46+Math.sin(t*5+i)*8,tint,power*.71)
@@ -250,7 +296,7 @@ export function showRelic(container,item,animation=''){
    glow(0,y,93,tint,a);glow(0,y,39,'#fffada',a)
   }
   const blink=Math.pow(.5+.5*Math.cos(t*2.95),12)
-  const x=edged?-14:long?0:30,gy=edged?-91:long?-104:-64
+  const x=stone?-14:edged?-14:long?0:30,gy=stone?4:edged?-91:long?-104:-64
   glow(x,gy,17,'#ffffee',blink*.77)
   ctx.globalAlpha=blink*.83;ctx.fillStyle='#fff9df'
   ctx.beginPath();ctx.moveTo(x,gy-19);ctx.lineTo(x+1.4,gy-1.6);ctx.lineTo(x+12,gy);ctx.lineTo(x+1.4,gy+1.6);ctx.lineTo(x,gy+19);ctx.lineTo(x-1.4,gy+1.6);ctx.lineTo(x-12,gy);ctx.lineTo(x-1.4,gy-1.6);ctx.fill()

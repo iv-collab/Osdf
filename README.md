@@ -1,6 +1,6 @@
 # Empire Skirmish
 
-**Folk · 2.8.0** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
+**Legends · 2.9.0** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
 
 ## Download and play
 
@@ -12,12 +12,25 @@ For maximum visual detail on a capable computer, choose **Settings → Rendering
 
 [Field controls](docs/field-guide.txt) · [Villagers](docs/people.jpg) · [Group orders](docs/orders.jpg) · [Era progression](docs/progression.jpg) · [Volcanoes](docs/volcano.jpg)
 
+## Legends 2.9.0
+
+- **[Immortal Stones](docs/Rimeward.jpg)** keep a soldier alive beyond two eras. Carry one in the unit’s bag. Activate Bloodfire for 35% more damage, Rimeward for 35% less damage taken, or Roseheart to heal 35% of maximum health. The first two effects last 12 seconds. All three share a 60-second cooldown.
+- **[Bag → Trade → Supplies](docs/bag.jpg)** lets you order a stone for 1,000 gold and 1,000 food. The buyer walks to the Exchange before paying. Explore relic sites to find a free stone. Combat and hazards can still kill the bearer.
+- **[Kings and queens](docs/king.jpg)** grant 10–30% Glory to damage and protection across the realm. Select your ruler to activate Lion’s Call or Sun Aegis.
+- **[Hall of Glory](docs/heroes.jpg)** offers Dorian from Era II for 4,500 gold and two population. His banner protects nearby troops. Dawn Guard heals and strengthens them.
+- **Equipment** includes automatic fitting, weight penalties, 65 Exchange offers and five legendary weapons. Their influence grants 10–45% damage or protection within 5 metres.
+
+[Field guide](docs/field-guide.txt) · [Bloodfire](docs/Bloodfire.jpg) · [Roseheart](docs/Roseheart.jpg) · [Dorian](docs/dorian.jpg)
+
+![Rimeward at the Arms Exchange](docs/Rimeward.jpg)
+
 ## Build and play
 
 Use Node.js 22 or 24 LTS with npm. From this directory run
 
 ```sh
 npm ci
+npm test
 npm run build
 ```
 

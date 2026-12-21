@@ -1,3 +1,5 @@
+import {activeStone,stones} from './stones.js'
+import {aegis} from './glory.js'
 import {folkModel} from './folk-model.js'
 import {folkRole,folkKey} from './folk-profile.js'
 import {antiquities} from './relic-scene.js'
@@ -679,6 +681,34 @@ export function view(s,prefs,f){
  if(v.hp<=0)continue
  if(prefs.effects&&v.kind==='u'&&v.skillUntilPack>t)packAura(ctx,v,q,t,scale,st)
  if(activeLava&&exposed(s.map,v)&&(v.kind==='u'||v.site))singe(v,t)
+ if(v.kind==='u'&&v.stoneCast){
+  const key=activeStone(v,t)
+  if(key){
+   const color=stones[key].color,r=Math.max(7,scale*(v.r+.24)),pulse=t-v.stoneCast.at
+   ctx.save();ctx.translate(q.x,q.y)
+   ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=6
+   for(let j=0;j<9;j++){
+    const a=pulse*2+j*2*Math.PI/9,lift=(pulse*.8+j/9)%1
+    ctx.globalAlpha=Math.sin(lift*Math.PI)*.95
+    const x=Math.cos(a)*r,y=(Math.sin(a)*.5-lift*2.7)*r
+    ctx.beginPath();ctx.moveTo(x,y-4);ctx.lineTo(x+2,y);ctx.lineTo(x,y+4);ctx.lineTo(x-2,y);ctx.closePath();ctx.fill()
+   }
+   ctx.restore()
+   ellipse(q,.9,color,false,.78)
+  }
+ }
+ if(v.kind==='u'&&aegis(s,s.players[v.team])){
+  ctx.save()
+  const a=anchor(v,heightOf(v)*.52),w=Math.max(6,scale*(v.r+.24)),h=Math.max(w,Math.abs(q.y-a.y)+w*.6)
+  ctx.beginPath();ctx.ellipse(a.x,a.y,w,h,0,0,Math.PI*2)
+  ctx.fillStyle='#ffdf6418';ctx.fill()
+  ctx.strokeStyle='#ffdc78';ctx.lineWidth=1.5;ctx.globalAlpha=.73+.18*Math.sin(t*7+v.id);ctx.stroke()
+  ctx.restore()
+ }
+ if(v.lionUntil>t){
+  const phase=1-(v.lionUntil-t)%1
+  ellipse(q,.33+phase*.6,'#ffe690',false,.8*(1-phase))
+ }
  if(v.royal){
  const top=anchor(v,heightOf(v)+.23)
  ctx.save();let size=clamp(scale/23,.5,1.65);ctx.translate(top.x,top.y-20*size);ctx.scale(size,size)

@@ -1,11 +1,12 @@
+import {stones} from './stones.js'
 // The map is public, like settlements and lakes. A site's outcome stays
 // secret until someone has actually completed its full uninterrupted vigil.
 import {openJournal} from './relic-journal.js'
 import {button,esc,ico} from './ui.js'
 import {dist} from './world.js'
-import {siteName,omenInfo,nearestSite} from './sanctums.js'
+import {siteName,omenInfo,nearestSite,siteCache} from './sanctums.js'
 import {fitLots} from './framing.js'
-import {canPack} from './treasure.js'
+import {canPack,wares} from './treasure.js'
 
 const palette={
  fire:{name:'Fire',tone:'#ff9853',symbol:'M17 3Q24 10 21 17Q25 16 26 12Q32 24 20 29Q24 22 17 17Q18 22 12 23Q12 26 15 29Q3 26 7 14L10 17Q10 10 17 3Z'},
@@ -20,10 +21,12 @@ const clock=sec=>{
 const signed=omen=> (omen.positive?'+ ':'− ')+omenInfo(omen).name
 const live=(s,v)=>v.omen?.until>s.time?v.omen:null
 const tall=v=>!['wreck','cache','bones'].includes(v.form)
-const help='Stay within 5 m for 2–3 game minutes. Leaving resets progress. Each unit can trigger a site once.'
+const sealed=v=>siteCache(v)?.seen&&!siteCache(v).taken
+const help='Stay within 5 m for 2–3 game minutes. Leaving resets progress. Scout within 12 m to uncover legendary weapons or one of three Immortal Stones.'
 function siteTip(v){
  const hint=v.revealed?signed(v)+' · '+omenInfo(v).desc:'A blessing or curse awaits.'
- return '<b>'+esc(siteName(v))+'</b> · '+palette[v.element].name+'<br>'+esc(hint)+'<br>Stay within 5 m for '+clock(v.duration)+'. Leaving resets progress.<br>'+(v.claimed?'Offering taken.':'First visitor from your realm receives an item.')
+ const bonus=sealed(v)?'<br><b>'+esc(wares[siteCache(v).key].name)+'</b> · Enter the 5 m ring to collect.'+(v.stone?'<br>'+stones[v.stone.key].effect:''):''
+ return '<b>'+esc(siteName(v))+'</b> · '+palette[v.element].name+bonus+'<br>'+esc(hint)+'<br>Stay within 5 m for '+clock(v.duration)+'. Leaving resets progress.<br>'+(v.claimed?'Offering taken.':'First visitor from your realm receives an item.')
 }
 export function unitRelicHint(s,u){
  const a=live(s,u),v=u.vigil&&s.sites?.find(v=>v.id===u.vigil.id)
@@ -96,10 +99,11 @@ export function mountRelicHUD({s,scene,hud,focus,ui,canvas,phone,home,reach,noti
   card.hidden=!active||disabled||hidden===key
   if(card.hidden)return
   const signedPower=power&&!site,meta=palette[active.element]
-  const visited=site&&troops.length&&troops.every(u=>u.visitedSites?.includes(site.id))
+  const visited=site&&!sealed(site)&&troops.length&&troops.every(u=>u.visitedSites?.includes(site.id))
   const enRoute=site&&troops.some(u=>u.goal&&u.task==='walk'&&dist(u.goal,site)<=5)
   const name=signedPower?signed(power):siteName(site)
-  const secondary=site?(site.revealed?signed(site):'Unknown blessing or curse')+(site.claimed?'':' · Item'):omenInfo(power).desc
+  const secondary=sealed(site)?'◆ '+wares[siteCache(site).key].name+(siteCache(site).retry?' · Make room':' · Collect within 5 m'):
+    site?(site.revealed?signed(site):'Unknown blessing or curse')+(site.claimed?'':' · Item'):omenInfo(power).desc
   const heading=site?(working?'Stay within 5 m':visited?'Already visited':enRoute?'Approaching':meta.name+' · 5 m'):(power.positive?'Blessing':'Curse')
   const timer=signedPower?power.until-s.time:working?site.duration-unit.vigil.elapsed:site.duration
   const position=site&&charge&&charge.id!==site.id?'Other site · '+clock(charge.duration-unit.vigil.elapsed):''
@@ -155,12 +159,12 @@ export function mountRelicHUD({s,scene,hud,focus,ui,canvas,phone,home,reach,noti
   if(pick){
    const priority=v=>v.royal?2:v.hero?1:0
    const chosen=s.things.filter(v=>v.team===0&&v.hp>0&&!v.fall&&!v.up&&!v.post&&!v.hidden&&!v.embarked&&
-      canPack(v)&&(!v.task||v.task==='idle')&&!v.enemy&&!v.vigil&&!v.visitedSites?.includes(site.id))
+      canPack(v)&&(!v.task||v.task==='idle')&&!v.enemy&&!v.vigil&&(sealed(site)||!v.visitedSites?.includes(site.id)))
     .sort((a,b)=>priority(a)-priority(b)||dist(a,site)-dist(b,site))[0]
    if(!chosen)return notify('No idle unit available. Select a soldier or worker.')
    select([chosen]);held=site;hidden='';refresh();return
   }
-  const troops=current().filter(u=>!u.fall&&!u.up&&!u.visitedSites?.includes(site.id)&&u.vigil?.id!==site.id)
+  const troops=current().filter(u=>!u.fall&&!u.up&&(sealed(site)||!u.visitedSites?.includes(site.id))&&u.vigil?.id!==site.id)
   if(!troops.length)return notify('Choose a unit that has not visited this site.')
   const r=Math.min(4,site.r+.65),a=site.angle||0
   rally({x:site.x+Math.sin(a)*r,z:site.z+Math.cos(a)*r},false,troops)
@@ -190,11 +194,17 @@ export function mountRelicHUD({s,scene,hud,focus,ui,canvas,phone,home,reach,noti
   const d=factor*(large?1.9:density>1?1.65:2.6)
   const highlight=held||state().charge
   for(const v of sites()){
-    if(!large&&v.id%density&&!v.revealed&&highlight!==v)continue
+    if(!large&&v.id%density&&!v.revealed&&highlight!==v&&!sealed(v))continue
     ctx.save();ctx.translate(v.x,v.z);ctx.rotate(-angle);ctx.scale(d,d)
     ctx.lineWidth=.55;ctx.strokeStyle='#171118';ctx.fillStyle=palette[v.element].tone
     ctx.beginPath();ctx.moveTo(0,-1.45);ctx.lineTo(1.14,0);ctx.lineTo(0,1.45);ctx.lineTo(-1.14,0);ctx.closePath()
     ctx.fill();ctx.stroke()
+    if(sealed(v)){
+     ctx.beginPath();ctx.arc(0,0,2.1,0,Math.PI*2)
+     ctx.strokeStyle='#372710';ctx.lineWidth=1.36;ctx.stroke()
+     ctx.strokeStyle=v.stone?stones[v.stone.key].color:'#ffdc64';ctx.lineWidth=.85;ctx.stroke()
+     ctx.strokeStyle='#171118'
+    }
     if(large&&v.revealed){
      ctx.lineWidth=.32;ctx.beginPath();ctx.moveTo(-.53,0);ctx.lineTo(.53,0)
      if(v.positive){ctx.moveTo(0,-.55);ctx.lineTo(0,.55)}
@@ -221,7 +231,7 @@ export function mountRelicHUD({s,scene,hud,focus,ui,canvas,phone,home,reach,noti
  function inspect(){
   const {site,power}=state()
   const ref=site||siteBy(power?.id)
-  if(ref)openJournal(ref)
+  if(ref)openJournal(ref,s)
  }
  function close(){hidden=card.dataset.key;held=null;hovered=null;card.hidden=true;refresh()}
  function reset(){held=hovered=null;hidden=''}

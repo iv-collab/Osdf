@@ -28,6 +28,11 @@
 .ex-funds{gap:1.1em}
 .ex-funds>span,.ex-coin{gap:.27em;font-weight:700}
 .ex-coin{display:inline-flex;color:var(--ex-warm)}
+.ex-dual{display:grid;flex:none;margin-left:auto;gap:.12em;font-variant-numeric:tabular-nums}
+.ex-food{display:inline-flex;align-items:center;gap:.27em;color:#d4dbaa}
+.ex-food .ico,.ex-mat .ico{width:1.3em;height:1.3em;color:#eed688}
+.ex-list .ex-food{font-size:.96em}
+.ex-dual .ex-coin,.ex-dual .ex-food{margin:0;justify-content:flex-end}
 .ex-header [data-act]{display:grid;place-items:center;width:2em;height:2em;border:1px solid #b5805680;background:#110d0b72;flex:none}
 .ex-header [data-act] .ico{width:1em;height:1em}
 .ex-nav{background:#090f14b8;border-bottom:1px solid var(--ex-edge);padding:0 1em}
@@ -38,7 +43,17 @@
 .ex-catalogue,.ex-detail,.ex-stage{min-width:0;min-height:0;display:flex;flex-direction:column}
 .ex-catalogue{border-right:1px solid var(--ex-edge);padding-left:.55em}
 .ex-filter{gap:.18em;padding:.74em .5em .74em .35em}
+.ex-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:.42em}
+.ex-order,.ex-order label{display:flex;align-items:center;gap:.45em}
+.ex-order{justify-content:space-between;margin:0 .5em .55em .35em;color:var(--ex-dim);font-size:.92em}
+.ex-order select{padding:.25em .4em;color:var(--pale)}
+.ex-order [data-ex=usable]{display:flex;align-items:center;gap:.48em;padding:.42em .34em}
+.ex-order [data-ex=usable]:before{content:'';display:block;width:.68em;height:.68em;background:#0a121a;border:1px solid #aa8b52;box-shadow:inset 0 0 0 2px #0a121a}
+.ex-order [data-ex=usable][aria-pressed=true]:before{background:var(--ex-warm)}
+.ex-empty button{color:var(--ex-warm);border:1px solid var(--ex-edge);padding:.6em 1.1em}
 .ex-filter button,.ex-tools button,.ex-options button,.ex-actions button,.ex-bank button,.ex-detail button[data-ex=modify]{border:1px solid #8874556e;background:#27333b82;padding:.55em .24em;flex:1;text-align:center;font-size:.92em}
+.ex-categories button{padding:.5em .06em}
+#drawer.exchange .ex-categories [data-val="6"]{color:#ffe49e;border-color:#a47b419e;background:linear-gradient(120deg,#5b391c85,#8a532954)}
 #drawer.exchange :is(.ex-filter,.ex-tools,.ex-options) button[aria-pressed=true]{color:#ffe0a6;border-color:#c1995d9c;background:#63482793}
 .ex-list{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#88704f #131b21;min-height:0;padding:0 .3em .4em 0;overscroll-behavior:contain}
 .ex-list p,.ex-empty{color:var(--ex-dim);padding:1em}
@@ -48,7 +63,18 @@
 .ex-list i{border:1px solid color-mix(in srgb,var(--metal) 50%,transparent);flex:none;display:grid;place-items:center;background:radial-gradient(closest-side,color-mix(in srgb,var(--metal) 23%,#0b1014),#0b1014)}
 #drawer.exchange .ex-list i .treasure-art{height:2.77em;width:2.77em;filter:drop-shadow(0 2px 3px #000b)}
 .ex-list .ex-coin{margin-left:auto;font-size:.96em}
+.ex-entry{min-width:0;overflow-wrap:break-word}
+.ex-legend .ex-entry,.ex-crest{color:#ffe297}
+.ex-crest{white-space:nowrap}
+.ex-crest .ico{margin:-.2em .12em 0 0}
+.ex-legend i{box-shadow:inset 0 0 .75em #ffbf6238}
 .ex-stage{isolation:isolate;text-align:center;background:radial-gradient(ellipse at 50% 45%,#34414a,#14222c 40%,#090f15 73%);box-shadow:inset 0 0 2em #0006;position:relative;overflow:hidden}
+.ex-stage.ex-myth{background:radial-gradient(ellipse at 50% 45%,#4a3c30,#262425 44%,#0f1015 76%)}
+.ex-stage.ex-myth .ex-sigil{opacity:.42}
+.ex-stone-stage,.ex-aura.ex-stone{--tint:color-mix(in srgb,var(--stone) 62%,white)}
+.ex-stone-stage{background:radial-gradient(ellipse at center,color-mix(in srgb,var(--stone) 27%,#1d2027),#131e28 56%,#090f15 80%)}
+.ex-stone-stage .ex-scene .ex-sigil{color:var(--tint);opacity:.42}
+.ex-stone-stage .ex-relic{filter:drop-shadow(0 .6em .55em #0007) drop-shadow(0 0 1.5em color-mix(in srgb,var(--stone) 34%,transparent))}
 .ex-scene{flex:1;display:grid;place-items:center;min-height:0;position:relative}
 .ex-scene .ex-sigil,.ex-relic{position:absolute;width:100%;height:100%;inset:0}
 .ex-scene .ex-sigil{color:#dab471;opacity:.24;transform:scale(.94)}
@@ -62,8 +88,29 @@
 .ex-caption .ex-stat{font-size:.9em;padding:.18em .1em}
 .ex-detail{padding:1.5em 1.35em;gap:.8em;border-left:1px solid var(--ex-edge);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#88704f transparent}
 #drawer.exchange .ex-detail h4{font-size:1.16em;padding-bottom:.7em;border-bottom:1px solid var(--ex-edge);color:var(--ex-warm)}
+@media(min-width:700px){
+ .ex-supplies button{padding-block:.21em}
+ .ex-detail.ex-buy{padding-bottom:0}
+ .ex-buy .ex-bottom{position:sticky;bottom:0;padding:.6em 0 .95em;background:#10191f;box-shadow:0 -.48em .5em #10191f}
+}
 .ex-stat{padding:.42em .05em;gap:.45em;border-bottom:1px solid #ddbd8526;color:#ddd5c5}
 .ex-stat b{margin-left:auto;color:var(--pale)}
+.ex-totals>.ex-muted{display:block;margin-top:.35em}
+.ex-load{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.95em;color:var(--ex-dim);text-align:right;width:100%}
+.ex-load th,.ex-load td{padding:.21em .45em}
+.ex-load th:first-child{text-align:left}
+.ex-load tbody th{font-weight:400}
+.ex-load thead{background:#a98d5533;color:var(--ex-warm)}
+.ex-load tbody{background:#090f1491}
+.ex-load td{white-space:nowrap}
+.ex-aura{--glow:#ffd795;display:flex;align-items:center;padding:.5em .7em;gap:.68em;background:linear-gradient(105deg,#89501e45,#4e35202b);border:1px solid #cf9a536e;color:var(--glow)}
+.ex-aura.guard{--glow:#9fe0fa;background:linear-gradient(105deg,#1d516d7a,#2e5b7b2b);border-color:#9bd2f050}
+.ex-aura.ex-stone{--glow:var(--tint);background:linear-gradient(105deg,color-mix(in srgb,var(--stone) 16%,transparent),transparent);border-color:color-mix(in srgb,var(--stone) 45%,transparent)}
+.ex-stone .ico,.ex-recharge .ico{flex:none}
+.ex-detail .ex-recharge{display:flex;align-items:center;gap:.45em;font-size:.9em;color:#e3c696}
+.ex-aura .ico{width:1.75em;height:1.75em;filter:drop-shadow(0 0 .3em color-mix(in srgb,var(--glow) 42%,transparent))}
+.ex-aura span{font-size:.9em;color:#e5dfd4}
+.ex-aura b{display:block;font-size:1.17em;color:var(--glow)}
 .ex-detail p,.ex-muted,.ex-bank p{line-height:1.37;color:var(--ex-dim)}
 .ex-detail p{font-size:.96em}
 .ex-detail p b{color:#efe4ca}
@@ -102,15 +149,32 @@
  .ex-status{padding:.48em .5em}
  #drawer.exchange .ex-nav button{height:2.55em}
  .ex-caption .ex-stat{padding:.1em}
+ .ex-order{margin-bottom:.28em}
+ .ex-categories button{padding:.48em 0}
+ .ex-order select{padding:.23em}
+ .ex-load td,.ex-load th{padding:.19em .25em}
+}
+@media(min-width:700px) and (max-width:838px){
+ .ex-categories button{font-size:.83em}
+ .ex-load{font-size:.89em}
 }
 @media(max-height:500px) and (min-width:700px){
  .ex-main{grid-template-columns:30% 31% 39%}
  .ex-header{padding:.36em .8em}.ex-detail h4,.ex-caption p,.ex-caption small{display:none}
  #drawer.exchange .ex-brand .treasure-art{width:2em;height:2em}
  .ex-detail{display:block}.ex-detail>*+*{margin-top:.48em!important}
- .ex-list i,.ex-list .ex-coin{font-size:.86em}
+ .ex-list i,.ex-list .ex-coin,.ex-list .ex-food{font-size:.86em}
  .ex-stage h3{font-size:1.2em}
  .ex-caption .ex-stat{font-size:.8em}
+ .ex-categories button{padding:.39em 0}
+ .ex-categories{padding:.31em .25em .12em}
+ .ex-order{font-size:.87em;margin-bottom:.17em}
+ .ex-list button{padding:.36em .44em;gap:.37em}
+ .ex-buy .ex-stat{padding:.13em .05em}
+ .ex-buy .ex-aura{padding:.24em .55em}
+ .ex-buy .ex-load td,.ex-buy .ex-load th{padding:.1em .2em}
+ .ex-buy .ex-load,.ex-buy .ex-totals{font-size:.91em}
+ .ex-buy .ex-totals>.ex-muted{margin-top:.18em}
 }
 @media(max-width:699px){
  #battle ~ #drawer.exchange{font-size:14px}
@@ -126,6 +190,7 @@
  .ex-list{overflow-x:auto;display:flex;gap:.35em;padding-bottom:.3em}
  .ex-list button{flex:0 0 auto;width:auto;padding:.35em .65em .35em .4em;border-color:#b8955b45}
  .ex-filter{padding:.34em 0}
+ .ex-order{margin:.05em 0 .34em}
  .ex-list i{font-size:.85em}
  .ex-stage{flex:none;display:grid;grid-template-columns:36% 64%;grid-template-rows:auto auto;min-height:8.6em;padding:.3em}
  .ex-scene{grid-row:1/3;min-height:8em}
@@ -142,9 +207,24 @@
  .ex-tools button{font-size:.95em}
 }
 @media(max-width:380px){.ex-brand h2{font-size:1em}.ex-header{gap:.16em .35em}.ex-nav{padding:0 .15em}.ex-funds{font-size:.83em}}
+@media(max-width:380px) and (max-height:620px){
+ .ex-stage{min-height:6.4em}
+ .ex-scene{min-height:6em}
+ .ex-kind{letter-spacing:normal}
+ .ex-detail{padding:.52em .8em;gap:.45em}
+ .ex-stone{padding:.32em .45em}
+ .ex-stone-stage+.ex-detail .ex-bottom{gap:.32em;margin-top:0}
+ .ex-stone-stage+.ex-detail p{line-height:1.16}
+ .ex-stone-stage+.ex-detail .ex-actions button{height:2.55em}
+ .ex-stone-stage{min-height:5.7em}
+ .ex-stone-stage .ex-scene{min-height:5.1em}
+}
 @media(max-height:500px) and (min-width:700px){
  .ex-detail>.ex-bottom{padding:.3em 0;gap:.22em}
  .ex-detail .ex-actions button{height:2.4em}
  .ex-elements button{flex-basis:30%;font-size:.87em}
  .ex-tools button{padding:.37em .18em}
+ .ex-stone-stage+.ex-detail p{line-height:1.16;font-size:.92em}
+ .ex-stone-stage+.ex-detail{padding-top:.48em}
+ .ex-stone-stage+.ex-detail>*+*{margin-top:.35em!important}
 }

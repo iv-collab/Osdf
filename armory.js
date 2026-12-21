@@ -1,3 +1,4 @@
+import {royalGlory} from './glory.js'
 import {folkModel} from './folk-model.js'
 import {folkRole,folkKey} from './folk-profile.js'
 import {dress} from './worn.js'
@@ -152,10 +153,10 @@ function stand(host,options,pic,state){
 function unitInfo(u,p,s){
  const d=items[u.def],grade=rank(u),lvl=cuts[grade],next=cuts[grade+1]
  const progress=next?(u.kills-lvl)/(next-lvl):1,hp=clamp(u.hp/u.max,0,1)
- const mods=packStats(u,s.time)
- const attack=Math.round(attackPower(u)*(1+mods.attack)*(1+u.gear*.18+grade*.05+(p.mods.power||0)))
+ const mods=packStats(u,s.time,s)
+ const attack=Math.round(attackPower(u)*(1+royalGlory(s,p))*(1+mods.attack)*(1+u.gear*.18+grade*.05+(p.mods.power||0)))
  const lines=[['sword','Attack',attack],['shield','Armour',num(u.armor+mods.armor+u.gear+(p.mods.armor||0))],['target','Range',num(u.range)+' m'],['boot','Speed',num(u.spd*(1+mods.speed))+' m/s']]
- const statuses=[u.riding?'Mounted · +10% attack':u.horseHp?'On foot':null,u.blessed>s.time?'Blessed':null,u.sick>s.time?'Sick':null,u.up?'Modernizing':null,u.guard?'Household guard':null].filter(Boolean)
+ const statuses=[royalGlory(s,p)?'Glory +'+p.court.glory+'%':null,u.riding?'Mounted · +10% attack':u.horseHp?'On foot':null,u.blessed>s.time?'Blessed':null,u.sick>s.time?'Sick':null,u.up?'Modernizing':null,u.guard?'Household guard':null].filter(Boolean)
  const rankIcons=ranks.map((r,j)=>{
   const label=r.n+' · '+cuts[j]+' kills · +'+j*5+'% attack'
   return '<span class="'+(j===grade?'current':j<grade?'earned':'')+'" data-tip="'+label+'" aria-label="'+label+'">'+ico(marks[j])+'</span>'
@@ -259,6 +260,6 @@ function workshop(drawer,s,p,selectedUnits,pic,prefs={},member){
  return ()=>{state.scroll=drawer.scrollTop;state.left=left.scrollTop;state.right=right.scrollTop;drawer.removeEventListener('click',click);stage.dispose()}
 }
 
-export function mountArmory(drawer,s,p,units,pic,prefs={},tab='bag'){
- return mountPacks(drawer,s,p,units,pic,prefs,tab,{workshop,stand,display,localButton,active:()=>memory.get(s)?.index})
+export function mountArmory(drawer,s,p,units,pic,prefs={},tab='bag',depart){
+ return mountPacks(drawer,s,p,units,pic,prefs,tab,{workshop,stand,display,localButton,depart,active:()=>memory.get(s)?.index})
 }

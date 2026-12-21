@@ -123,6 +123,11 @@ function help(){
  ['Group orders','Select units by dragging a box and press <kbd>Shift + X</kbd>. Open Attack guide for weapon reach, armour and counters. Attack an enemy to focus fire, or attack open ground to advance. Loot area covers a 16 m radius. Treat requires a medic and a wounded companion.'],
  ['Recover fallen gear','Select a soldier or worker and right-click the fallen. Each unit carries its own bag. Workers bury the body once all items are collected. If a bag fills, send another unit for the rest.'],
  ['Equip and trade','Press <kbd>U</kbd> or choose Bag. Equip items at your level, trade for gold or salvage spare gear for Veil crystals. Upgrades cost crystals, gold and iron. Share items through the Vault. Each Storehouse adds 24 slots.'],
+ ['Automatic gear','In Bag, choose Auto-equip now for the best eligible items you carry. Auto on loot repeats the check on pickups, purchases and level-ups. Heavier equipment slows movement and attacks. Use Trade to send the unit to the shop. You pay only on arrival.'],
+ ['Legendary weapons','Each gives nearby allies and its bearer 10–45% more damage or protection within 5 m. The strongest of each applies. Buy one or scout ruins for secret chests. In clear weather, approach within 12 m to reveal one and within 5 m to collect it.'],
+ ['Royal powers','Start as a Kingdom ruler or claim the crown in Court. Glory grants 10–30% more damage and protection to all units and buildings while the ruler lives. Choose Kingdom in Court to use Lion’s Call for nearby healing and speed, or Sun Aegis to block attacks on your units for 6 seconds.'],
+ ['Immortal Stone','Soldiers live for two eras. A recruit from Era I dies entering Era III unless an Immortal Stone is in their bag. Find one in a hidden cache or order one in Trade → Supplies for 1,000 gold and 1,000 food. Activate Bloodfire for damage, Rimeward for protection or Roseheart to heal. All share a 60 s cooldown. Combat and hazards can still kill the bearer.'],
+ ['Hall of Glory','Build the hall in Era II and open Heroes to recruit Dorian for 4,500 gold and two population. His banner reduces damage taken within 8 m by 15%. Use Dawn Guard to heal nearby allies and raise their attack. Recall costs 1,800 gold.'],
  ['Relic sites','Press <kbd>Shift + R</kbd> or click the temple by the map to find a ruin. On the expanded map, orange diamonds mark fire, blue mark ice and green mark poison. Select a soldier or worker, then use Send unit. Keep them within 5 m for 2–3 game minutes. Leaving resets progress. Each unit can awaken each site once, gaining a blessing or curse for another 2–3 minutes. The first to finish from your realm also earns an item. Use the book to inspect a site.'],
  ['Arms Exchange','Select a hero, soldier or worker and press <kbd>F7</kbd>, click Shop or right-click your Arms Exchange. Trading and crafting open on arrival. Click the building to choose a visitor. Press <kbd>X</kbd> to stop a trip. In older battles use Build → Military to add the shop.'],
  ['Use skills','Earn XP from kills, loot, construction and deliveries. Every level grants two skill points. In the Armoury, open Skills to learn and assign an active skill. Press <kbd>F6</kbd> or click its name to activate all ready skills in the selection.'],
@@ -140,8 +145,8 @@ function help(){
  ['Fight a fire','Press <kbd>Shift + F</kbd> to send two workers to a burning building. You can also select the building and choose Douse fire. The crew then repairs the structure with wood. Fire spreads in dry weather. Rain helps put it out.'],
  ['Plan the harvest','A completed mill increases food from each friendly farm within 10 metres by 30%. Overlapping mills count once. Select a farm or mill to see its coverage. Winter stops farm production.'],
  ['Read the battlefield','Click a gold building icon to place it or open a section heading to browse. Click a production order to visit the building. Use <kbd>I</kbd> for idle workers and <kbd>V</kbd> to expand the minimap.'],
- ['Lead your heroes','Press <kbd>F1</kbd> for Heroes, Elites and Honours. Focus Aveline with <kbd>F2</kbd>, Ostap with <kbd>F3</kbd> or Mira with <kbd>F4</kbd>. Use their special orders in combat.'],
- ['Train elite troops','Train Spartan swordsmen in the barracks. From Era II, train Crimson Guards in the barracks and Riders in the stable. The Hall of Champions trains all three and recalls fallen heroes for 180 gold.'],
+ ['Lead your heroes','Press <kbd>F1</kbd> for Heroes, Elites and Honours. Focus Aveline with <kbd>F2</kbd>, Ostap with <kbd>F3</kbd>, Mira with <kbd>F4</kbd> or Dorian with <kbd>F5</kbd>. Use their special orders in combat.'],
+ ['Train elite troops','Train Spartan swordsmen in the barracks. From Era II, train Crimson Guards in the barracks and Riders in the stable. The Hall of Glory trains all three and recalls your three starting heroes for 180 gold each.'],
  ['Upgrade food production','Choose Modernize on older buildings after advancing an era. Each farm level adds 10% of its base yield, up to level 5. Granaries boost farm yields by 8% at level 1 and 12% at level 2.'],
  ['Command the map','Use <kbd>W A S D</kbd> or drag the middle mouse button to pan. Scroll to zoom, hold <kbd>Q</kbd> or <kbd>E</kbd> to rotate. Click the minimap to travel. Press <kbd>Home</kbd> to fit the selection and <kbd>H</kbd> to frame your settlement. Shift-scroll changes the tilt. Press <kbd>O</kbd> to tour the bridges, <kbd>Shift + O</kbd> for a low riverbank view and <kbd>H</kbd> for home.'],
  ['Issue orders','Click a unit or drag a box around a group. Hold <kbd>Shift</kbd> to add. Right-click land to move, an enemy to attack, or a resource to gather. On touchscreens, tap a destination after selecting.'],
@@ -286,7 +291,7 @@ document.addEventListener('click',e=>{
   const tab=+$('.company').dataset.page
   showGallery(member(tab,+v));optionsBack='company'+tab
  }
- else if(['focus','revive','muster'].includes(k)&&overlay==='company'){close();game.act(action,e)}
+ else if(['focus','revive','muster','buildhall'].includes(k)&&overlay==='company'){close();game.act(action,e)}
  else if(k==='gallery')showGallery()
  else if(k==='codex')showCodex()
  else if(k==='settings')preferences()

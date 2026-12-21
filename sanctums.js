@@ -1,6 +1,8 @@
+import {stones} from './stones.js'
 import {exposed} from './caldera.js'
 import {items,rand} from './world.js'
-import {canPack,bagSize,vaultSize,packLevel,mint,wares} from './treasure.js'
+import {canPack,bagSize,vaultSize,packLevel,mint,wares,autoFit,grantStone} from './treasure.js'
+import {catalogue,sample} from './stock.js'
 
 // Sites use metres and the same 10 Hz clock as the rest of the simulation.
 // Nothing here advances the combat, map, or AI random number streams.
@@ -95,10 +97,90 @@ function shuffle(arr,rng){
  }
  return arr
 }
+// A few permanent sites conceal a second find. Keep one in the player's
+// opening scouting range and spread the rest over more distant ruins. The
+// chest itself, including its discovery and claim, is part of the save.
+function buryCoffers(s){
+ if(s.sites.some(v=>v.coffer))return
+ const home=s.map.bases[0],rng=rand(s.cfg.seed^0x7d631ab7)
+ const keys=shuffle(Object.keys(catalogue).filter(k=>catalogue[k].legendary),rng)
+ // Keep the introductory shrine and sites already under a unit clear of
+ // competing prompts. Revealing a chest should take some exploration.
+ const troops=s.things.filter(u=>u.team===0&&u.hp>0&&canPack(u))
+ const eligible=s.sites.filter((v,j)=>j>0&&!v.salvage&&!troops.some(u=>gap(v,u)<15**2))
+ eligible.sort((a,b)=>gap(a,home)-gap(b,home))
+ const count=Math.min(keys.length,eligible.length,1+Math.ceil(s.map.mapScale/2))
+ for(let i=0;i<count;i++){
+  const first=i?Math.floor(i*eligible.length/count):0
+  const end=i?Math.floor((i+1)*eligible.length/count):Math.min(5,Math.floor(eligible.length/count))
+  const v=eligible[first+Math.floor((end-first)*rng())]
+  v.coffer={key:keys[i],seen:false,taken:false}
+ }
+}
+// A stone has its own site, independent of both the weapon loot table and
+// the site's timed offering. Retain the record after collection on save/load.
+export const siteCache=v=>v?.stone||v?.coffer
+const stoneKeys=Object.keys(stones)
+function hideStone(s){
+ if(s.sites.some(v=>v.stone))return
+ const home=s.map.bases[0],rng=rand(s.cfg.seed^0x19986d4f)
+ const free=s.sites.filter(v=>!v.salvage&&!v.coffer)
+ const troops=s.things.filter(u=>u.team===0&&u.hp>0&&canPack(u))
+ const clear=free.filter(v=>v!==s.sites[0]&&!troops.some(u=>gap(v,u)<15**2))
+ // Stay within a scouting expedition of home even on the largest maps.
+ const choices=(clear.length?clear:free).sort((a,b)=>gap(a,home)-gap(b,home))
+ const site=choices[Math.floor(rng()*Math.min(10,choices.length))]
+ if(site)site.stone={key:stoneKeys[Math.floor(rng()*stoneKeys.length)],seen:false,taken:false}
+}
+const cofferLists=new WeakMap()
+function scoutCoffers(s,u,message){
+ let caches=cofferLists.get(s.sites)
+ if(!caches){
+  caches=s.sites.filter(a=>siteCache(a)?.taken===false)
+  cofferLists.set(s.sites,caches)
+ }
+ const sight=s.w.kind==='Fog'?8.4:s.w.kind==='Blizzard'?6:12
+ for(const a of caches){
+  if(siteCache(a).taken)continue
+  const d=gap(u,a)
+  if(d<=sight**2)openCoffer(s,u,a,d,message)
+ }
+}
+function openCoffer(s,u,a,d,message){
+ const c=siteCache(a),p=s.players[0]
+ if(!c.seen){
+  c.seen=true
+  if(d>reach**2)message(s,(a.stone?wares[c.key].name:'Hidden coffer')+' at '+siteName(a)+' · Approach within 5 m')
+ }
+ if(d>reach**2)return
+ const bag=u.bag??=[]
+ const destination=a.stone?grantStone(s,p,u,c.key):bag.length<bagSize(u)?'bag':p.vault.length<vaultSize(p)?'vault':''
+ if(!destination){
+  if(!c.retry||s.tick>=c.retry){
+   c.retry=s.tick+180
+   message(s,(a.stone?wares[c.key].name:'Legendary weapon')+' · Make room in your bag or vault')
+  }
+  return
+ }
+ c.taken=true;c.opened=s.time;delete c.retry
+ const target=destination==='bag'?bag:p.vault
+ if(a.stone){
+  target.at(-1).origin=siteName(a)
+  message(s,wares[c.key].name+(destination==='bag'?' → bag · Bearer protected from old age':' → vault · Transfer to a unit’s bag to activate'))
+  return
+ }
+ const t=Object.assign(mint(s,c.key),sample(c.key,s),{origin:siteName(a)})
+ target.push(t)
+ if(target===bag&&u.autoEquip)autoFit(u)
+ const to=target===p.vault?'vault':u.worn?.weapon===t?'equipped':'bag'
+ message(s,'Legendary · '+wares[t.key].name+' → '+to+' · Lv '+t.level)
+}
+
 // Choose clearings near lanes, tree lines and valley edges. Project the entrance
 // toward the nearest route, and leave the lane and full approach navigable.
 export function setupSites(s){
- if(s.sites||!s.players.length)return
+ if(!s.players.length)return
+ if(s.sites?.length){buryCoffers(s);hideStone(s);return}
  const m=s.map,rng=rand((s.cfg.seed^0xb84d312f)>>>0),sites=s.sites=[]
  const nodes=buckets(s.nodes.filter(v=>v.amount>0&&!v.species))
  const structures=s.things.filter(v=>v.kind==='b'&&v.hp>0||v.kind==='ruin')
@@ -156,6 +238,7 @@ export function setupSites(s){
   if(best)sites.push(randomSite(j+1,form,Math.floor(rng()*4294967296),best.x,best.z,best.angle))
  }
  s.siteSeq=count;s.nav=null
+ buryCoffers(s);hideStone(s)
 }
 // Only substantial, completed buildings can reveal relics. Rubble never
 // replaces a rebuilt structure, roads, or living settlements.
@@ -211,7 +294,8 @@ export function findTreasure(s,u,a){
  item.origin=siteName(a)
  dst.push(item)
  a.claimed=true;a.find=key
- return spec.name+' → '+(dst===bag?'bag':'vault')
+ if(dst===bag&&u.autoEquip)autoFit(u)
+ return spec.name+' → '+(dst===vault?'vault':u.worn?.[spec.slot]===item?'equipped':'bag')
 }
 export function attackOmen(u,now){
  return u.omen?.positive&&u.omen.until>now?u.omen.element:null
@@ -254,8 +338,9 @@ export function advanceSite(s,u,destroy,message){
   if(u.vigil)delete u.vigil
   return
  }
+ if(u.team===0&&u.hp>0&&s.sites?.length)scoutCoffers(s,u,message)
  const a=nearestSite(s,u.x,u.z,reach)
- if(!a||gap(a,{x:u.oldX??u.x,z:u.oldZ??u.z})>reach**2){
+ if(!a||sq(a.x-(u.oldX??u.x),a.z-(u.oldZ??u.z))>reach**2){
   if(u.vigil)delete u.vigil
   return
  }

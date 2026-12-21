@@ -23,7 +23,7 @@ const advice={
  'Bakery':'The kitchen hosts banquets. Reach Village and add a sheep farm to make cheese.',
  'Granary':'A granary keeps turnips available in winter. In Era II, modernize the granary to raise its farm bonus from 8% to 12%.',
  'Aveline':'Choose Hero to focus on Aveline. Rally gives nearby troops +18% attack for 15 seconds and recharges in 45 seconds.',
- 'Hall of champions':'Train elite troops here or recall any fallen hero near your manor for 180 gold.',
+ 'Hall of Glory':'Open Heroes to recruit Dorian for 4,500 gold or recall a fallen hero. This hall also trains elite troops.',
  'Farm field':'Modernize after advancing to raise farm yield by 10% of its base per level, up to 40%. Place the center within 10 metres of a mill for +30% yield. Build by water for a second bonus. During winter fields lie fallow.',
  Food:'Send workers to berries, sheep, deer or river shoals. Boats catch 4 food per second until the river freezes. Workers can fish through ice. River farms earn 25% more food, or 50% more for Egypt.',
  Wood:'Build a lumber camp near the forest to shorten the workers’ return trip. Each tree supplies up to 0.5/s across all workers. A sawpit provides additional wood.',

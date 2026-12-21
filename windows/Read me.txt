@@ -1,5 +1,5 @@
 EMPIRE SKIRMISH
-Windows x64   /   Version 2.8.0   /   Folk
+Windows x64   /   Version 2.9.0   /   Legends
 
 PLAY
 1. Right-click the downloaded ZIP file and choose Extract All.
@@ -16,6 +16,19 @@ Full navigation is the default. Choose Heroes to open the roster.
 Choose Short on the battlefield for more map space, then Full to restore
 the extra controls. You can also choose Full or Short under Settings >
 Navigation. Both layouts use the same saves and keyboard shortcuts.
+
+ROYAL POWERS
+Set Starting rank to Kingdom ruler in a new skirmish, or claim the
+crown later in Court. Select your ruler or open Court > Kingdom to use
+royal powers. While your ruler lives, Glory gives all your units and
+buildings a 10% to 30% damage bonus. They take that same percentage
+less damage from enemy attacks.
+
+Lion’s Call restores 30% of maximum health to your units within 12 m
+and increases their movement speed by 35% for 10 seconds. It recharges
+in 45 seconds. Sun Aegis blocks enemy attacks against all your units
+for 6 seconds and recharges in 150 seconds. Buildings remain exposed
+and environmental hazards still cause damage.
 
 VIKING TRIBES AND VOLCANOES
 
@@ -75,18 +88,49 @@ the unit’s bag. Each unit can activate that site once. Fire, frost or
 poison may help or harm the visitor for another 120 to 180 game seconds.
 Saving the battle preserves the timers.
 
-ARMS EXCHANGE
-A new match starts with an Arms Exchange near your base. On older
-saves, open Build and search for Arms Exchange. Select a hero, soldier
-or worker. Click Shop or press F7 to send that unit to the shop.
-Check the visitor’s price before buying. Open Craft to improve items
-you own. Use Bag to equip gear once the unit meets its level.
-
 GEAR AND INVENTORY
-Select one of your workers or soldiers and press U. Open Gear to inspect
-the unit’s equipment or Bag to see what the unit carries. Vault opens
-storage, Trade opens the field trader and Skills lists abilities.
-To check another unit, return to the field, select it and press U again.
+Select a hero, soldier or worker, press U and choose Bag.
+Choose Auto-equip now to fit the best gear the unit can wear at its
+level. Enable Auto on loot to repeat the check after pickups, purchases
+and level-ups. Heavy equipment slows movement and attacks. Weapons have
+the biggest effect on attack speed. Items in the bag add no weight.
+
+Use Gear to inspect equipment, Vault to store items for other units and
+Skills to learn abilities.
+
+IMMORTAL STONES
+Soldiers die of old age after two era advances. A soldier recruited in
+Era I dies when you enter Era III. To protect a soldier, keep an
+Immortal Stone in their bag. The stone lasts indefinitely and can pass
+to another soldier through the vault. Combat and hazards can still kill
+the bearer. Scout relic sites for a hidden stone or open Trade, then
+Supplies to order one for 1,000 gold and 1,000 food.
+
+Select the bearer and choose a stone power, or activate it from Bag.
+All the bearer's stones share a 60-second cooldown.
+- Bloodfire increases damage by 35% for 12 seconds.
+- Rimeward reduces damage from attacks by 35% for 12 seconds.
+- Roseheart restores 35% of maximum health instantly.
+
+ARMS EXCHANGE
+Open the Trade tab in the inventory to place an order from the field.
+The unit travels to the nearest Arms Exchange and trades upon arrival.
+New matches start with a shop near your base. If you need another one,
+open Build and search for Arms Exchange.
+
+Click Shop or press F7 to send the selected unit to the shop.
+Check the visitor’s price before buying. Open Craft to improve items
+you own.
+
+LEGENDARY WEAPONS
+Equip a legendary weapon to increase damage or reduce incoming damage
+by 10% to 45% for the wielder and allies within 5 metres. The strongest
+bonus of each kind applies. Keep your troops close to the wielder.
+
+Look for legendary weapons at the Arms Exchange or scout near relic
+sites. Hidden coffers appear within 12 metres in clear weather. Fog and
+blizzards reduce visibility. Approach within 5 metres to collect the
+weapon. It goes to the shared vault if your bag is full.
 
 SETTLEMENT
 Press L or click the ruler portrait to open Court. Choose City to set
@@ -170,8 +214,14 @@ Aveline's Rally gives troops within 12 metres an 18% attack boost
 for 15 seconds. Ostap's Bulwark protects nearby troops. Mira fires
 a Volley at up to five enemies. Train Spartans in the barracks.
 From Era II, train Crimson Guards in the barracks and Crimson Riders
-in the stable. The Hall of Champions trains all three and can recall
-a fallen hero for 180 gold.
+in the stable. The Hall of Glory trains all three and can recall
+Aveline, Ostap or Mira for 180 gold.
+
+Build the Hall of Glory in Era II. Open Heroes to recruit Dorian for
+4,500 gold and two population. Press F5 to select him. His banner cuts
+damage taken by allies within 8 metres by 15%. Use Dawn Guard to restore
+25% of their maximum health and raise attack by 30% for 12 seconds.
+Dawn Guard recharges in 60 seconds. Recall Dorian for 1,800 gold.
 
 In a new match, Aveline starts on foot with a free warhorse. Press F2
 to select her, then choose Mount or press Shift + M to ride. Use
@@ -207,9 +257,9 @@ Choose Build, select a building and tap a valid spot to place it directly.
 For a wall, tap its two endpoints or drag from start to finish.
 
 SAVES
-Use Save game in the battle menu before quitting. To upgrade from 2.7.0,
-2.6.0, 2.5.0, 2.4.2, 2.4.1 or 2.4.0, close the game and extract this version
-to a new folder. Choose Continue under the same Windows account. This
+Use Save game in the battle menu before quitting. To upgrade from 2.8.0,
+2.7.0, 2.6.0, 2.5.0, 2.4.2, 2.4.1 or 2.4.0, close the game and extract the
+new ZIP to a fresh folder. Choose Continue on the same Windows account. This
 edition shares a local save with earlier Windows editions of Epochs of Empire.
 You can move the game folder without moving the save.
 

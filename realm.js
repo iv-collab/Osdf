@@ -1,3 +1,4 @@
+import {invest} from './glory.js'
 import {settle,survey,feed,offerSettlement,enactSettlement,steward} from './settlement.js'
 import {items,main,by,warrior,nations,dist,clamp} from './world.js'
 export const faces=['Aldric','Isolde','Konrad','Milena','Eirik','Ardashir','Amina','Vikram','Yusuf']
@@ -29,17 +30,17 @@ function install(s,p,spawn){
  const b=seat(s,p);if(!b)return
  const i=s.cfg.mode==='regicide'?sovereign:lord
  const u=spawn(s,p,i,b.x+1.6,b.z+b.r+.85)
- u.royal=true;u.female=isLady(p.court.face);p.court.lord=u.id
+ u.royal=true;u.female=isLady(p.court.face);p.court.lord=u.id;invest(s,p)
 }
 export function inaugurate(s,p,spawn){
  s.claims??=[-1,-1,-1]
- if(p.court){settle(p.court);return}
+ if(p.court){settle(p.court);invest(s,p);return}
  const face=p.id?defaultFace(p.nation):faceOf(s.cfg)
  const crown=s.cfg.realm==='kingdom'
  p.court={face,name:p.id?faces[face]:identity(s.cfg),crown,tax:1,approval:62,purse:110,edict:0,feast:0,works:0,mend:0,wait:0}
  settle(p.court)
  const old=s.things.find(u=>u.team===p.id&&u.hp>0&&u.kind==='u'&&items[u.def]===(s.cfg.mode==='regicide'?sovereign:lord))
- if(old){old.royal=true;old.female=isLady(face);p.court.lord=old.id}
+ if(old){old.royal=true;old.female=isLady(face);p.court.lord=old.id;invest(s,p)}
  else if(!p.dead)install(s,p,spawn)
 }
 export const taxes=[['Relief',0,14],['Tithe',.08,0],['Levy',.19,-29]]
@@ -91,7 +92,7 @@ export function proposals(s,p){
  add('works','Public works','hammer','Builders work 60% faster for 60s.',{wood:65,gold:35},cooldown(d.works))
  const damaged=s.things.filter(v=>v.team===p.id&&v.kind==='b'&&v.hp>0&&!v.site&&v.hp<v.max)
  add('mend','Repair walls','wall','Restore 30% health to all damaged buildings.',{stone:75,wood:50},cooldown(d.mend)||(!damaged.length?'No damage':''))
- add('crown','Claim the crown','monument','Unlock royal policies and provincial charters.',{influence:18,purse:60},d.crown?'Already crowned':absent||(structures(p)<10?'Finish '+(10-structures(p))+' more buildings':d.approval<65?'Reach 65% loyalty':''))
+ add('crown','Claim the crown','monument','Gain 10–30% Glory for damage and protection. Unlock royal powers and policies.',{influence:18,purse:60},d.crown?'Already crowned':absent||(structures(p)<10?'Finish '+(10-structures(p))+' more buildings':d.approval<65?'Reach 65% loyalty':''))
  policies.forEach(([name,icon,desc],j)=>add('edict'+j,name,icon,desc,{},!d.crown?'Requires a crown':absent||cooldown(d.wait),d.crown&&j===d.edict))
  provinces.forEach(({name,icon,bonus},j)=>{
  const r=region(s,j)
@@ -114,7 +115,7 @@ export function decree(s,p,code,spawn){
  if(code.startsWith('tax'))d.tax=j
  if(code.startsWith('edict')){d.edict=j;d.wait=s.time+45}
  if(code.startsWith('charter'))s.claims[j]=p.id
- if(code==='crown')d.crown=true
+ if(code==='crown'){d.crown=true;invest(s,p)}
  if(code==='gift')p.stock.gold+=40
  if(code==='heir'){d.face=(d.face+1)%faces.length;d.name=faces[d.face];install(s,p,spawn)}
  if(code==='feast'){d.approval=Math.min(100,d.approval+12);d.feast=s.time+60}

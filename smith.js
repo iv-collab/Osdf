@@ -1,13 +1,29 @@
 import {dist,items} from './world.js'
-import {shopper,openShop,deployEngine} from './sim.js'
-import {wares,packLevel,bagSize,locate,mint,sale,transact} from './treasure.js'
+import {shopper,openShop,deployEngine,order} from './sim.js'
+import {wares,packLevel,bagSize,locate,mint,sale,transact,stockList,purchase,autoFit} from './treasure.js'
 import {catalogue,traits,rollRange,pools,sample,materials,salvageMats,supply} from './stock.js'
 import {elements} from './elements.js'
 
 export const inReach=(s,p,u,b)=>!!(u&&p&&s.players[p.id]===p&&!p.split&&!p.dead&&!s.result&&!u.post&&shopper(s,p,u)&&openShop(s,p,b)&&dist(u,b)<=b.r+u.r+2.25)
 export const discount=u=>u.hero||u.royal?15:items[u.def].civ?0:5
-export const askPrice=(u,key)=>Math.ceil(catalogue[key].price*(100-discount(u))/100)
-export const sellPrice=(u,t)=>Math.floor(sale(t)*(1.08+discount(u)/100))
+export function askPrice(u,key,p){
+ const d=catalogue[key]
+ if(!d)return purchase(p,key)
+ return d.permanent?d.price:Math.ceil(d.price*(100-discount(u))/100)
+}
+export function purchaseCost(u,key,p){
+ const cost={gold:askPrice(u,key,p)}
+ if(catalogue[key]?.food)cost.food=catalogue[key].food
+ return cost
+}
+// A queued order spends nothing until the counter validates both balances.
+function shortage(p,cost){
+ const missing=Object.keys(cost).filter(k=>!(p.stock[k]>=cost[k]))
+ return missing.length?'Not enough '+missing.join(' and ')+'.':''
+}
+const permanentNotice='Keep the stone in the bag or transfer it through the vault.'
+export const offer=(key,s)=>catalogue[key]?sample(key,s):{key,level:1,quality:0,plus:0}
+export const sellPrice=(u,t)=>wares[t.key]?.permanent?0:Math.floor(sale(t)*(1.08+discount(u)/100))
 export const methods={convert:'Infuse',reforge:'Reforge',replace:'Replace',add:'Add affix',raise:'Level up',salvage:'Salvage'}
 export const poolFor=k=>pools.find(a=>a.includes(k))
 export const options=(t,method,index=0)=>{
@@ -25,14 +41,15 @@ export function plan(s,p,u,b,op){
  const {mode,id,method,index=0,pick}=op
  if(!inReach(s,p,u,b))return {error:'Visit a completed Arms Exchange with a living unit.'}
  if(mode==='buy'){
-  if(typeof id!=='string'||!Object.hasOwn(catalogue,id))return {error:'Unknown item.'}
-  const item=sample(id),cost={gold:askPrice(u,id)},siege=catalogue[id].slot==='siege'
+  if(typeof id!=='string'||!Object.hasOwn(catalogue,id)&&!stockList.includes(id))return {error:'Unknown item.'}
+  const item=offer(id,s),cost=purchaseCost(u,id,p),siege=wares[id].slot==='siege'
   const error=siege?deployEngine(s,p,b,id,true):(u.bag||[]).length>=bagSize(u)?'Bag full. Store or sell an item.':''
-  return {item,cost,siege,error:error||(p.stock.gold<cost.gold?'Not enough treasury gold.':'')}
+  return {item,cost,siege,error:error||shortage(p,cost)}
  }
  const found=locate(p,u,id)
  if(!found)return {error:'This item has changed hands.'}
  const {item:t,where}=found,d=wares[t.key],on=where==='worn'
+ if(d.permanent)return {error:permanentNotice}
  if(mode==='sell')return {found,item:t,gain:{gold:sellPrice(u,t)},error:on?'Unequip before selling.':''}
  if(mode==='equip')return {item:t,error:!d.slot||on?'Select unworn gear.':t.level>packLevel(u)?'Requires level '+t.level+'.':''}
  if(mode!=='craft'||typeof method!=='string'||!Object.hasOwn(methods,method)||!d.slot||d.slot==='siege')return {error:'Select equipment to modify.'}
@@ -74,6 +91,7 @@ export function commit(s,p,u,b,op){
    const fresh=Object.assign(mint(s,id),t)
    ;(u.bag??=[]).push(fresh)
    result.item=fresh
+   if(u.autoEquip)autoFit(u)
   }
  }else if(mode==='sell'||method==='salvage'){
   found.list.splice(found.list.indexOf(t),1)
@@ -101,8 +119,57 @@ export function commit(s,p,u,b,op){
   ;(t.attempts??={})[method]=result.n+1
  }
  for(const [k,n] of Object.entries(cost||{})){
-  if(k==='gold')p.stock.gold-=n
+  if(k==='gold'||k==='food')p.stock[k]-=n
   else p.forge[k]-=n
  }
  return result
+}
+
+// A bag order is an instruction to walk, never a reservation or payment.
+// The ordinary counter runs the final checks after arrival and combat.
+export function tradeShop(s,p,u){
+ let chosen,best=Infinity
+ for(const b of s.things)if(openShop(s,p,b)){
+  const d=dist(u,b)
+  if(d<best){best=d;chosen=b}
+ }
+ return chosen
+}
+export function orderTrade(s,p,u,{mode,id}){
+ if(!p||s.players[p.id]!==p||p.id!==0||s.result||p.dead||p.split||!shopper(s,p,u))return {error:'Choose an available visitor.'}
+ const shop=tradeShop(s,p,u)
+ if(!shop)return {error:'Build or finish an Arms Exchange first.'}
+ const op={mode,id}
+ if(mode==='buy'){
+  if(typeof id!=='string'||!stockList.includes(id)&&!Object.hasOwn(catalogue,id))return {error:'Unknown item.'}
+  if(wares[id].slot==='siege')return {error:'Deploy siege engines in person.'}
+  if((u.bag||[]).length>=bagSize(u))return {error:'Bag full. Store an item first.'}
+  const error=shortage(p,purchaseCost(u,id,p))
+  if(error)return {error}
+ }else if(mode==='sell'){
+  const held=locate(p,u,id)
+  if(!held||held.where==='worn')return {error:'Choose an unworn item to sell.'}
+  if(wares[held.item.key].permanent)return {error:permanentNotice}
+  op.where=held.where
+  op.sellId=id
+ }else return {error:'Choose a purchase or sale.'}
+ if(inReach(s,p,u,shop)){
+  if(u.tradeOrder)order(s,[u],null)
+  return commit(s,p,u,shop,op)
+ }
+ order(s,[u],shop,false,true)
+ if(!(u.task==='visit'&&u.target===shop.id||u.post&&u.after?.id===shop.id))return {error:'Unit is busy.'}
+ u.tradeOrder={...op,shop:shop.id}
+ if(u.post)u.after.tradeOrder=u.tradeOrder
+ return {pending:true,shop}
+}
+export function settleOrder(s,u,b,op){
+ const p=s.players[0]
+ if(!inReach(s,p,u,b)||b.id!==op.shop)return 'Trade cancelled · Visitor or shop unavailable'
+ if(op.mode==='sell'&&locate(p,u,op.id)?.where!==op.where)return 'Sale cancelled · Item moved'
+ const r=commit(s,p,u,b,op)
+ if(r.error)return 'Trade cancelled · '+r.error
+ const item=wares[r.item.key].name
+ if(r.gain)return 'Sold '+item+' · +'+r.gain.gold+' gold'
+ return (u.worn?.[wares[r.item.key].slot]===r.item?'Equipped ':'Bought ')+item+' · −'+r.cost.gold+' gold'+(r.cost.food?' · −'+r.cost.food+' food':'')
 }

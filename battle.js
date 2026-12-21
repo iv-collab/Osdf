@@ -1,3 +1,8 @@
+import {art as equipmentArt} from './treasure-art.js'
+import {awaken,activeStone,carriedStones,stones,stoneWait} from './stones.js'
+import {due} from './lifespan.js'
+import {markLegends} from './legend-ring.js'
+import {powers,invoke,powerWait,royalGlory} from './glory.js'
 import {openPeople} from './people.js'
 import {squadOrder} from './sim.js'
 import {readyFor,missingRole,hand} from './squad-orders.js'
@@ -328,7 +333,7 @@ export function battle(s,prefs,api){
  roads?.refresh()
  if(volcano)updateVolcano()
  setText('#clock',timeStr(s.time))
- setText('#sealInfo',alive(s,p)?(p.court.crown?'Kingdom':'City')+' · '+Math.floor(p.court.approval)+'% loyalty':'Appoint successor')
+ setText('#sealInfo',alive(s,p)?(p.court.crown?'Glory '+p.court.glory+'%':'City')+' · '+Math.floor(p.court.approval)+'% loyalty':'Appoint successor')
  setText('#population',p.pop+'/'+p.cap)
  const goals=updateGoals(s,p)
  if(s.endless)setText(phone?'.missions h3':'.targetHeader strong','Endless')
@@ -341,7 +346,7 @@ export function battle(s,prefs,api){
  squadBar(s,groups,units(),$('#teams'),pic)
  const sig=s.players.map(a=>[a.nation,a.era,a.dead,a.court.face,fieldReport(a)].join('')).join('')+s.w.kind+s.w.season+p.court.crown+clans.map(a=>+a.dead).join('')
  if(lastTop!==sig){
- lastTop=sig;$('.lordSeal').innerHTML=rulerSeal(p);setText('#sealInfo',alive(s,p)?(p.court.crown?'Kingdom':'City')+' · '+Math.floor(p.court.approval)+'% loyalty':'Appoint successor')
+ lastTop=sig;$('.lordSeal').innerHTML=rulerSeal(p);setText('#sealInfo',alive(s,p)?(p.court.crown?'Glory '+p.court.glory+'%':'City')+' · '+Math.floor(p.court.approval)+'% loyalty':'Appoint successor')
  $('#nameplate').innerHTML=houseMark(s,p)
  $('.mapKey').innerHTML=s.players.map(a=>button(a.id?'rival-'+a.id:'base','<i style="background:'+mapInk[a.id]+'"></i>'+esc(a.nation),'',a.dead?'View fallen settlement':a.id?fieldReport(a):'Go to '+a.nation)).join('')
  $('#eraNo').innerHTML='<b>'+roman[p.era]+'</b><small>'+esc(eras[p.era-1])+'</small>'
@@ -413,8 +418,9 @@ export function battle(s,prefs,api){
  const casters=carriers.filter(equippedSkill)
  const ready=casters.filter(v=>!(v.skillReady>s.time))
  const recharge=casters.length&&!ready.length?Math.ceil(Math.min(...casters.map(v=>v.skillReady))-s.time):0
- let sig=[drills.map(d=>d.key+d.wait).join(),u?.focusSkill,u?.skillUntilPack>s.time,Math.ceil(Math.max(0,(u?.skillReady||0)-s.time)),u?.bag?.length,u?.spoils?.length,u?.loot,
-  casters.length,ready.length,recharge,canPack(u)&&packLevel(u),fullNav(),u?.attachment,u?.onboard,u?.nettedUntil>s.time,u?.sailsUntil>s.time,Math.max(0,Math.ceil((u?.sailsReady||0)-s.time)),Math.max(0,Math.ceil((u?.convertAt||0)-s.time)),u?.shieldUntil>s.time,u?.skillUntil>s.time,ridePlan?.cost,ridePlan?.count,ridePlan?.reason,mountSource,inReach,candidate?.id,q?.def,u?.era,u?.species==='fish'&&s.w.winter,u?.ward>s.time,u?.valor>s.time,u?.hero&&u.callAt>s.time,!!u?.burn,u?.dousing>s.time,u?.locked,staff.length,staff.some(v=>v.patrol),duty.length,duty.some(v=>v.patrol),u?.phase,info,ui.sel.map(v=>v.id+(v.riding?'R':v.horseHp?'H':'')).join('-'),u?.kind,u?.def,n,u?.task,u?.gear,u?.gem,!!u?.site,!!u?.up,p.era,s.formation,p.tech.length,u?.queue?.length,u?.kills,u?.nickname,mode,(u?.hp<u?.max)].join(':')
+ const stonesHere=f&&n===1&&canPack(u)&&u.hp>0?carriedStones(u):[]
+ let sig=[stonesHere.map(t=>t.id+':'+!!stoneWait(s,u,t)).join(),u&&activeStone(u,s.time),drills.map(d=>d.key+d.wait).join(),u?.focusSkill,u?.skillUntilPack>s.time,Math.ceil(Math.max(0,(u?.skillReady||0)-s.time)),u?.bag?.length,u?.spoils?.length,u?.loot,
+  u?.callAt>s.time,u?.dawnUntil>s.time,u?.aegisUntil>s.time,u?.lionUntil>s.time,u?.aegisReady>s.time,u?.lionReady>s.time,p.court.crown,casters.length,ready.length,recharge,canPack(u)&&packLevel(u),fullNav(),u?.attachment,u?.onboard,u?.nettedUntil>s.time,u?.sailsUntil>s.time,Math.max(0,Math.ceil((u?.sailsReady||0)-s.time)),Math.max(0,Math.ceil((u?.convertAt||0)-s.time)),u?.shieldUntil>s.time,u?.skillUntil>s.time,ridePlan?.cost,ridePlan?.count,ridePlan?.reason,mountSource,inReach,candidate?.id,q?.def,u?.era,u?.species==='fish'&&s.w.winter,u?.ward>s.time,u?.valor>s.time,u?.hero&&u.callAt>s.time,!!u?.burn,u?.dousing>s.time,u?.locked,staff.length,staff.some(v=>v.patrol),duty.length,duty.some(v=>v.patrol),u?.phase,info,ui.sel.map(v=>v.id+(v.riding?'R':v.horseHp?'H':'')).join('-'),u?.kind,u?.def,n,u?.task,u?.gear,u?.gem,!!u?.site,!!u?.up,p.era,s.formation,p.tech.length,u?.queue?.length,u?.kills,u?.nickname,mode,(u?.hp<u?.max)].join(':')
  sig+=':'+injured+':'+spare+':'+s.w.kind
  if(sig!==lastDock){
  // Preserve a scrolled command row when a cooldown ticks during selection.
@@ -452,7 +458,10 @@ export function battle(s,prefs,api){
  sub=(u.team?s.players[u.team].nation+' · ':'')+(b?'Era '+roman[u.era]+(u.site?' · Building':u.up?' · Modernizing':''):i.civ?i.k:ranks[rank(u)].n+' · '+u.kills+' kills')
  if(u.ward>s.time&&n===1)sub='Bulwark · −35% damage taken'
  if(u.valor>s.time&&n===1)sub='Rally · +18% attack'
- if(u.royal&&n===1)sub='Ruler · +10% attack within 12 m'
+ if(u.royal&&n===1){
+  const glory=royalGlory(s,s.players[u.team])
+  sub=glory?'Glory +'+Math.round(glory*100)+'% · ATK & DEF':'Ruler · +10% attack within 12 m'
+ }
  if(info)sub=info
  if(u.team<=-3&&north[u.viking]){
   const clan=s.players[u.team]
@@ -512,11 +521,11 @@ export function battle(s,prefs,api){
   const remaining=Math.ceil((u.callAt||0)-s.time)
   const skill=i.summary+' Range '+i.radiusM+' m · '+i.cooldown+' s cooldown'
   actions=cmd('warcry','banner',remaining>0?remaining+' s':i.ability,skill,u.callAt-s.time>i.cooldown-(i===roster[0]?15:12)&&i!==roster[2])+cmd('displayhero','guide','Inspect','Open the 3D gallery')+actions
-  sub=u.valor>s.time?'Rally · +18% attack':u.ward>s.time?'Bulwark · −35% damage taken':i.profession+' · '+u.kills+' kills'
+  sub=u.dawnUntil>s.time?'Dawn Guard · +30% attack':i===roster[3]?'Banner · −15% damage taken within 8 m':u.valor>s.time?'Rally · +18% attack':u.ward>s.time?'Bulwark · −35% damage taken':i.profession+' · '+u.kills+' kills'
  }
  if(f&&drills.length)actions=drills.map(d=>cmd('drill-'+d.key,d.icon,d.wait?d.name+' '+d.wait:d.name,d.info+' Within '+d.range+' m · '+d.cd+' s cooldown',!d.wait)).join('')+actions
  if(f&&n===1&&(elites.includes(i)||i.civic&&!b))actions=cmd('inspect','guide','Inspect','Open the 3D gallery')+actions
- if(f&&i===B[65]&&!u.site)actions=cmd('hero','shield','Heroes','Recall fallen heroes for 180 gold')+actions
+ if(f&&i===B[65]&&!u.site)actions=cmd('hero','shield','Heroes','Recruit Dorian or recall fallen heroes · F1')+actions
  if(fullNav()&&(!u||f&&n===1&&i===main))actions+=cmd('road-earth','hammer','Roads','Lay a road · R')
  else if(!u||f&&n===1&&(i===main||u.hero||elites.includes(i)))actions+=cmd('hero','shield','Heroes','Heroes, elite troops and honours · F1')
  if(f&&b&&n===1&&!u.site&&(artFor(i)||i===main||byzantineKey(prefs,p,i,u)))actions+=cmd('inspect','guide','Inspect','View this model in the 3D Gallery')
@@ -574,10 +583,11 @@ export function battle(s,prefs,api){
  }
  if(f&&n===1&&u.supplyKit?.length)sub=u.supplyKit.join(' · ')
  if(carriers.length){
-  if(n===1)sub='Lv '+packLevel(u)+' · '+sub
+  if(n===1&&!u.royal)sub='Lv '+packLevel(u)+' · '+sub
   const hint=n===1?'Bag · '+(u.bag?.length||0)+' / '+bagSize(u)+' items · '+pointsLeft(u)+(pointsLeft(u)===1?' skill point':' skill points'):'Open the selected units’ bags'
   const visiting=n===1&&u.task==='visit'
-  if(visiting)sub='Going to the Arms Exchange'
+  if(n===1&&u.dawnUntil>s.time)sub='Dawn Guard · +30% attack'
+  if(visiting)sub=u.tradeOrder?'Trading on arrival · X to cancel':'Going to the Arms Exchange'
   actions=cmd('pack','bag','Bag',hint+' · U')+cmd('shopvisit','coin',visiting?'En route':'Shop','Visit the Arms Exchange to buy, sell or craft · F7',visiting)+actions
   if(casters.length){
    const key=equippedSkill(casters[0]),skill=skills[key],many=casters.length>1
@@ -606,6 +616,21 @@ export function battle(s,prefs,api){
    actions=open+actions
    if(['hold','treat','sweep'].includes(u.task))sub=labels[u.task]
   }
+ }
+ if(f&&u?.royal&&n===1&&u.hp>0){
+  let royalOrders=''
+  if(p.court.crown)for(const [key,power] of Object.entries(powers)){
+   const active=u[key+'Until']>s.time,wait=powerWait(s,u,key)
+   royalOrders+=cmd('royal-'+key,power.icon,wait?wait+' s':power.name,power.name+' · '+power.info+' '+power.cd+' s cooldown',active)
+  }
+  actions=royalOrders+cmd('inspect','guide','Inspect','View your ruler in the 3D Gallery')+actions
+ }
+ if(stonesHere.length){
+  actions=stonesHere.map(t=>{
+   const style=stones[t.key],wait=stoneWait(s,u,t)
+   return button('awaken-'+t.id,equipmentArt(t.key)+'<span>'+(wait?wait+' s':style.name)+'</span>',
+    'cmd stoneCmd'+(activeStone(u,s.time)===t.key?' on':''),style.name+' · '+style.effect+' All stones share a 60 s cooldown.')
+  }).join('')+actions
  }
  if(!actions)actions='<div class="explain">'+esc(i?describe(i):'Select a structure or soldier.')+'</div>'
  if(b&&u.burn>0){
@@ -641,6 +666,14 @@ export function battle(s,prefs,api){
   }
  }
  // Keep the command buttons mounted during the recharge, even on slow touchscreens.
+ for(const t of stonesHere){
+  const wait=stoneWait(s,u,t)
+  if(wait)setText('.orders [data-act="awaken-'+t.id+'"] span',wait+' s')
+ }
+ if(u?.royal&&n===1&&f&&p.court.crown)for(const [key,power] of Object.entries(powers)){
+  const wait=powerWait(s,u,key),left=Math.ceil(u[key+'Until']-s.time)
+  if(wait)setText('.orders [data-act="royal-'+key+'"] span',(left>0?'Active '+left:wait)+' s')
+ }
  if(u?.hero&&n===1&&u.callAt>s.time)setText('.orders [data-act="warcry"] span',Math.ceil(u.callAt-s.time)+' s')
  let hp=u?.kind==='node'?u.amount:u?.hp
  $('#hp').style.width=(u&&u.max?Math.max(0,100*hp/u.max):100)+'%'
@@ -677,7 +710,11 @@ export function battle(s,prefs,api){
  if(kind==='kit'){
  if(!units().length){closeDrawer();return notify('Select a unit to open the armoury')}
  drawer.className='armory';drawer.scrollTop=0
- cleanupKit=mountArmory(drawer,s,p,units(),pic,prefs,tab)
+ cleanupKit=mountArmory(drawer,s,p,units(),pic,prefs,tab,(visitor,shop,label)=>{
+  sel([visitor])
+  ui.marker={x:shop.x,z:shop.z,t:s.time,red:false}
+  sound('order');notify(label+(paused?' · Resume to visit the shop':' · Trading on arrival'))
+ })
  return
  }
  const u=ui.sel[0],lib=kind==='build',title={council:'Settlement council',build:'Construct',age:'Advance the era',train:u?items[u.def]?.title:'Training',kit:'Manage troops',trade:'Market exchange'}[kind]
@@ -708,7 +745,13 @@ export function battle(s,prefs,api){
  $('#tabs').innerHTML=Object.keys(categories).map(k=>button('tab-'+k,categoryIcon(k)+k,'tab'+(filter===k&&!v?' active':'') )).join('')
  list=v?[...B,...all('castles'),...all('ubuild')]:filter==='Castles'?[...all('ubuild'),...all('castles')]:categories[filter].map(k=>B[k])
  list=list.filter(i=>eligible(p,i))
- }else if(t==='age')list=all('monuments').filter(i=>i.req===p.era)
+ }else if(t==='age'){
+  list=all('monuments').filter(i=>i.req===p.era)
+  if(p.era<eras.length){
+   const count=due(s,p)
+   html+='<div class="ageRisk'+(count?' risk':'')+'">'+ico('shield')+'<div><b>'+(count?count+(count===1?' soldier will die':' soldiers will die')+' entering Era '+roman[p.era+1]:'Soldiers serve two eras')+'</b><p>Keep an Immortal Stone in each veteran’s bag. Find one at a hidden site or order from Trade → Supplies for 1,000 gold and 1,000 food.</p></div></div>'
+  }
+ }
  else if(u&&own(u))list=choices(p,u)
  if(v)list=list.filter(i=>(i.n+' '+(native(p,i)?.name||i.title)+' '+i.k).toLowerCase().includes(v))
  if(t==='age'&&p.era===eras.length&&p.landmarks.some(k=>items[k].req===eras.length))return $('.dlist').innerHTML='<p>Your final monument has been completed.</p>'
@@ -1084,7 +1127,7 @@ export function battle(s,prefs,api){
   if(['smode','sgroup','sgood','sback','sstock','snext'].includes(a))return showStock(a==='sstock')
  }
  if(a==='drill'){notify(drill(s,p,ui.sel,k));sound('order');refresh();return}
- if(a==='displayhero'||a==='inspect'&&!k){api.showGallery(modelKey(u)?'raven-'+modelKey(u):u?.species||byzantineKey(prefs,p,items[u?.def],u)||items[u?.def],u?.era,u?.riding);return}
+ if(a==='displayhero'||a==='inspect'&&!k){api.showGallery(u?.royal?(u.female?'queen':'king'):modelKey(u)?'raven-'+modelKey(u):u?.species||byzantineKey(prefs,p,items[u?.def],u)||items[u?.def],u?.era,u?.riding);return}
  if(a==='wildlife'){
    const species=['sheep','deer','fish']
    if(u?.species)wildCursor=(species.indexOf(u.species)+1)%3
@@ -1105,11 +1148,32 @@ export function battle(s,prefs,api){
    if(s.w.winter)return notify('River frozen · Fish with a worker')
    rally(u,false,[boat]);notify('Fishing boat dispatched');return
  }
+ if(a==='awaken'){
+  const relic=u?.bag?.find(t=>t.id===+k)
+  const why=awaken(s,u,relic)
+  if(why)return notify(why)
+  const skill=stones[relic.key]
+  sound('build');refresh();return notify(skill.name+' · '+skill.effect)
+ }
+ if(a==='royal'){
+  const court=drawerMode==='court',ruler=court?alive(s,p):u
+  const why=invoke(s,p,ruler,k)
+  if(why)return notify(why)
+  if(court){cancel();sel([ruler]);jump(ruler)}
+  sound('coronation');refresh()
+  notify(powers[k].name+' · '+powers[k].info)
+  return
+ }
  if(a==='warcry'){
   const why=warcry(s,u)
   notify(why||items[u.def].ability+' · '+items[u.def].summary)
   if(!why){sound('build');refresh()}
   return
+ }
+ if(a==='buildhall'){
+  const site=owned(s,p,(v,d)=>d===B[65])[0]
+  if(site){sel([site]);jump(site);notify('Finish the Hall of Glory first');return}
+  return act('place-'+B[65].id,e)
  }
  if(a==='hero'||a==='recall'){api.showHeroes();return}
  if(a==='muster'){
@@ -1128,9 +1192,10 @@ export function battle(s,prefs,api){
   const slot=+k
   if(a==='revive'){
    const hall=owned(s,p,(v,d)=>d===B[65]&&!v.site&&!v.up)[0]
+   const first=roster[slot]?.recruitCost&&!s.heroIds[slot]
    const why=recallHero(s,p,hall,slot)
    if(why){notify(why);return}
-   notify(roster[slot].n+' returns · 180 gold')
+   notify(roster[slot].n+(first?' recruited · '+roster[slot].recruitCost:' returns · '+(roster[slot].recallCost||180))+' gold')
   }
   const h=s.index.get(s.heroIds[slot])
   if(!own(h)){api.showHeroes();return}
@@ -1305,7 +1370,7 @@ export function battle(s,prefs,api){
  const body=drawer.querySelector('.courtBody')
  if(body)body.scrollTop=y
  drawer.scrollTop=dy
- notify(k==='crown'?'Long live '+titleName(p)+'!':k==='hire'?'A guard joined your household':label+' · Approved')
+ notify(k==='crown'?'Long live '+titleName(p)+' · +'+p.court.glory+'% Glory':k==='hire'?'A guard joined your household':label+' · Approved')
  return
  }
  if(a==='visit'){let r=region(s,+k);cancel();jump(r);notify(['Northwood','Kingsford','Iron Vale'][+k]+' · '+r.forces[0]+' friendly troops within 12 m');return}
@@ -1493,8 +1558,8 @@ export function battle(s,prefs,api){
  else ui.angle+=Math.PI/4
  if(isFort(ui.plan)&&ui.point)fortPoint(ui.point)
  }
- if(/^f[1-4]$/.test(q))e.preventDefault()
- let a={f1:'hero',f2:'focus-0',f3:'focus-1',f4:'focus-2',o:'river',n:'walls',i:'idle',v:'expand',u:'kit',y:'move',z:'form',l:'court',c:'council',k:'king',h:'base',b:'build',m:'age',f:'army',x:'stop',g:'workers',t:'attack',p:'freeze','+':'zoomIn','-':'zoomOut'}[q]
+ if(/^f[1-5]$/.test(q))e.preventDefault()
+ let a={f1:'hero',f2:'focus-0',f3:'focus-1',f4:'focus-2',f5:'focus-3',o:'river',n:'walls',i:'idle',v:'expand',u:'kit',y:'move',z:'form',l:'court',c:'council',k:'king',h:'base',b:'build',m:'age',f:'army',x:'stop',g:'workers',t:'attack',p:'freeze','+':'zoomIn','-':'zoomOut'}[q]
  if(a)act(a,e)
  dirty=true
  }
@@ -1867,6 +1932,7 @@ export function battle(s,prefs,api){
    continue
   }
   step(s);bank-=.1;dirty=true
+  if(s.lastTrade?.tick===s.tick){notify(s.lastTrade.report);sound('exchange')}
   if(s.result||p.split)break
  }
  }
@@ -1874,7 +1940,7 @@ export function battle(s,prefs,api){
  ui.blend=clamp(bank*10,0,1)
  if(!dead&&dirty){
  if(ui.cinema)trackCamera()
- lastPaint=now;scene.draw(ui);if(!ui.cinema){relicHUD.mark();if(mode==='loot')markSweep(s,scene,canvas,ui.hover?.kind==='corpse'?ui.hover:ui.point);drawMap()}dirty=false
+ lastPaint=now;scene.draw(ui);if(!ui.cinema){relicHUD.mark();markLegends(s,scene,canvas,ui.sel);if(mode==='loot')markSweep(s,scene,canvas,ui.hover?.kind==='corpse'?ui.hover:ui.point);drawMap()}dirty=false
  if(s.lastOmen?.at>lastChime){lastChime=s.lastOmen.at;sound(s.lastOmen.positive?'blessing':'curse')}
  if(s.gateSound?.t>clang){clang=s.gateSound.t;if(dist(s.gateSound,focus)<focus.zoom)sound('gate')}
  if(s.breach?.t>crash){crash=s.breach.t;if(dist(s.breach,focus)<focus.zoom*1.35)sound('breach')}
@@ -1900,7 +1966,7 @@ export function battle(s,prefs,api){
  }
  frame=requestAnimationFrame(loop)
  }
- scene.draw(ui);relicHUD.mark();drawMap();hudUpdate();prev=performance.now();frame=requestAnimationFrame(loop)
+ scene.draw(ui);relicHUD.mark();markLegends(s,scene,canvas,ui.sel);drawMap();hudUpdate();prev=performance.now();frame=requestAnimationFrame(loop)
  if(scene.renderer==='Compatibility')notify('Compatibility mode · 2D map')
  return {s,act,key,escape,blur,lock(v){locked=v;foldPhone();blur();hideTip();if(v)closeDrawer();else{if(preferenceSpeed!==+prefs.speed){preferenceSpeed=+prefs.speed;speed=preferenceSpeed}refresh()}prev=performance.now()},syncNavigation,dispose(){hud.style.removeProperty("visibility");dead=true;cancelAnimationFrame(frame);abort.abort();scene.dispose();hud.innerHTML='';closeDrawer();sound('clear')}}
 }

@@ -1,3 +1,4 @@
+import {due} from './lifespan.js'
 // The age browser and the construction palette share one source of prices,
 // requirements and monument effects. No resources are spent by browsing.
 import {all,items,eras,roman,B,R} from './world.js'
@@ -75,7 +76,8 @@ export function eraPanel(s,p,pic){
     <div>${(unlocks.length?unlocks:all('warriors').filter(i=>i.req===era)).slice(0,5).map(i=>'<span data-tip="'+esc(i.title)+'" aria-label="'+esc(i.title)+'">'+pic(i,era)+'</span>').join('')}</div></div>
   </article>`
  }
- return frame(s,p,false,`<div class="fpIntro"><h2>Monuments of the realm</h2><p>Complete one monument each era to gain its bonus. Modernize buildings before they fall three eras behind.</p></div>
+ const atRisk=p.era<eras.length?due(s,p):0
+ return frame(s,p,false,`<div class="fpIntro"><h2>Monuments of the realm</h2><p>${atRisk?atRisk+(atRisk===1?' soldier will die':' soldiers will die')+' on advancement. Carry an Immortal Stone in each bag to prevent this.':'Soldiers serve two eras. Modernize buildings before they fall three eras behind.'}</p></div>
   <div class="fpCards">${eras.map(card).join('')}</div>
   <footer>${eras.map((name,j)=>button('showera-'+(j+1),roman[j+1],p.era===j+1?'here':'','View '+name)).join('')}</footer>`)
 }
