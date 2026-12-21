@@ -1,0 +1,1906 @@
+import {openPeople} from './people.js'
+import {squadOrder} from './sim.js'
+import {readyFor,missingRole,hand} from './squad-orders.js'
+import {squadPanel,prompts,markSweep,refreshAttack} from './squad-panel.js'
+import {mountRelicHUD,unitRelicHint} from './relic-hud.js'
+import {fitLots,reachFor,openAngle} from './framing.js'
+import {norseDialog,hallKey} from './norse-orders.js'
+import {norseAction,norseEvent} from './vikingCiv.js'
+import {musterOptions,musterViking,norseBuildings} from './vikingMuster.js'
+import {capacity,isLongship,isVessel,embark,disembark,manSails,detonate} from './longships.js'
+import {convert,shopper,openShop} from './sim.js'
+import {mountExchange} from './exchange.js'
+import {discount,inReach as exchangeReach} from './smith.js'
+import {formations,spacing,facing,centre,arrange} from './formations.js'
+import {tactician,emblemFor} from './formation-board.js'
+import {north,traits,ravenMark,ravenButton,updateRaven,raiders,ravenGuide,drawRaven,tribes,clanInk,nextClan} from './raven.js'
+import {ravenArt} from './raven-stills.js'
+import {HORSE_COST,HORSE_HP,canRide,cavalry,changeRide,nearbyHorse,nearbyStable,planRide} from './mounts.js'
+import {vents,eruption,exposed} from './caldera.js'
+import {updateSite} from './placement.js'
+import {touchCommand} from './command.js'
+import {phone,makePhoneHUD,phonePrompt,updatePhone} from './phone.js'
+import {isFort,isReady,isGate,isLine,isWall,foot,garrison,manWall,slots,at,span,wallPlan,ends} from './walls.js'
+import {centerIcon,galleryIcon,categoryIcon,researchPic,bill} from './insignia.js'
+import {stills as baseStills} from './stills.js'
+import {cityArt} from './city-stills.js'
+import {byzantineArt} from './byzantine-stills.js'
+import {byzantineKey} from './byzantineStyle.js'
+import {fieldGroup as availableDrills,drill} from './field-orders.js'
+import {rule} from './building-rules.js'
+import {buildingBook,bindBook} from './buildings-book.js'
+import {ledgerPage} from './city-ledger.js'
+import {warehouse} from './warehouse.js'
+import {supplyOrder} from './supply.js'
+const stills={...baseStills,...cityArt,...byzantineArt}
+import {warcry,recallHero,lineBuild,fieldInfo} from './sim.js'
+import {armsShop,roster,elites,items,eras,ranks,rank,R,B,worker,main,all,by,maps,modes,goal,roman,clamp,dist,isBuild,isUnit,isTech,passive,nations} from './world.js'
+import {courtPage,rulerSeal,portrait} from './court.js'
+import {alive,guard,region,title,proposals} from './realm.js'
+import {shelter,weatherIll} from './exposure.js'
+import {freeCities,status} from './envoy.js'
+import {tradeOffers,trade as transferGoods} from './independent.js'
+import {hostile} from './alliance.js'
+import {sign,step,contract,choices,eligible,fee,missing,produce,unqueue,resultText,placeReason,build,modern,modernCost,order,equip,owned,message} from './sim.js'
+import {view} from './view.js'
+import {$,esc,button,round,ico,badge,timeStr,cap,costText} from './ui.js'
+import {emblem,staff,council} from './council.js'
+import {sound,ambience} from './sound.js'
+
+import {makeHUD,updateGoals,resources,production,squadBar,houseMark,relief} from './navigation.js'
+import {fieldUpdate,eraPanel,battleReport,centerEra} from './full-panel.js'
+import {pathIcon,roadCatalog,roadTools} from './road-tools.js'
+import {mountArmory} from './armory.js'
+import {canPack,packLevel,bagSize,wares} from './treasure.js'
+import {describeFighter} from './combat.js'
+import {pointsLeft,castSkill,skills,equippedSkill} from './talents.js'
+const artFor=(i,era=1)=>{
+ const level=i===B[7]?Math.min(5,era):i===B[3]?Math.min(2,era):1
+ const asset=({[B[1].id]:'house',[B[3].id]:'granary',[B[4].id]:'market',[B[7].id]:'farm',[B[30].id]:'port',[B[42].id]:'outpost',[items[511].id]:'cathedral'})[i?.id]||i?.artKey
+ return asset&&asset+(level>1?level:'')
+}
+const pic=(i,era=1)=>i&&isTech(i)?researchPic(i):stills[artFor(i,era)]?'<span class="pic renderPic '+artFor(i,era)+'"></span>':i&&(isBuild(i)||isUnit(i))?'<span class="pic"><i style="background-position:'+i.id%20*100/19+'% '+Math.floor(i.id/20)*100/29+'%"></i></span>':'<span class="pic">'+ico(i?.i||'banner')+'</span>'
+const cmd=(act,key,name,hint,on=false)=>{
+ if(phone)name=({'Armoury':'Gear','Send boat':'Boat','Next food':'Next','Post troops':'Garrison','Defenders':'Guards','All options':'Options','Explorator':'Scout','Stand down':'Recall','Lock gate':'Lock','Hold patrol':'Hold'})[name]||name
+ const gold={rebuild:19,fortify:12,wallcrew:21,latch:20,patrol:13,walls:19,court:23,kit:21,attack:12,trade:9,army:12,base:16}
+ const hot={shopvisit:'F7',shoplist:'F7',court:'L',attack:'T',kit:'U',focusSkill:'F6',stop:'X',build:'B',move:'Y',form:'Z',army:'F',workers:'G'}
+ return button(act,(act==='form'?emblemFor(name):act==='road-earth'?pathIcon('earth'):act==='modern'?ico('advance'):act in gold?relief(gold[act]):typeof key==='string'?ico(key):pic(key))+'<span>'+esc(name)+'</span>'+(hot[act]?'<kbd>'+hot[act]+'</kbd>':''),'cmd'+(on?' on':''),hint)
+}
+function remains(u,details=false){
+ const pile=u.spoils||[],n=pile.length
+ if(!n&&!u.loot)return 'Empty · Clear remains'
+ const summary=n+(n===1?' item':' items')+' · '+(u.loot||0)+' gold'
+ if(!details||!n)return summary
+ const names=pile.slice(0,4).map(t=>wares[t.key]?.name||'Item')
+ return summary+'<br>'+names.join(', ')+(n>4?' +'+(n-4)+' more':'')
+}
+const bagFull=u=>(u.bag?.length||0)>=bagSize(u)
+function fieldReport(a){
+ const c=a.command
+ if(a.dead)return 'Fallen'
+ if(!c)return 'Computer'
+ return (c.style==='caesar'?'Caesar':'Napoleon')+' · '+c.phase+(c.wave?' · Wave '+c.wave:'')
+}
+const weatherKey={Sun:'sun',Rain:'rain',Snow:'snow',Fog:'cloud',Drought:'sun',Wind:'wind',Blizzard:'snow'}
+const mapInk=['#51b5ff','#ff5446','#d687ff','#00e6bc']
+const gameNames={sheep:'Sheep',deer:'Deer',fish:'Fish shoal'}
+const wildWork={sheep:'Gather',deer:'Hunt',fish:'Fish'}
+const resourceNames={wood:'Forest',stone:'Stone outcrop',iron:'Iron ore',food:'Wild berries',gold:'Gold deposit'}
+const facts=['Train people, supply troops and heal.','Build structures and siege engines.','Build defences and monuments.','Train soldiers and temper equipment.','Pay troops and finance research.','Spend 30 faith to bless your army.','Spend 35 influence to rally your army.']
+const labels={hold:'Holding ground',sweep:'Searching for loot',treat:'Treating the wounded',visit:'Visiting the Arms Exchange',rampart:'Rampart duty',walk:'Moving',attack:'Attacking',march:'Attack move',gather:'Gathering',drop:'Delivering',build:'Building',idle:'Ready',loot:'Looting',bury:'Clearing remains',upgrade:'Modernizing',upgradeSite:'Modernizing'}
+const categories={'Common':[1,7,10,13,14,26,71,27,29,31,34,49,35,3,8,30,64,65,68,70],'Industry':[58,59,60,61,62,63],'Economy':B.map((v,k)=>v.k==='Economic'?k:-1).filter(k=>k>=0),'Military':B.map((v,k)=>v.k==='Military'?k:-1).filter(k=>k>=0),'Defence':B.map((v,k)=>v.k==='Defence'?k:-1).filter(k=>k>=0),'Civic':B.map((v,k)=>(v.civic||['Religious','Technology','Victory'].includes(v.k))?k:-1).filter(k=>k>=0),'Castles':[]}
+const benefits=['Train workers and scouts, collect taxes and receive supplies.','4 beds and 5 population spaces. Modernize for 1 bed and 2 spaces per era. Extend in court for 3 more of each.','Nearby workers deliver goods here.','+8% farm yield, +12% at level 2. Accepts deliveries.','+0.85 gold per second. Hire vendors.','+1.7 gold per second. Hire mercenaries.','+8% farm yield. Train oxen.','Each level adds 10% of base yield up to level 5. Build near water for +25%.','+30% yield for farms within 10 m. Overlap counts once.','+24% farm yield. Host banquets from the Settlement tab.','0.4 wood/s · Max 0.5/s. Accepts deliveries.','0.3 wood/s · Max 0.5/s.','0.3 wood/s · Max 0.5/s.','0.4 stone/s · Max 0.5/s. Accepts deliveries.','0.4 iron/s · Max 0.5/s. Accepts deliveries.','0.3 iron/s · Max 0.5/s.','+1.1 food per second.','+1.45 food per second.','+1 food per second.',...Array(7).fill('Local trade generates 0.7 gold per second.'),'Train infantry, archers and national units.','Train archers and research ranged equipment.','Train cavalry. Warriors within 8 m can mount for 60 food.','Construct siege machines and train engineers.','Build on a riverbank to launch ships.','Temper troop equipment and research weapons.','Research troop armour.','Set Fire, Ice or Power stones in your troops’ gear.','Heals nearby troops. Train medics.','Provides faith and blesses nearby troops.','Clears nearby remains. Train gravediggers.','Clears nearby remains.','Heals and cures nearby troops.','Research advanced and national technologies.','Recruit foreign troops.','+0.5 influence per second.','Defends the surrounding area.','Blocks passage.','Stone fortification.','Leave an opening through your walls.','Fires arrows at nearby enemies.','Fortified training centre.','Heavy defensive strongpoint.','Fires arrows at nearby enemies.','Reinforced timber defence.','Fires arrows at nearby enemies.','+8 population. Mobilize levies.','Train soldiers.','+0.7 food per second.','Watch the river approaches.','Open passage through a timber wall.','+0.25 influence and 0.7 gold per second.']
+function describe(i){
+ if(i.civic)return i.t
+ if(isFort(i))return (isLine(i)?'Click a start and end to build a line. ':isGate(i)?'Opens for friendly units. ':'A round defensive platform. ')+'Supports three foot soldiers. Right-click to post troops.'
+ if(i.s==='buildings')return benefits[B.indexOf(i)]||i.t
+ if(isTech(i)||i.s==='monuments')return resultText(i)
+ if(i.s==='castles')return 'Defends the area, houses 6 and trains a garrison.'
+ if(i.s==='ubuild')return 'Unlocks national research and recruitment.'
+ return i.m.HP+' HP'+(parseInt(i.m.Attack)?' · '+parseInt(i.m.Attack)+' attack':'')+' · '+i.pop+' population'
+}
+const deckMaterial=i=>[B[43],B[50],B[56]].includes(i)?B[43]:B[44]
+function costMini(cost){return Object.entries(cost).map(([k,v])=>v+' '+k).join(' · ')||'Free'}
+function native(p,i){return norseBuildings(p).find(b=>b.item===i)}
+const modelKey=u=>hallKey(u)||u?.viking
+function hint(i,p){const a=native(p,i);if(a)return '<b>'+esc(a.name)+'</b><br>'+esc(a.description)+'<br>'+costText(fee(p,i));return '<b>'+esc(i.title)+'</b> · '+i.seconds+' s<br>'+esc(describe(i))+'<br>'+costText(fee(p,i))+(i.req>p.era?'<br>Unlocks in Era '+roman[i.req]:'')}
+export function battle(s,prefs,api){
+ const fullNav=()=>prefs.navigation!=='short'
+ const {pause,notify,tipAt,hideTip,split,ending}=api
+ const {size,mapScale:spanFactor,volcano}=s.map,ink=Math.sqrt(spanFactor)
+ let p=s.players[0],home=s.map.bases[0],focus={...home,z:home.z+1.8,angle:-.185,tilt:.738,zoom:29.8}
+ const ui={sel:[s.things.find(v=>v.def===main.id&&v.team===0)],hover:null,plan:null,rect:null,point:null,angle:0,issue:'',marker:null}
+ const front=s.index.get(p.frontGate)
+ const reach=()=>reachFor(size,innerWidth,innerHeight,phone)
+ function townView(){
+  const ring=s.things.filter(v=>v.kind==='b'&&v.team===0&&Math.hypot(v.x-home.x,v.z-home.z)<29)
+  const lots=ring.map(v=>({x:v.x,z:v.z,r:Math.max(v.r,(v.span||0)/2),h:isWall(v)?5:v.keep?9:Math.min(10,Math.max(3,v.r*1.35))}))
+  if(!lots.length)lots.push({x:home.x,z:home.z,r:14,h:4})
+  return fitLots(lots,-.298,.746,innerWidth,innerHeight,phone,reach(),30)
+ }
+ function fitSelection(){
+   const lots=ui.sel.filter(v=>v.kind==='u'||v.kind==='b'||v.species||v.kind==='horse').map(v=>({
+     x:v.x,z:v.z,r:Math.max(v.r||.65,(v.span||0)/2),h:scene.heightOf(v),
+     lift:scene.ground(v.x,v.z)-.95+(v.lift||0)
+   }))
+   Object.assign(focus,lots.length?fitLots(lots,focus.angle,.711,innerWidth,innerHeight,phone,reach(),10):townView())
+   navMap().classList.remove('largeMap');refresh()
+ }
+ if(s.cfg.defences==='citadel'){
+ Object.assign(focus,townView())
+ }else if(isReady(front)){
+ const raid=!!s.raid
+ Object.assign(focus,{x:front.x+(raid?2.5:-4.4),z:front.z+.2,angle:1.13,tilt:.685,zoom:raid?23.5:28.2});ui.sel=[front]
+ }
+ const outbreak=s.index.get(s.outbreak)
+ if(outbreak?.burn&&outbreak.kind==='b'){
+ Object.assign(focus,{x:outbreak.x,z:outbreak.z-.1,angle:-.46,tilt:.48,zoom:17.2});ui.sel=[outbreak]
+ }
+ const scene=view(s,prefs,focus),hud=$('#hud'),drawer=$('#drawer'),canvas=$('#layer')
+ let frame,prev=performance.now(),preferenceSpeed=+prefs.speed,bank=0,locked=false,paused=false,dead=false,speed=+prefs.speed,mode='',drawerMode='',filter='Common',down=null,dragMini=false,keys=new Set(),groups=s.groups??(s.groups={}),pointer=null,lastRain=false,lastAttack=-5,dirty=true,lastUI=-1000,endingShown=false,hasSplit=false,lastSig='',lastTop='',lastDock='',lastFeed='',lastPause='',lastMini=-1
+ let cleanupKit=null,mapAngle=Math.PI/4,lastSelection='',lastGoals='',lastSelect=0,lastDef=-1,courtTab='city'
+ const abort=new AbortController(),on=(el,name,fn,opts={})=>el.addEventListener(name,fn,{...opts,signal:abort.signal})
+ const fullTouch=()=>phone&&fullNav()
+ const box=touchCommand(hud,abort.signal)
+ const own=(u)=>u&&u.team===0&&u.hp>0,selected=()=>ui.sel.filter(own),units=()=>selected().filter(t=>t.kind==='u')
+ const boats=()=>owned(s,p,(v,d)=>v.kind==='u'&&d.role==='fishing')
+ const clans=tribes(s),lastRaid=new Map(clans.map(a=>[a.id,a.raids]))
+ let reportClan=nextClan(s),reportScroll=0
+ let wildCursor=0,lakeNo=0,nmenu=null
+ const nordic=()=>p.norse&&p.nation==='Vikings'&&!p.dead
+ function showNorse(tab='muster',local=null,hold=false){
+  if(!nordic())return notify('Choose Vikings in a new skirmish to open the Norse realm')
+  const sc=hold?drawer.querySelector('.rScroll')?.scrollTop||0:0
+  if(drawerMode!=='norse')cancel()
+  if(!hold)nmenu={tab,station:local?.id,hall:ui.sel[0]?.viking==='hall'?ui.sel[0].id:null}
+  drawer.className='court foreign';drawerMode='norse';drawer.hidden=false
+  drawer.innerHTML=norseDialog(s,p,nmenu,pic,fee)
+  drawer.querySelector('.rScroll').scrollTop=sc
+  hideTip();refresh()
+ }
+ const people=()=>owned(s,p,(u,i)=>i.civ&&u.kind==='u'&&!i.ship)
+ const setText=(id,text)=>{let e=$(id);if(e&&e.textContent!==String(text))e.textContent=text}
+ function refresh(){dirty=true;lastDock='';lastUI=-1000}
+ function foldPhone(){
+  if(!phone)return
+  $('.pPocket').hidden=true
+  $('.missions').classList.add('folded')
+  navMap().classList.remove('largeMap')
+ }
+ let roads=null
+ function cancel(){relicHUD.reset();box.reset();ui.preview=null;ui.placed=false;roads?.close();roads=null;foldPhone();navMap().classList.remove('largeMap');mode='';ui.plan=null;ui.start=null;ui.flip=false;ui.line=null;ui.issue='';ui.point=null;ui.rect=null;canvas.style.cursor='default';down=null;closeDrawer();hideTip();refresh()}
+ function selectGroup(arr,shift,tap){
+  const next=box.merge(units(),arr,shift,tap)
+  if(mode==='selectbox'&&box.add){
+   ui.sel=next;ui.horse=null;ui.rect=null;refresh()
+  }else sel(next)
+ }
+ function sel(arr){
+  // Loose horses are not soldiers. Keep them out of control groups and orders.
+  ui.horse=arr[0]?.kind==='horse'?arr[0]:null
+  ui.sel=ui.horse?[]:arr.filter(Boolean);cancel()
+ }
+ const rider=v=>v.kind==='u'&&v.hp>0&&!v.riding&&!v.post&&!v.up&&!v.wallAt&&!v.fall&&!(v.lift>0)&&canRide(items[v.def])
+ const nearestRider=(target,group=s.things)=>group.filter(v=>own(v)&&rider(v)).sort((a,b)=>dist(a,target)-dist(b,target))[0]
+ function takeHorse(h,v){
+  if(!h?.hp||!s.horses?.includes(h)){sel([]);notify('This horse has gone');return}
+  if(!v){notify('Select a warrior on foot');return}
+  sel([v])
+  if(dist(v,h)>5){
+   rally({x:h.x,z:h.z})
+   notify('Moving to horse · Mount within 5 m');return
+  }
+  notify(changeRide(s,p,[v],true,h))
+ }
+ function jump(v){if(v){focus.x=clamp(v.x,1,size-1);focus.z=clamp(v.z+1.8,1,size-1);dirty=true}}
+ if(!document.getElementById('skArt')){
+  const sheet=document.createElement('style');sheet.id='skArt'
+  sheet.textContent=Object.entries({...stills,...ravenArt}).map(([k,v])=>'.ftFigure.'+k+',.pic.renderPic.'+k+'::before{background-image:url('+v+')}').join('')
+  document.head.append(sheet)
+ }
+ hud.classList.remove('layingRoad')
+ hud.innerHTML=phone?makePhoneHUD(s,p):makeHUD(s,p,hint)
+ if(phone)hud.querySelector('.pBook > nav').insertAdjacentHTML('afterbegin',button('people',ico('people')+'<span>People</span>','','Meet the townsfolk')+button('reports',ico('battle')+'<span>Report</span>','fullOnly','Battle statistics'))
+ const relicHUD=mountRelicHUD({s,scene,hud,focus,ui,canvas,phone,home,reach,notify,refresh})
+ // Keep simulation, view, map, and current units alive during a layout switch.
+ function syncNavigation(initial=false){
+  const next=fullNav()?'Short':'Full'
+  if(!initial){cancel();lastPause=''}
+  hud.dataset.navigation=fullNav()?'full':'short'
+  const eraButton=hud.querySelector('#eraNo').closest('button')
+  eraButton.dataset.act=fullNav()?'progress':'age'
+  eraButton.dataset.tip=fullNav()?'Era progression · View requirements and bonuses':'Advance the era'
+  eraButton.setAttribute('aria-label',eraButton.dataset.tip)
+  hud.querySelectorAll('.fullOnly').forEach(el=>el.hidden=!fullNav())
+  const toggle=hud.querySelector('.navSwitch')
+  toggle.querySelector('span').textContent=next
+  const label='Switch to '+next+' navigation'
+  toggle.dataset.tip=label+(phone?'':' · Shift + N')
+  toggle.setAttribute('aria-label',label)
+  if(phone){
+   hud.dataset.zoom=fullNav()?(prefs.zoomSide||'right'):'right'
+   hud.querySelector('.blueprint').hidden=true
+  }
+ }
+ syncNavigation(true)
+ const peaks=vents(s.map)
+ let lavaButton,priorPhase='',peakIndex=-1
+ if(volcano){
+  const icon='<svg viewBox="0 0 42 38" aria-hidden="true"><path fill="#673223" stroke="#ffe0a6" stroke-width="1.5" d="M2 32L12 21L16 13H26L30 21L40 32Z"/><path fill="#ff8645" d="M9 29L17 14H25L32 27L23 21L22 30L18 21Z"/><path d="M13 8L10 5M21 7L22 1M29 9L34 5" stroke="#ffb25d" stroke-width="2.6" stroke-linecap="round"/></svg>'
+  const help=(peaks.length>1?'Cycle through '+peaks.length+' volcanoes':'Focus volcano')+(phone?'':' · Shift + V')+'<br>Every 2 years, lava burns units and buildings within ' + volcano.r + ' m. Leave the ring before the countdown ends.'
+  const template=button('volcano',icon+'<span><b id="lavaState"></b><small id="lavaRange">' + (peaks.length>1?peaks.length+' × '+volcano.r+' m':volcano.r+' m radius') + '</small></span><strong id="lavaTime"></strong>','lavaClock',help)
+  if(phone)hud.insertAdjacentHTML('beforeend',template)
+  else $('.missions').insertAdjacentHTML('afterend',template)
+  lavaButton=$('.lavaClock')
+ }
+ function updateVolcano(){
+  const a=eruption(s),status=a.active?'active':a.warning?'warning':'dormant'
+  if(priorPhase!==status){
+   lavaButton.dataset.phase=status
+   setText('#lavaState',a.active?'Erupting':a.warning?'Evacuate':'Volcano')
+   if(a.warning||a.active){
+    sound(a.active?'eruption':'tremor')
+    notify(a.active?'Lava is burning the ' + volcano.r + ' m zone':'Eruption in '+Math.ceil(a.remaining)+' s · Move beyond ' + volcano.r + ' m')
+   }
+   priorPhase=status
+  }
+  setText('#lavaTime',timeStr(Math.ceil(a.active?a.ends:a.remaining)))
+ }
+ if(phone){
+  on(hud,'click',e=>{
+   if(e.target.matches('.pPocket,.cartography'))foldPhone()
+  })
+  on(canvas,'pointerdown',()=>$('.missions').classList.add('folded'),{capture:true})
+ }
+ const navMap=()=>$('.cartography')
+ function turnMap(){
+ $('.compass').style.transform='rotate('+mapAngle+'rad)'
+ $('.north').style.transform='translate(-50%,-50%) rotate('+mapAngle+'rad) translateY(calc(-1 * var(--compassR))) rotate('+(-mapAngle)+'rad)'
+ }
+ turnMap()
+ const mini=$('#mini'),mapctx=mini.getContext('2d'),mapBG=document.createElement('canvas');mapBG.width=mapBG.height=600
+ const bg=mapBG.getContext('2d'),ms=600/size
+ function baseMap(){
+ bg.setTransform(ms,0,0,ms,0,0)
+ let winter=s.w.winter
+ bg.fillStyle=winter?'#aabac4':s.cfg.biome==='oasis'?'#98825d':'#5d7354';bg.fillRect(0,0,size,size)
+ const pitch=2*spanFactor
+ for(let z=0;z<size;z+=pitch)for(let x=0;x<size;x+=pitch){bg.fillStyle='rgba(62,46,24,'+Math.min(.4,s.map.height(x,z)*.066)+')';bg.fillRect(x,z,pitch,pitch)}
+ for(let z=0;z<size;z+=.4){let x=s.map.river(z),r=s.map.half(z);bg.fillStyle=winter?'#a4ced3':'#24485e';bg.fillRect(x-r,z,2*r,.8);if(s.map.bridges.some(v=>Math.abs(v-z)<2)) {bg.fillStyle='#d5ba88';bg.fillRect(x-r-1,z,2*r+2,.85)}}
+ for(let v of s.nodes)if(v.amount>0){bg.fillStyle=({wood:'#243a31',stone:'#bdbfb5',gold:'#ffd554',food:'#a4352f',iron:'#784835'})[v.type];bg.beginPath();bg.arc(v.x,v.z,v.r*ink,0,7);bg.fill()}
+ }
+ function drawMap(){
+ if(lastMini!==Math.floor(s.time/5)){baseMap();lastMini=Math.floor(s.time/5)}
+ let m=mapctx;m.setTransform(1,0,0,1,0,0);m.drawImage(mapBG,0,0);m.setTransform(ms,0,0,ms,0,0)
+ for(const clan of clans)mapInk[clan.id]=clanInk(clan)
+ for(const town of s.towns)mapInk[town.id]=hostile(s,0,town.id)?'#ed725b':town.contract?.employer===0?'#84f1bd':'#f1cb80'
+ for(const r of s.roads){
+  m.strokeStyle=r.type==='timber'?'#d8a56a':r.type==='stone'?'#dbd7c8':'#c6a575'
+  m.lineWidth=Math.max(.56*ink,r.width*.52);m.beginPath();m.moveTo(r.a.x,r.a.z);m.lineTo(r.b.x,r.b.z);m.stroke()
+ }
+ for(let v of s.wild)if(v.amount>0){
+  m.fillStyle=({sheep:'#fff7dd',deer:'#dba05e',fish:'#70e8f7'})[v.species];m.strokeStyle='#1b2b30';m.lineWidth=.42*ink
+  m.beginPath();m.arc(v.x,v.z,(v.species==='fish'?1.38:.97)*ink,0,Math.PI*2);m.fill();m.stroke()
+  if(ui.sel[0]===v){m.lineWidth=.72*ink;m.strokeStyle='#fff9db';m.beginPath();m.arc(v.x,v.z,3.8*ink,0,Math.PI*2);m.stroke()}
+ }
+ for(let u of s.things)if(u.hp>0){
+ if(isWall(u)){
+ const [a,b]=ends(u)
+ m.strokeStyle=mapInk[u.team];m.lineWidth=(isGate(items[u.def])?2.6:1.45)*ink;m.beginPath();m.moveTo(a.x,a.z);m.lineTo(b.x,b.z);m.stroke()
+ if(!isGate(items[u.def]))continue
+ }
+ let r=(u.kind==='b'?Math.max(1.6,u.r*.75):1.28)*ink;m.fillStyle=mapInk[u.team];m.strokeStyle='#101922';m.lineWidth=.48*ink;m.fillRect(u.x-r,u.z-r,2*r,2*r);m.strokeRect(u.x-r,u.z-r,2*r,2*r)
+ if(ui.sel.includes(u)){
+ m.strokeStyle='#fff9db';m.lineWidth=.85*ink;m.beginPath();m.arc(u.x,u.z,r+1.25*ink,0,Math.PI*2);m.stroke()
+ }
+ if(u.royal&&!u.team){m.strokeStyle='#ffec8c';m.beginPath();m.arc(u.x,u.z,2.7*ink,0,Math.PI*2);m.stroke()}
+ if(u.def===main.id){m.lineWidth=spanFactor;m.strokeStyle='#ffdd86';r+=spanFactor;m.strokeRect(u.x-r,u.z-r,2*r,2*r)}
+ }
+ for(const town of s.towns)if(!town.dead){
+  m.save();m.translate(town.x,town.z);m.scale(spanFactor,spanFactor)
+  m.fillStyle='#19202a';m.strokeStyle=mapInk[town.id];m.lineWidth=1.1
+  m.beginPath();m.moveTo(0,-5);m.lineTo(5,0);m.lineTo(0,5);m.lineTo(-5,0);m.closePath();m.fill();m.stroke()
+  m.fillStyle=mapInk[town.id];m.fillRect(-2,-1.7,1,3.3);m.fillRect(1,-1.7,1,3.3);m.fillRect(-1,-.8,2,2.4);m.restore()
+ }
+ drawRaven(s,m,spanFactor)
+ relicHUD.drawMap(m,spanFactor,mapAngle,navMap().classList.contains('largeMap'))
+ if(p.court.crown||s.claims.some(v=>v>=0))for(let j=0;j<3;j++){
+ let owner=s.claims[j],z=s.map.bridges[j],x=s.map.river(z)
+ m.save();m.translate(x,z);m.scale(spanFactor,spanFactor);m.rotate(Math.PI/4);m.strokeStyle='#fce1a6';m.fillStyle=owner>=0&&s.players[owner]&&!s.players[owner].dead?s.players[owner].color:'#342b24'
+ m.lineWidth=.85;m.fillRect(-2.2,-2.2,4.4,4.4);m.strokeRect(-2.2,-2.2,4.4,4.4);m.restore()
+ }
+ for(const volcano of peaks){
+  const a=eruption(s),hot=a.active||a.warning
+  m.save();m.translate(volcano.x,volcano.z);m.rotate(-mapAngle)
+  m.beginPath();m.arc(0,0,volcano.r,0,Math.PI*2);m.fillStyle=hot?'#ff3d16bf':'#7e302b8f';m.fill()
+  m.strokeStyle=hot?'#ffea7e':'#ffb979';m.lineWidth=spanFactor*.58;m.stroke()
+  const glyph=Math.min(spanFactor,volcano.r/5.6);m.scale(glyph,glyph);m.beginPath();m.moveTo(0,-4.7);m.lineTo(4.5,3.4);m.lineTo(-4.5,3.4);m.closePath()
+  m.fillStyle='#ff6c33';m.fill();m.lineWidth=1.35;m.strokeStyle='#210d0e';m.stroke()
+  m.fillStyle='#fff1ab';m.fillRect(-.85,-1.7,1.7,3.6);m.restore()
+ }
+ m.beginPath();m.strokeStyle='#fff8dc';m.lineWidth=.9*spanFactor
+ for(let [x,y] of [[0,0],[innerWidth,0],[innerWidth,innerHeight],[0,innerHeight]]){
+ let v=scene.unproject(x,y);m.lineTo(v.x,v.z)
+ }
+ m.closePath();m.stroke()
+ }
+ function hudUpdate(){
+ roads?.refresh()
+ if(volcano)updateVolcano()
+ setText('#clock',timeStr(s.time))
+ setText('#sealInfo',alive(s,p)?(p.court.crown?'Kingdom':'City')+' · '+Math.floor(p.court.approval)+'% loyalty':'Appoint successor')
+ setText('#population',p.pop+'/'+p.cap)
+ const goals=updateGoals(s,p)
+ if(s.endless)setText(phone?'.missions h3':'.targetHeader strong','Endless')
+ setText('#objective',goals.todo);setText('#tally',goals.tally.replaceAll(' ',''))
+ if(lastGoals!==goals.html){lastGoals=goals.html;$('#steps').innerHTML=phone?lastGoals.replaceAll(' · Shift + F',''):lastGoals}
+ resources(s,p,people(),hud,hint,facts)
+ if(!phone&&fullNav())fieldUpdate(hud,s,p)
+ production(s,p,$('.production'),pic)
+ if(drawerMode==='orders')refreshAttack(s,units(),drawer)
+ squadBar(s,groups,units(),$('#teams'),pic)
+ const sig=s.players.map(a=>[a.nation,a.era,a.dead,a.court.face,fieldReport(a)].join('')).join('')+s.w.kind+s.w.season+p.court.crown+clans.map(a=>+a.dead).join('')
+ if(lastTop!==sig){
+ lastTop=sig;$('.lordSeal').innerHTML=rulerSeal(p);setText('#sealInfo',alive(s,p)?(p.court.crown?'Kingdom':'City')+' · '+Math.floor(p.court.approval)+'% loyalty':'Appoint successor')
+ $('#nameplate').innerHTML=houseMark(s,p)
+ $('.mapKey').innerHTML=s.players.map(a=>button(a.id?'rival-'+a.id:'base','<i style="background:'+mapInk[a.id]+'"></i>'+esc(a.nation),'',a.dead?'View fallen settlement':a.id?fieldReport(a):'Go to '+a.nation)).join('')
+ $('#eraNo').innerHTML='<b>'+roman[p.era]+'</b><small>'+esc(eras[p.era-1])+'</small>'
+ $('#nameplate').dataset.tip=passive[nations.indexOf(p.nation)]+'<br>Return home · H'
+ $('.roster').innerHTML=s.players.slice(1).map(a=>button('rival-'+a.id,badge(a.nation)+'<em>'+a.nation+'<small>'+fieldReport(a)+'</small></em><span>'+(a.dead?'Fallen':roman[a.era])+'</span>','','View '+a.nation+' · '+fieldReport(a))).join('')
+ if(nordic())$('.roster').innerHTML+=button('norse',ico('shield')+'Norse realm','eOpen','Viking orders · Shift + K')
+ if(s.towns.length)$('.roster').innerHTML+=button('envoy',ico('keep')+'Free cities','eOpen','Free cities · Trade and alliances · Shift + I')
+ $('.mapKey').insertAdjacentHTML('beforeend',button('relics','<i class="relicKey"></i>Relics','','Find next relic · Orange fire, blue ice, green poison'))
+ if(s.map.lakes?.length)$('.mapKey').insertAdjacentHTML('beforeend',button('lake','<i style="background:#57c2ce"></i>Lakes','','Visit next lake · Shift + L'))
+ if(s.vikings){
+  $('.roster').insertAdjacentHTML('beforeend',ravenButton(phone))
+  $('.mapKey').insertAdjacentHTML('beforeend',button('ravens','<i style="background:'+clanInk(nextClan(s))+'"></i>Vikings','','Viking tribes · Winter raids'))
+ }
+ $('#weather').innerHTML=ico(weatherKey[s.w.kind])+'<div><b>'+s.w.season+'</b><span>'+s.w.kind+' · <i id="wind" style="font-style:normal"></i></span></div>'
+ }
+ if(s.vikings){
+  updateRaven(s,$('.ravenOpen'))
+  for(const a of clans)if(a.raids!==lastRaid.get(a.id)){
+   lastRaid.set(a.id,a.raids)
+   sound('raven')
+   notify(a.banner+' raid '+a.raids+' · '+(a.target===0?'Defend your realm':s.players[a.target]?.nation)+' · '+(phone?'More → Vikings':'Shift + J'))
+  }
+ }
+ let wind=Math.floor(s.w.wind*32)
+ setText('#wind',wind+' km/h')
+ $('#weather').dataset.tip='<b>'+s.w.kind+'</b><br>'+s.w.text+'<br>Wind blows east at '+wind+' km/h. Fire with the wind for more range.<br>Next · '+s.w.next+' in '+timeStr(Math.ceil(s.w.until))+'<br>Settlement council · C'
+ let st=fullTouch()+':'+box.add+':'+!!ui.start+':'+paused+':'+speed+':'+(ui.plan?.title||mode)
+ if(lastPause!==st){
+ lastPause=st;let e=$('.floating')
+ $('[data-act="freeze"]').innerHTML=ico(paused?'play':'pause')
+ setText('[data-act="speed"]',speed+'×')
+ e.hidden=!!(fullTouch()&&ui.plan)||(!paused&&!ui.plan&&!mode)
+ e.innerHTML=e.hidden?'':prompts[mode]?prompts[mode]+button('cancel',phone?ico('close'):'Cancel ×','','Cancel order'):fullTouch()&&mode==='selectbox'?box.prompt():phone?phonePrompt(paused,ui.plan,ui.start,mode):(paused?'Paused · Space to resume':ui.plan?isLine(ui.plan)?(ui.start?'Choose end · R flips ladders':'Choose wall start'):'Place '+(native(p,ui.plan)?.name||ui.plan.title)+' · R to rotate':mode==='attack'?'Attack · Choose an enemy or position':mode==='move'?'Move · Choose a destination':'')+(ui.plan||mode?button('cancel','Cancel ×',''):'')
+ }
+ if(phone){
+  updatePhone(hud,s,mode)
+  if(fullNav()){
+   const side=prefs.zoomSide||'right'
+   if(hud.dataset.zoom!==side)hud.dataset.zoom=side
+   updateSite(s,ui,hud,i=>pic(i,p.era),paused)
+   $('.pClear').hidden=!(ui.sel.length||ui.horse)||!!mode||!!ui.plan||!!roads
+  }
+ }
+ let feed=s.logs.filter(a=>s.time-a.time<(phone?3.5:6)).slice(0,phone?1:3).map(a=>'<div>'+esc(phone?a.msg.replace('N selects the gate · H returns home','Tap Gates to inspect the walls').replace('Shift + F calls two workers','Tap Douse fire to send workers').replace('Select foot soldiers, then right-click a wall','Select foot soldiers, then tap a wall'):a.msg)+'</div>').join('')
+ if(feed!==lastFeed){lastFeed=feed;$('.feed').innerHTML=feed}
+ dock()
+ relicHUD.update(!!(mode||drawerMode||ui.plan||roads))
+ }
+ function realmPic(i,era=p.era,u){
+  const key=i&&(!u||u.team===0)&&byzantineKey(prefs,p,i,u)
+  return key?pic({artKey:key+(era>1?Math.min(4,era):'')}):pic(i,era)
+ }
+ function dock(){
+ ui.sel=ui.sel.filter(u=>(!u.dead||ui.sel.length===1)&&s.index.has(u.id)&&(!u.team||!s.players[u.team].dead)&&!(u.kind==='node'&&u.amount<=0))
+ if(ui.horse&&(!ui.horse.hp||!s.horses?.includes(ui.horse)))ui.horse=null
+ let u=ui.horse||ui.sel[0],n=ui.horse?1:ui.sel.length,i=ui.horse?null:items[u?.def],f=!ui.horse&&own(u),b=u?.kind==='b',q=u?.queue?.[0]
+ const staff=isReady(u)?posted(u):[],duty=units().filter(v=>v.post),info=fieldInfo(s,u)
+ const horseHouse=f&&i===B[28]&&!u.site&&!u.up
+ const candidate=ui.horse||horseHouse?nearestRider(u):null
+ const inReach=candidate&&dist(candidate,u)<=(ui.horse?5:8)
+ const mountSource=f&&n===1&&rider(u)?u.horseHp?'Saddled':nearbyHorse(s,u)?'Loose horse':nearbyStable(s,u)?'Stable':'':null
+ const ridePlan=f&&n>1&&u?.kind==='u'?planRide(s,p,units()):null
+ const drills=f?availableDrills(s,ui.sel):[]
+ const carriers=f&&!b?units().filter(canPack):[]
+ const team=units()
+ const members=n>1&&team.length>1
+ const injured=members?team.filter(v=>v.hp<v.max).length:0
+ const spare=members?carriers.reduce((n,v)=>n+Math.max(0,bagSize(v)-(v.bag?.length||0)),0):0
+ const casters=carriers.filter(equippedSkill)
+ const ready=casters.filter(v=>!(v.skillReady>s.time))
+ const recharge=casters.length&&!ready.length?Math.ceil(Math.min(...casters.map(v=>v.skillReady))-s.time):0
+ let sig=[drills.map(d=>d.key+d.wait).join(),u?.focusSkill,u?.skillUntilPack>s.time,Math.ceil(Math.max(0,(u?.skillReady||0)-s.time)),u?.bag?.length,u?.spoils?.length,u?.loot,
+  casters.length,ready.length,recharge,canPack(u)&&packLevel(u),fullNav(),u?.attachment,u?.onboard,u?.nettedUntil>s.time,u?.sailsUntil>s.time,Math.max(0,Math.ceil((u?.sailsReady||0)-s.time)),Math.max(0,Math.ceil((u?.convertAt||0)-s.time)),u?.shieldUntil>s.time,u?.skillUntil>s.time,ridePlan?.cost,ridePlan?.count,ridePlan?.reason,mountSource,inReach,candidate?.id,q?.def,u?.era,u?.species==='fish'&&s.w.winter,u?.ward>s.time,u?.valor>s.time,u?.hero&&u.callAt>s.time,!!u?.burn,u?.dousing>s.time,u?.locked,staff.length,staff.some(v=>v.patrol),duty.length,duty.some(v=>v.patrol),u?.phase,info,ui.sel.map(v=>v.id+(v.riding?'R':v.horseHp?'H':'')).join('-'),u?.kind,u?.def,n,u?.task,u?.gear,u?.gem,!!u?.site,!!u?.up,p.era,s.formation,p.tech.length,u?.queue?.length,u?.kills,u?.nickname,mode,(u?.hp<u?.max)].join(':')
+ sig+=':'+injured+':'+spare+':'+s.w.kind
+ if(sig!==lastDock){
+ // Preserve a scrolled command row when a cooldown ticks during selection.
+ const previous=lastDock&&$('.orders')
+ const offset=previous&&(previous.scrollLeft||previous.scrollTop)?[previous.scrollLeft,previous.scrollTop]:null
+ lastDock=sig
+ let actions='',title='',sub='',icon=realmPic(i,u?.era,u)
+ if(!u){
+ title='Command';icon=pic(main);sub=maps[s.cfg.biome]
+ actions=cmd('base','keep','Manor','Train workers and scouts')+cmd('workers','worker','Workers','Select all workers')+cmd('barracks','barracks','Barracks','Train military units')+cmd('army','battle','Army','Select military units')
+ }else if(ui.horse){
+ title='Loose horse';icon='<span class="pic" style="position:relative">'+ico('horse')+'</span>'
+ sub=inReach?'Rider nearby · Free':'Free within 5 m'
+ actions=cmd('takehorse','horse',inReach?'Mount':'Send rider',inReach?'Mount the nearest warrior for free · +10% attack':'Send your closest warrior on foot to this horse, then select Mount')
+ actions+=cmd('army','battle','Army','Select military units')
+ }else if(u.kind==='node'){
+ title=gameNames[u.species]||resourceNames[u.type];sub=({fish:s.w.winter?'Ice fishing':'River fishing',sheep:'Livestock',deer:'Wild game'})[u.species]||(u.type==='food'?'Wild food':'Shared · 0.5/s max')
+ icon=pic(u.species?{artKey:u.species}:all('resources')[R.indexOf(u.type)])
+ actions=cmd('assign','worker',wildWork[u.species]||'Send worker',u.species==='fish'?'Send a worker to fish from the riverbank':'Assign the nearest available worker')
+ if(u.species==='fish'&&!s.w.winter)actions+=cmd('boatfish','river','Send boat','Send your closest fishing boat · 4 food per second')
+ if(u.species)actions+=cmd('inspect','guide','Inspect','Study this species in the 3D Gallery')
+ if(u.type==='food')actions+=cmd('wildlife','target','Next food','Find nearby sheep, deer or fish · Shift + G')
+ actions+=cmd('workers','people','Workers','Select workers')
+ }else if(u.dead){
+ title=u.kind==='corpse'?'Fallen '+(u.nickname||i.title):'Rubble';sub=u.kind==='corpse'?remains(u):'Destroyed'
+ if(isFort(i)&&!u.team)actions=cmd('rebuild','hammer','Rebuild','Rebuild here · '+costText(fee(p,i)))
+ if(u.kind==='corpse'){
+  actions=cmd('assign','shovel','Clear body','Send a worker to recover the loot and bury the fallen · '+remains(u,true))
+  if(u.loot||u.spoils?.length)actions+=cmd('recover','bag','Loot','Send a soldier to collect '+remains(u,true))
+ }
+ }else{
+ title=n>1?n+' selected':u.royal?titleName(s.players[u.team]):u.nickname||(u.guard?'Household guard':i.title)
+ if(u.keep&&n===1)icon=pic(B[47])
+ if(u.royal&&n===1)icon=portrait(s.players[u.team].court.face)
+ sub=(u.team?s.players[u.team].nation+' · ':'')+(b?'Era '+roman[u.era]+(u.site?' · Building':u.up?' · Modernizing':''):i.civ?i.k:ranks[rank(u)].n+' · '+u.kills+' kills')
+ if(u.ward>s.time&&n===1)sub='Bulwark · −35% damage taken'
+ if(u.valor>s.time&&n===1)sub='Rally · +18% attack'
+ if(u.royal&&n===1)sub='Ruler · +10% attack within 12 m'
+ if(info)sub=info
+ if(u.team<=-3&&north[u.viking]){
+  const clan=s.players[u.team]
+  title=u.nickname||north[u.viking].name
+  const portraitArt=ravenArt['raven-'+u.viking]
+  icon='<span class="pic rFace">'+(portraitArt?'<img alt="" src="'+portraitArt+'"/>':ravenMark)+'</span>'
+  sub=u.shieldUntil>s.time?'Shield wall · −30%':u.skillUntil>s.time?traits[u.viking]+' active':traits[u.viking]
+  actions=cmd('ravens','shield',clan.name,clan.name+' · Raids and warrior skills')+cmd('inspect','guide','Inspect',north[u.viking].description)
+  if(raiders(s,clan).length)actions+=cmd('rwave','battle','Find raid','Find the newest raiding party')
+  actions+=cmd('base','keep','Home','Return to the manor')
+ }else if(u.team<0){
+  const town=s.players[u.team]
+  sub=u.hired?[u.skill,u.superSkill].filter(Boolean).join(' · '):town.name+' · '+status(s,town)
+  actions=(town.borough&&!town.dead?cmd('ledger-'+(-u.team),'grain','Economy','Inspect city accounts'):'')+cmd('envoy-'+(-u.team),'coin','Free cities','Trade or hire an allied army')+cmd('tour-'+(-u.team),'keep','Keep','Find the castle')+cmd('army','battle','Army','Select your soldiers')
+ }else if(f&&isReady(u)){
+ sub=staff.length+'/3 posted · '+(isGate(i)?u.locked?'Locked':'Auto gate':'Battlements')
+ actions=cmd('fortify','battle','Post troops','Send nearby archers and infantry up the ladder')+cmd('wallcrew','shield','Defenders','Select the defenders of this section')
+ if(isGate(i))actions+=cmd('latch','keep',u.locked?'Unlock':'Lock gate','Toggle friendly passage',!!u.locked)
+ else actions+=cmd('catalog-Defence','hammer','Defences','Build walls, gates and towers')
+ actions+=cmd('patrol','target',staff.some(v=>v.patrol)?'Hold':'Patrol','Hold positions or patrol the battlements')+cmd('standdown','back','Stand down','Return the garrison to the field')
+ actions+=u.hp<u.max?cmd('assign','worker','Repair','Send a worker to repair this section'):u.era<p.era?cmd('modern','advance','Modernize','Modernize to Era '+roman[p.era]+'<br>'+costText(modernCost(p,u))):cmd('place-'+(deckMaterial(i)).id,'plus','Extend','Place an adjacent section at an endpoint')
+ }else if(f&&duty.length===n){
+ sub=n>1?'Wall defenders':({approach:'To ladder',watch:u.patrol?'On patrol':'Standing guard',mount:'Taking post',down:'Descending',exit:'To ladder',cross:'Crossing',rise:'Climbing'})[u.phase]||'On duty'
+ actions=cmd('walls','keep','Wall','Go to your defences')+(n===1?cmd('attack','battle','Attack','Target an enemy in range',mode==='attack')+cmd('stop','stop','Hold','Hold position'):'')
+ actions+=cmd('patrol','target',duty.some(v=>v.patrol)?'Hold patrol':'Patrol','Patrol this section or stand still')+cmd('standdown','back','Stand down','March down the ladder')+cmd('kit','shield','Armoury','View units and gear')
+ }else if(f&&b){
+ let available=choices(p,u)
+ if(!u.site&&!u.up){
+ if(horseHouse){
+  sub=(phone?'':'Horse · ')+HORSE_COST+' food · 8 m'
+  actions+=cmd('findrider','horse','Rider','Select the nearest warrior on foot. Use Mount within 8 m to buy a horse for '+HORSE_COST+' food.')
+ }
+ if(i===main)actions+=cmd('court','keep','Court','Govern your realm · L')
+ if([B[1],B[3],B[7],B[9],B[16],B[18]].includes(i))actions+=cmd('courtpage-settlement','keep','Settlement','Manage food, housing and honor')
+ let show=available.length>5?available.slice(0,4):available.slice(0,5)
+ if(i===main)show=available.slice(0,3)
+ if(u.era<p.era)show=available.slice(0,3)
+ if(available.length)for(let a of show)actions+=cmd('make-'+a.id,a,elites.includes(a)?['Spartan','Guard','Rider'][elites.indexOf(a)]:a.title.replace(/ skirmisher| guard| archer| rider| \(.*\)/g,''),hint(a,p))
+ if(available.length>show.length)actions+=cmd('train','plus','All options','Training and research')
+ if(i===armsShop)actions=cmd('shoplist','coin','Shop','Choose a visitor to buy, sell or craft · F7')+actions
+ if(i===B[4])actions+=cmd('trade','coin','Trade','Exchange goods at market')
+ if([main,B[2],B[4],B[31]].includes(i))actions+=cmd('vault','bag','Vault','Open shared storage to equip, trade or upgrade items')
+ if(u.era<p.era)actions+=cmd('modern','advance','Modernize','Modernize to Era '+roman[p.era]+'<br>'+costText(modernCost(p,u)))
+ }
+ if(i===B[30]&&s.map.lakes?.length)actions+=cmd('lake','river','Lakes','Visit next lake · Shift + L')
+ if(u.site||u.up||u.hp<u.max)actions+=cmd('assign','worker','Send worker','Assist construction or repair')
+ if(u.site)actions+=cmd('abandon','close','Cancel build','Recover 75% of the construction cost')
+ }else if(f){
+ if(u.royal&&n===1)actions+=cmd('court','keep','Court','Govern your realm · L')
+ if(units().some(v=>items[v.def].civ))actions+=cmd('build','hammer','Build','Choose a structure')
+ if(n===1)actions+=cmd('move','target','Move','Move to a point',mode==='move')+cmd('attack','battle','Attack','Attack a target or advance to a position',mode==='attack')+cmd('stop','stop','Stop','Cancel orders · X')
+ if(!i.civ||n>1)actions=cmd('form','banner',s.formation,'Formations · Preview and arrange your army · Z')+actions
+ actions+=cmd('kit','shield','Armoury','Bag, vault, trade, skills and gear · U')
+ }else actions=cmd('army','battle','Select army','Select troops')+cmd('base','keep','Home','Return to your manor')
+ }
+ if(f&&n===1&&u.hero){
+  const remaining=Math.ceil((u.callAt||0)-s.time)
+  const skill=i.summary+' Range '+i.radiusM+' m · '+i.cooldown+' s cooldown'
+  actions=cmd('warcry','banner',remaining>0?remaining+' s':i.ability,skill,u.callAt-s.time>i.cooldown-(i===roster[0]?15:12)&&i!==roster[2])+cmd('displayhero','guide','Inspect','Open the 3D gallery')+actions
+  sub=u.valor>s.time?'Rally · +18% attack':u.ward>s.time?'Bulwark · −35% damage taken':i.profession+' · '+u.kills+' kills'
+ }
+ if(f&&drills.length)actions=drills.map(d=>cmd('drill-'+d.key,d.icon,d.wait?d.name+' '+d.wait:d.name,d.info+' Within '+d.range+' m · '+d.cd+' s cooldown',!d.wait)).join('')+actions
+ if(f&&n===1&&(elites.includes(i)||i.civic&&!b))actions=cmd('inspect','guide','Inspect','Open the 3D gallery')+actions
+ if(f&&i===B[65]&&!u.site)actions=cmd('hero','shield','Heroes','Recall fallen heroes for 180 gold')+actions
+ if(fullNav()&&(!u||f&&n===1&&i===main))actions+=cmd('road-earth','hammer','Roads','Lay a road · R')
+ else if(!u||f&&n===1&&(i===main||u.hero||elites.includes(i)))actions+=cmd('hero','shield','Heroes','Heroes, elite troops and honours · F1')
+ if(f&&b&&n===1&&!u.site&&(artFor(i)||i===main||byzantineKey(prefs,p,i,u)))actions+=cmd('inspect','guide','Inspect','View this model in the 3D Gallery')
+ if(!u||f&&n===1&&(i===main||i===B[16]||i===B[17]||i===B[18]||i===B[30]||i?.civ&&!i.ship||i?.role==='fishing'))actions+=cmd('wildlife',{artKey:i?.role==='fishing'?'fish':'deer'},'Wildlife','Find sheep, deer and fishing spots · Shift + G')
+ if(f&&u.kind==='u'&&duty.length<n){
+  const ready=units().filter(v=>!v.post&&canRide(items[v.def]))
+  const walkers=ready.filter(v=>!v.riding)
+  let rides=''
+  const price=ridePlan?.count?(ridePlan.cost?ridePlan.cost+' food':'Free'):mountSource==='Stable'?HORSE_COST+' food':mountSource?'Free':null
+  if(ridePlan?.count&&!ridePlan.reason)sub=ridePlan.count+' can mount · '+price
+  if(walkers.length)rides+=cmd('mount','horse','Mount',(price?price+' · ':'')+'+10% attack · Shift + M<br>Loose horse within 5 m · Free<br>Stable within 8 m · '+HORSE_COST+' food per horse')
+  if(walkers.length<ready.length)rides+=cmd('dismount','boot','Dismount','Leave the horse here for any warrior to ride · Shift + M')
+  actions=rides+actions
+ }
+ if(n===1&&u?.hp>0&&u.kind==='u'){
+  if(u.riding)sub='Mounted · +10% attack'
+  else if(mountSource)sub=mountSource==='Stable'?'Stable · '+HORSE_COST+' food':mountSource==='Loose horse'?'Loose horse · Free':'Horse ready · Free'
+  else if(u.unhorsedAt!=null&&!u.post)sub='On foot · Horse lost'
+ }
+ if(f&&n===1&&nordic()&&b&&!u.site){
+  let head=cmd('norse','shield','Norse','Muster troops, manage halls and study the sagas · Shift + K')
+  if(i===B[52])head+=cmd('nhouse','hammer','Halls','Select a Longhouse attachment')
+  if([B[26],B[27],B[28],B[29],B[30],B[35],B[52],main,B[4]].includes(i)||u.norse){
+   const list=musterOptions(s,p,u).filter(a=>a.key!=='villager')
+   if(list.length)head+=cmd('nlocal','battle','Muster','Train Viking units at this building')
+  }
+  actions=head+actions
+ }
+ if(n===1&&u?.hp>0&&u.team>-3&&north[modelKey(u)]){
+  const key=modelKey(u)
+  title=u.nickname||north[key].name
+  icon='<span class="pic rFace"><img alt="" src="'+(ravenArt['raven-'+key]||'')+'"/></span>'
+  if(!u.site&&!u.post)sub=u.shieldUntil>s.time?'Shield wall · −30%':u.skillUntil>s.time?traits[key]+' active':u.nettedUntil>s.time?'Caught in a net':u.sailsUntil>s.time?'Sails · +40% speed':u.attachment?'Hall · '+u.attachment:traits[key]
+  if(!u.site)actions+=cmd('inspect','guide','Inspect',north[key].description)
+ }
+ if(f&&n===1&&u.kind==='u'){
+  if(isVessel(u)){
+   const cooldown=Math.max(0,Math.ceil((u.sailsReady||0)-s.time))
+   let navy=cmd('nsail','river',cooldown?cooldown+' s':'Sails','Sail 40% faster for 10 seconds or until hit')
+   if(isLongship(u)){
+    const count=(u.onboard||0)+'/'+capacity(s,u)
+    sub=count+' aboard'+(u.gunners?' · +'+u.gunners+' arrows':'')
+    navy+=cmd('nboard','people','Board','Load nearby infantry within 6 m · '+count+' aboard')+cmd('nland','boot','Unload','Land your passengers on a clear bank')
+   }else if(u.viking==='demo')navy+=cmd('nboom','battle','Detonate','Destroy this ship and hit enemies within 7 m')
+   actions=navy+actions
+  }
+  if(nordic()&&u.viking==='volur')actions=cmd('nhouse','monument','Grove','Establish a Sacred Grove')+actions
+  if(nordic()&&!u.viking&&i.role==='religious')actions=cmd('nconvert','banner',u.convertAt>s.time?Math.ceil(u.convertAt-s.time)+' s':'Convert','Convert hostile troops within 9 m')+actions
+ }
+ if(!u||f&&b&&i===main)actions+=cmd('form','banner',s.formation,'Formations · Preview and arrange your army · Z')
+ if(f&&b&&n===1){
+  if(i===main||[B[2],B[3],B[4],B[5]].includes(i))actions+=cmd('supply','wagon','Supplies','Inventory and production · Shift + P')
+  actions+=cmd('bookitem-'+i.id,'guide','Guide','Requirements and production · Shift + B')
+  if(u.site&&u.supplyMaterial)sub=u.supplyMaterial+' · +20% build speed'
+ }
+ if(f&&n===1&&u.supplyKit?.length)sub=u.supplyKit.join(' · ')
+ if(carriers.length){
+  if(n===1)sub='Lv '+packLevel(u)+' · '+sub
+  const hint=n===1?'Bag · '+(u.bag?.length||0)+' / '+bagSize(u)+' items · '+pointsLeft(u)+(pointsLeft(u)===1?' skill point':' skill points'):'Open the selected units’ bags'
+  const visiting=n===1&&u.task==='visit'
+  if(visiting)sub='Going to the Arms Exchange'
+  actions=cmd('pack','bag','Bag',hint+' · U')+cmd('shopvisit','coin',visiting?'En route':'Shop','Visit the Arms Exchange to buy, sell or craft · F7',visiting)+actions
+  if(casters.length){
+   const key=equippedSkill(casters[0]),skill=skills[key],many=casters.length>1
+   const label=many?'Skills':skill.name
+   const desc=many?ready.length+' of '+casters.length+' assigned skills ready':skill.name+' · '+skill.description+' for '+skill.duration+' s'
+   const icon=many?'banner':({fury:'sword',bastion:'shield',wind:'wind'})[key]
+   actions=cmd('focusSkill',icon,recharge?recharge+' s':label,desc+(recharge?' · Ready in '+recharge+' s':'')+' · F6',!!ready.length)+actions
+  }
+ }
+ const group=units()
+ if(group.length||!u||f&&b&&i===main){
+  const peopleButton=cmd('people','people','People','Meet the people of your village · Shift + T')
+  actions=group.length===1&&canPack(u)&&i?.civ?peopleButton+actions:actions+peopleButton
+ }
+ if(group.length){
+  const showLoot=carriers.length&&group.some(v=>!v.post)
+  const open=cmd('orders','banner','Orders','Issue group orders · Shift + X',drawerMode==='orders')
+  if(group.length>1){
+   const attack=readyFor(s,group,'attack').length?cmd('attack','battle','Attack','Target a foe or advance to a position · T',mode==='attack'):''
+   const loot=showLoot?cmd('loot','bag','Loot','Search a 16 m area for loot',mode==='loot'):''
+   const move=cmd('move','target','Move','Move to a point · Y',mode==='move')
+   const stop=cmd('stop','stop','Stop','Cancel orders · X')
+   actions=open+attack+loot+move+stop+actions
+   sub=injured+' wounded · '+spare+' slots free'
+  }else{
+   actions=open+actions
+   if(['hold','treat','sweep'].includes(u.task))sub=labels[u.task]
+  }
+ }
+ if(!actions)actions='<div class="explain">'+esc(i?describe(i):'Select a structure or soldier.')+'</div>'
+ if(b&&u.burn>0){
+ sub=u.dousing>s.time?'Fighting fire':phone?'On fire':'On fire · Shift + F'
+ if(f)actions=cmd('douse','river','Douse fire','Dispatch two workers to extinguish and repair · Shift + F')
+ }
+ let stats=''
+ if(!ui.horse&&u?.hp>0&&s.players[u.team]){
+  let power=0,melee=0,ranged=0
+  for(const v of members?team:[u]){
+   const info=describeFighter(s,v),[m,r]=info.armour.split(' / ').map(Number)
+   if(v.atk>0)power+=info.power
+   melee+=m;ranged+=r
+  }
+  const count=members?team.length:1
+  const caption=(members?'Total attack · Average armour':'Attack · Armour')+' (melee / ranged)'
+  stats='<div class="combatStats" data-tip="'+caption+'">'+(power?ico('sword')+Math.round(power):'')+ico('shield')+Math.round(melee/count)+' / '+Math.round(ranged/count)+'</div>'
+ }
+ const types=[...new Set(units().map(v=>v.def))]
+ const selection=types.length>1?'<div class="unitTypes">'+types.map(id=>button('subset-'+id,pic(items[id])+'<b>'+units().filter(v=>v.def===id).length+'</b>','',items[id].title+' · Select this type')).join('')+'</div>':''
+ if(n===1&&u?.kind==='u'&&!u.team&&u.appearance?.name)title=u.appearance.name+' · '+title
+ if(b&&f&&n===1&&u.hp>0)icon=centerIcon(u,icon,p.era)
+ $('.dock').innerHTML='<div class="info" '+(i?'data-tip="'+esc(u.kind==='corpse'?remains(u,true):north[modelKey(u)]?.description||describe(i))+'"':'')+'><div class="infohead">'+(u?button('center',icon,'centerPortrait',b?'Fit building to screen':'Center camera on selection'):icon)+'<div><h3 class="'+(title.length>14?'long':'')+'">'+esc(title)+'</h3><small>'+esc(sub)+'</small></div></div><div class="health"><div id="hp"></div></div><p id="stat"></p>'+stats+'</div><div class="orders">'+actions+'</div>'+selection
+ if(offset)$('.orders').scrollTo(...offset)
+ }
+ if(b&&f&&n===1&&u.hp>0){
+  const research=q&&isTech(items[q.def]),meter=u.site||u.up||research
+  const badge=meter&&$('.centerPortrait .stamp')
+  if(badge){
+   const progress=u.site||(u.up?1-u.up/6:1-q.t/q.duration)
+   badge.style.setProperty('--done',Math.round(100*clamp(progress,0,1))+'%')
+   badge.classList.add('inProgress')
+  }
+ }
+ // Keep the command buttons mounted during the recharge, even on slow touchscreens.
+ if(u?.hero&&n===1&&u.callAt>s.time)setText('.orders [data-act="warcry"] span',Math.ceil(u.callAt-s.time)+' s')
+ let hp=u?.kind==='node'?u.amount:u?.hp
+ $('#hp').style.width=(u&&u.max?Math.max(0,100*hp/u.max):100)+'%'
+ let text=!u?(phone?'Tap to select':'Select or drag to command'):u.kind==='node'?Math.ceil(u.amount)+' '+u.type+(phone?'':' remaining'):u.dead?'Lost in battle':u.site?Math.floor(u.site*100)+'% complete':u.up?'Modernizing · '+Math.ceil(u.up)+' s':n>1?units().filter(a=>!items[a.def].civ).length+' troops · '+units().filter(a=>items[a.def].civ).length+' civilians':Math.ceil(u.hp)+' / '+Math.round(u.max)+' HP'+(b?'':u.sick>s.time?' · Sick':weatherIll(u)?' · '+(shelter(s,u)?'Sheltered':u.exposure.kind+' illness '+u.exposure.remaining+'s'):u.enemy?' · Fighting':u.task==='gather'||u.task==='drop'?' · '+cap(u.job):' · '+(labels[u.task]||'Ready'))
+ if(ui.horse)text=Math.ceil(u.hp)+(phone?' HP · +10% ATK':' / '+u.max+' HP · +10% attack')
+ if(n===1&&u?.kind==='u'&&u.hp>0&&u.horseHp>0)text=Math.ceil(u.hp)+' HP · Horse '+Math.ceil(u.horseHp)
+ if(b&&u.burn>0)text+=' · '+Math.ceil(u.burn*100)+'% fire'
+ if(members&&fullNav()){
+  const total=team.reduce((n,v)=>n+v.max,0),current=team.reduce((n,v)=>n+v.hp,0)
+  $('#hp').style.width=(current/total*100)+'%'
+  text=Math.ceil(current)+' / '+Math.round(total)+' HP'
+  if(!phone&&team.every(v=>v.task===u.task)&&labels[u.task])text+=' · '+labels[u.task]
+ }
+ setText('#stat',text)
+ }
+ let city=null,petition=null
+ function audience(town,warning=false,keep=false){
+  if(!town)return
+  const y=keep?drawer.querySelector('.eScroll')?.scrollTop||0:0
+  cancel();drawerMode='envoy';city=town
+  if(!warning)petition=null
+  drawer.className='court foreign';drawer.hidden=false
+  drawer.innerHTML=freeCities(s,p,town,warning)
+  drawer.querySelector('.eScroll').scrollTop=y
+ }
+ function titleName(player){return title(player.court)+' '+player.court.name}
+ function showCourt(tab){
+ cancel();drawerMode='court';courtTab=tab;drawer.className='court';drawer.hidden=false
+ drawer.innerHTML=courtPage(s,p,tab);drawer.scrollTop=0
+ }
+ function closeDrawer(){if(cleanupKit){cleanupKit();cleanupKit=null;dirty=true}drawerMode='';drawer.hidden=true;drawer.innerHTML=''}
+ function menu(kind,tab='bag'){
+ cancel();drawerMode=kind;drawer.hidden=false
+ if(kind==='kit'){
+ if(!units().length){closeDrawer();return notify('Select a unit to open the armoury')}
+ drawer.className='armory';drawer.scrollTop=0
+ cleanupKit=mountArmory(drawer,s,p,units(),pic,prefs,tab)
+ return
+ }
+ const u=ui.sel[0],lib=kind==='build',title={council:'Settlement council',build:'Construct',age:'Advance the era',train:u?items[u.def]?.title:'Training',kit:'Manage troops',trade:'Market exchange'}[kind]
+ drawer.className=['age','kit','trade'].includes(kind)?'widecards':''
+ drawer.innerHTML='<nav class="tabsRail">'+[['council','people','Council'],['build','hammer','Build'],['age','monument','Advance'],['court','keep','Court']].map(([key,icon,label])=>button(key,ico(icon)+label,kind===key?'current':'')).join('')+'</nav><div class="dhead">'+button('cancel',ico('close'),'close','Close')+'<h2>'+esc(title)+'</h2>'+(lib||kind==='train'?'<input id="find" placeholder="Search '+(lib?'all buildings':'units and research')+'" autocomplete="off" aria-label="Search">'+(lib?'<div class="bar" id="tabs"></div>':''):'<p>'+(kind==='council'?'Time paused · Assign idle workers or select a building.':kind==='age'?'Choose one monument for Era '+roman[p.era]+'. Your buildings and troops keep their current era until modernized.':kind==='kit'?'Applies to selected troops. Gear and stones cost resources for each unit.':'Exchange gold for supplies or sell surplus goods.')+'</p>')+'</div><div class="dlist"></div>'
+ if($('#find'))$('#find').oninput=renderDrawer
+ renderDrawer()
+ }
+ function renderDrawer(){
+ let t=drawerMode,u=ui.sel[0],v=$('#find')?.value.trim().toLowerCase(),html='',list=[]
+ if(!t)return
+ if(t==='council'){$('.dlist').innerHTML=council(s,p,people(),pic,weatherKey).replace('<article class="council">','<article class="council"><div class="stockJump">'+button('supply',ico('wagon')+' Supplies')+button('book',ico('guide')+' Building guide')+'</div>');return}
+ const tile=(a,k,title,desc,cost='',hint='',locked=false)=>{
+  const tech=typeof k!=='string'&&isTech(k)
+  const symbol=typeof k==='string'?'<span class="pic">'+ico(k)+'</span>':byzantineKey(prefs,p,k)?realmPic(k,p.era):galleryIcon(k,pic(k,p.era),p.era)
+  const queued=tech&&u?.queue?.some(q=>q.def===k.id)
+  const body='<div><b>'+esc(title)+'</b><small>'+esc(desc)+'</small>'+(queued?'<em class="study">'+ico('clock')+' Research queued</em>':cost?'<em class="materials">'+bill(cost)+'</em>':'')+'</div>'
+  return button(a,symbol+body,'tile'+(tech?' science':'')+(locked&&!queued?' locked':''),hint)
+ }
+ if(t==='kit'){menu('kit','gear');return}
+ if(t==='trade'){
+ for(let k of R.slice(0,4))html+=tile('buy-'+k,all('resources')[R.indexOf(k)],'Buy '+k,'Receive 100 '+k,(s.towns.length?240:65)+' gold')+tile('sell-'+k,all('resources')[R.indexOf(k)],'Sell '+k,'Receive 45 gold','100 '+k)
+ }else{
+ if(t==='build'){
+ if(!v&&filter==='Common')html+=tile('book','book','Building guide','Requirements and unlocks')+tile('supply','wagon','Supplies','Stores and production')
+ if(nordic()&&!v&&filter==='Common')html+=tile('ntobuild','shield','Norse buildings','Longhouse and Viking landmarks')
+ html+=roadCatalog(v,phone)
+ $('#tabs').innerHTML=Object.keys(categories).map(k=>button('tab-'+k,categoryIcon(k)+k,'tab'+(filter===k&&!v?' active':'') )).join('')
+ list=v?[...B,...all('castles'),...all('ubuild')]:filter==='Castles'?[...all('ubuild'),...all('castles')]:categories[filter].map(k=>B[k])
+ list=list.filter(i=>eligible(p,i))
+ }else if(t==='age')list=all('monuments').filter(i=>i.req===p.era)
+ else if(u&&own(u))list=choices(p,u)
+ if(v)list=list.filter(i=>(i.n+' '+(native(p,i)?.name||i.title)+' '+i.k).toLowerCase().includes(v))
+ if(t==='age'&&p.era===eras.length&&p.landmarks.some(k=>items[k].req===eras.length))return $('.dlist').innerHTML='<p>Your final monument has been completed.</p>'
+ if(t==='build')list.sort((a,b)=>(a.req>p.era)-(b.req>p.era))
+ for(let i of list){
+  const site=native(p,i),block=isBuild(i)?rule(s,p,i):''
+  if(site){
+   const locked=site.req>p.era||!!block,key=site.key==='hall'?'longhouse':site.key
+   const img='<span class="pic rFace"><img src="'+(ravenArt['raven-'+key]||'')+'" alt=""/></span>'
+   html+=button('place-'+i.id,img+'<div><b>'+esc(site.name)+'</b><small>'+esc(block||(locked?'Requires Era '+roman[site.req]:site.description))+'</small><em class="materials">'+bill(costMini(fee(p,i)))+'</em></div>','tile'+(locked?' locked':''),hint(i,p));continue
+  }
+  html+=tile((isBuild(i)?'place-':'make-')+i.id,i,i.title,block?block:i.req>p.era?'Requires Era '+roman[i.req]:i.s==='monuments'&&p.era===eras.length&&s.cfg.mode==='wonder'?'Complete to win':i.civic||isTech(i)||i.s==='monuments'?describe(i):B.indexOf(i)>=58&&B.indexOf(i)<=63?['Iron +25%','Steam · Training −15%','Freight · +5 housing','Electricity','Influence','Heals within 14 m'][B.indexOf(i)-58]:i.seconds+' s · '+(isUnit(i)?i.pop+' pop':i.s==='ubuild'?p.nation:i.k),costMini(fee(p,i)),hint(i,p)+(block?'<br>'+esc(block):''),!!block||i.req>p.era||!!missing(p,fee(p,i)))
+ }
+ }
+ $('.dlist').innerHTML=html||'<p>No matching entries.</p>';$('.dlist').scrollTop=0;hideTip()
+ }
+ const buyerName=u=>u.royal?titleName(p):u.nickname||(u.guard?'Household guard':items[u.def].title)
+ const nearestShop=u=>owned(s,p,b=>openShop(s,p,b)).sort((a,b)=>dist(a,u)-dist(b,u))[0]
+ function needShop(){
+  const site=owned(s,p,b=>b.kind==='b'&&b.def===armsShop.id)[0]
+  if(site){sel([site]);jump(site);notify('Finish the Arms Exchange before visiting');return}
+  menu('build');$('#find').value=armsShop.title;renderDrawer()
+  notify('Build an Arms Exchange to trade and craft')
+ }
+ function chooseBuyer(shop,group=s.things){
+  if(!openShop(s,p,shop))return needShop()
+  const visitors=group.filter(v=>shopper(s,p,v)).sort((a,b)=>dist(a,shop)-dist(b,shop))
+  sel([shop]);drawerMode='kit';drawer.className='buyers';drawer.hidden=false
+  drawer.innerHTML='<div class="dhead">'+button('cancel',ico('close'),'close','Close')+
+   '<h2>Arms Exchange</h2><p>Choose who will visit. Trading and crafting begin on arrival.</p></div><div class="dlist">'+
+   (visitors.map(v=>{
+    const unit=items[v.def],name=buyerName(v),role=v.hero?'Hero':unit.civ?'Worker':v.royal?'Ruler':'Soldier'
+    const label=name===unit.title?role:unit.title
+    const here=exchangeReach(s,p,v,shop),rate=discount(v)
+    return button('shopvisit-'+v.id+'-'+shop.id,realmPic(unit,v.era,v)+
+     '<div><b>'+esc(name)+'</b><small>'+esc(label)+' · Lv '+packLevel(v)+'</small><em>'+
+     (here?'Trade now':'Send · '+Math.ceil(dist(v,shop))+' m')+(rate?' · −'+rate+'%':'')+'</em></div>','tile')
+   }).join('')||'<p>Train a unit or bring a crew ashore to visit the exchange.</p>')+'</div>'
+  drawer.scrollTop=0
+ }
+ function enterShop(unit,shop){
+  if(!exchangeReach(s,p,unit,shop))return false
+  sel([unit]);jump(shop);drawerMode='kit';drawer.className='exchange';drawer.hidden=false;drawer.scrollTop=0
+  cleanupKit=mountExchange(drawer,s,p,unit,shop,prefs)
+  return true
+ }
+ function sendBuyer(unit,shop){
+  if(!shopper(s,p,unit))return notify('Select an available soldier, hero or worker')
+  if(!openShop(s,p,shop))return needShop()
+  if(exchangeReach(s,p,unit,shop)){
+   order(s,[unit],null)
+   if(enterShop(unit,shop))return
+  }
+  sel([unit]);order(s,[unit],shop,false,true)
+  ui.marker={x:shop.x,z:shop.z,t:s.time,red:false}
+  sound('order');notify(buyerName(unit)+(paused?' · Resume to visit the Arms Exchange':' · Going to the Arms Exchange'))
+ }
+ function shopOrder(id,building){
+  if(id){
+   const buyer=s.index.get(+id)
+   if(!shopper(s,p,buyer))return notify('That visitor is unavailable')
+   return sendBuyer(buyer,building?s.index.get(+building):nearestShop(buyer))
+  }
+  const group=units().filter(v=>shopper(s,p,v))
+  const shop=openShop(s,p,ui.sel[0])?ui.sel[0]:nearestShop(group[0]||focus)
+  if(group.length===1)return sendBuyer(group[0],shop)
+  chooseBuyer(shop,group.length?group:s.things)
+ }
+ function showOrders(){
+  if(!units().length)return notify('Select a group first')
+  cancel()
+  drawerMode='orders';drawer.className='court squadSheet';drawer.hidden=false
+  drawer.innerHTML=squadPanel(s,units(),pic)
+  drawer.querySelector('main').scrollTop=0
+  refresh()
+ }
+ function command(kind,target,group=units()){
+  if(target&&(target.x<0||target.z<0||target.x>size||target.z>size))return notify('Outside the realm')
+  const result=squadOrder(s,group,kind,target)
+  if(!result.count)return notify(result.note)
+  cancel()
+  if(target)ui.marker={x:target.x,z:target.z,t:s.time,red:kind==='attack',
+   slots:group.length>1&&!target.id&&['move','attack'].includes(kind)?group.filter(v=>kind==='move'||v.atk>0).map(v=>v.goal).filter(Boolean):null}
+  sound('order');notify(result.note);refresh()
+ }
+ function rally(target,attack=false,source=units()){
+ if(mode==='attack'&&(target?.team==null||target.team>=0||hostile(s,0,target.team)))return command('attack',target,source)
+ if(!mode&&source.length>1&&target?.kind==='corpse'&&(target.loot||target.reagents||target.spoils?.length))return command('loot',target,source)
+ if(!mode&&source.length>1&&target?.kind==='node'&&source.some(hand)&&!source.some(v=>items[v.def].ship))return command('gather',target,source)
+ if(!mode&&source.length>1&&target?.kind==='b'&&own(target)&&(target.site||target.burn>0||target.up||target.hp<target.max)&&source.some(hand))return command('assist',target,source)
+ if(!mode&&source.length>1&&target?.hp>0&&hostile(s,0,target.team))return command('attack',target,source)
+ if(!source.length)return notify('Select troops or workers first')
+ if(own(target)&&isReady(target)&&!source.some(v=>items[v.def].civ)){
+ let n=manWall(s,source,target)
+ mode='';refresh()
+ if(n)sound('order')
+ notify(n?n+' assigned to ramparts':source.some(foot)?'No reachable free positions':'Only foot soldiers can climb')
+ return
+ }
+ if(target.team<0&&!target.viking&&target.hp>0&&!hostile(s,0,target.team)){
+  petition={target,source}
+  audience(s.players[target.team],true)
+  return
+ }
+ order(s,source,target,attack)
+ ui.preview=null
+ ui.marker={x:target.x,z:target.z,t:s.time,red:attack||target.team>0||target.team<0&&!!target.viking,
+ slots:source.length>1&&!target.id?source.map(v=>v.goal).filter(Boolean):null};mode='';sound('order');refresh()
+ }
+ function posted(b){return garrison(s,b).filter(own)}
+ function fortPoint(point){
+ const line=wallPlan(s,p,ui.plan,ui.start,point,ui.angle,ui.flip,fee(p,ui.plan))
+ if(fullTouch())line.hint=isLine(ui.plan)&&!ui.start?'Tap the wall end':'Tap Build to confirm'
+ ui.line=line;ui.point=point;ui.issue=line.issue;dirty=true;hideTip();return line
+ }
+ function finishLine(point,shift){
+ const line=fortPoint(point),i=ui.plan
+ if(isLine(i)&&!ui.start){
+ ui.start=line.a;fortPoint(point);refresh();return
+ }
+ const result=lineBuild(s,p,i,line,units())
+ if(typeof result==='string')return notify(result)
+ sound('build');notify(result.length+' × '+i.title+' · Construction started')
+ if(shift){ui.start=isLine(i)?line.b:null;ui.point=null;refresh()}
+ else sel([result[0]])
+ }
+ function wallAction(a,u){
+ if((a==='base'||a==='walls'||a==='rival'||a==='king')&&riverView){Object.assign(focus,riverView);riverView=null}
+ if(a==='river'){
+ if(!riverView)riverView={zoom:focus.zoom,angle:focus.angle,tilt:focus.tilt}
+ const z=s.map.bridges[crossing],x=s.map.river(z)
+ cancel();Object.assign(focus,{x,z:z+1.6,angle:-.34,tilt:.54,zoom:17.2})
+ notify(['Northern crossing','Central crossing','Southern crossing'][crossing]+(phone?'':' · O for next bridge'))
+ crossing=(crossing+1)%3;return true
+ }
+ if(a==='walls'){
+ const l=owned(s,p,isReady).sort((a,b)=>dist(a,focus)-dist(b,focus))
+ let b=l.find(v=>isGate(items[v.def]))||l[0]
+ if(!b){filter='Defence';menu('build');return true}
+ if(s.cfg.defences==='citadel'){
+  const gates=l.filter(v=>isGate(items[v.def])).sort((v,w)=>v.id-w.id)
+  if(gates.length){
+   const current=gates.indexOf(u)
+   b=current<0?(gates.find(v=>v.id===p.frontGate)||gates[0]):gates[(current+1)%gates.length]
+   riverView={zoom:focus.zoom,angle:focus.angle,tilt:focus.tilt}
+   const angle=b.angle+Math.PI-.39
+   Object.assign(focus,{x:b.x+.95*Math.sin(angle),z:b.z+.95*Math.cos(angle),zoom:20.8,angle,tilt:.52})
+   sel([b]);return true
+  }
+ }
+ sel([b]);jump(b);return true
+ }
+ if(a==='wallcrew'||a==='standdown'||a==='patrol'){
+ let team=isWall(u)?posted(u):units().filter(v=>v.post)
+ if(!team.length){notify('No soldiers stationed here');return true}
+ if(a==='wallcrew')sel(team)
+ if(a==='standdown'){
+ for(let v of team){let w=s.index.get(v.post);if(w)order(s,[v],at(w,(v.slot-1)*1.5,4.7))}
+ sound('order');notify('Defenders returning to the field')
+ }
+ if(a==='patrol'){let enable=!team.some(v=>v.patrol);for(let v of team){v.patrol=enable;v.mark=0}notify(enable?'Patrol resumed':'Holding position')}
+ refresh();return true
+ }
+ if(a==='fortify'){
+ if(!isReady(u)||!own(u))return true
+ const ready=owned(s,p,v=>foot(v)&&!v.post&&!v.fall).sort((a,b)=>Number(b.range>4)-Number(a.range>4)||dist(a,u)-dist(b,u))
+ let space=slots-posted(u).length
+ if(space<1){notify('All three positions are taken');return true}
+ const n=manWall(s,ready.slice(0,space),u)
+ if(n)sound('order')
+ notify(n?n+' defenders ordered to the ladder':'Train foot soldiers or archers first');refresh();return true
+ }
+ if(a==='latch'&&own(u)&&isGate(items[u.def])){
+ if(!u.locked&&s.things.some(v=>own(v)&&v.kind==='u'&&!v.post&&dist(u,v)<1.9)){notify('Wait for the passage to clear');return true}
+ u.locked=!u.locked;s.nav=null;refresh();sound('gate');notify(u.locked?'Gate locked':'Gate opens for friendly troops');return true
+ }
+ if(a==='rebuild'&&u.kind==='ruin'&&!u.team&&isFort(items[u.def])){
+ let i=items[u.def],point={x:u.x,z:u.z,span:span(u),def:u.def,angle:u.angle}
+ const result=lineBuild(s,p,i,{parts:[point],a:point},[])
+ if(typeof result==='string')notify(result)
+ else{sel(result);sound('build')}
+ return true
+ }
+ return false
+ }
+ // Camera mode preserves the strategy view and never sends an order.
+ let savedCamera=null,tracking=null
+ function cinema(){
+  if(locked)return
+  blur();cancel();ui.hover=null;pointer=null
+  if(savedCamera){
+   Object.assign(focus,savedCamera)
+   savedCamera=tracking=null
+   ui.cinema=ui.panorama=false;ui.lookHeight=0;hud.style.removeProperty('visibility')
+   const toast=$('#toast');if(toast?.textContent?.startsWith('Camera ·'))toast.hidden=true
+  }else{
+   savedCamera={...focus};ui.cinema=true;ui.panorama=scene.panorama;ui.lookHeight=1.2;hud.style.visibility='hidden'
+   const u=ui.sel.length===1?ui.sel[0]:null
+   if(u&&(u.kind==='u'||u.species||u.kind==='horse')){
+    tracking=u;focus.tilt=ui.panorama?.22:.36;focus.angle=(u.angle||0)+.31
+    focus.zoom=items[u.def]?.ship||items[u.def]?.siege?10.3:phone?5.1:4.2
+    trackCamera()
+    if(ui.panorama)focus.angle=openAngle(s,u,focus,ui.lookHeight,innerWidth,innerHeight)
+   }else if(u?.kind==='b'){
+    const high=scene.heightOf(u),r=Math.max(u.r,(u.span||0)/2)
+    focus.tilt=ui.panorama?.243:.52;focus.angle=(u.angle||0)-.57
+    focus.zoom=clamp(high+1.9*r+1.7,7,70)
+    if(ui.panorama){
+     focus.x=u.x;focus.z=u.z;ui.lookHeight=Math.max(1.24,high*.355)
+     focus.zoom=clamp(1.02*high+1.3*r,8,35)
+    }else{
+    const shift=(scene.ground(u.x,u.z)+high*.43-.95)/Math.tan(focus.tilt)
+    focus.x=u.x-Math.sin(focus.angle)*shift;focus.z=u.z-Math.cos(focus.angle)*shift
+    }
+   }else if(ui.panorama){
+    focus.tilt=.234;focus.zoom=clamp(focus.zoom,15,45)
+   }
+   notify(phone?'Camera · Drag to pan, pinch to zoom, tap to return':'Camera · Drag to pan, right-drag to orbit, F8 to return')
+  }
+  refresh()
+ }
+ function trackCamera(){
+  if(!tracking)return
+  const u=tracking
+  if(u.kind!=='u'&&!u.species&&u.kind!=='horse'||u.hp<=0||u.amount<=0){tracking=null;return}
+  const a=u.action==='walk'||u.action==='climb'||u.species?1-(ui.blend??1):0
+  const x=u.x+((u.oldX??u.x)-u.x)*a,z=u.z+((u.oldZ??u.z)-u.z)*a
+  const lift=(u.lift||0)+((u.oldLift??u.lift??0)-(u.lift||0))*(1-(ui.blend??1))
+  const height=Math.max(.12,scene.heightOf(u)*.475)
+  if(ui.panorama){
+    focus.x=x;focus.z=z;ui.lookHeight=lift+height;return
+  }
+  const shift=(scene.ground(x,z)+lift+height-.95)/Math.tan(focus.tilt)
+  focus.x=x-Math.sin(focus.angle)*shift;focus.z=z-Math.cos(focus.angle)*shift
+ }
+ const lineup=()=>({formation:s.formation||'Line',spacing:s.spacing??1,facing:s.facing||0})
+ let draft
+ const fieldGroup=()=>units().filter(u=>!u.post&&!u.fall&&!u.up)
+ function board(){
+  const scroll=drawer.querySelector('.rScroll')?.scrollTop||0
+  drawerMode='formation';drawer.className='court foreign';drawer.innerHTML=tactician(draft,fieldGroup());drawer.hidden=false
+  drawer.querySelector('.rScroll').scrollTop=scroll
+ }
+ let bookTab='all',stockUI={mode:'Stores',group:'Construction',surplus:false,good:null}
+ function showStock(keep){
+  const at=keep?drawer.querySelector('.wMain')?.scrollTop||0:0
+  const side=drawer.querySelector('.wFilters')?.scrollLeft||0
+  cancel();drawerMode='supply';drawer.hidden=false;drawer.className='court foreign supplyDrawer'
+  drawer.innerHTML=warehouse(s,p,stockUI)
+  drawer.querySelector('.wMain').scrollTop=at
+  const bar=drawer.querySelector('.wFilters')
+  if(bar)bar.scrollLeft=side
+ }
+ function viewRelic(site){
+  if(!riverView)riverView={zoom:focus.zoom,angle:focus.angle,tilt:focus.tilt}
+  cancel()
+  if(site)relicHUD.open(site)
+  else relicHUD.next()
+ }
+ function act(action,e){
+ if(document.getElementById('peopleDialog')?.open||document.getElementById('relicJournal')?.open)return
+ if(action==='cinema'){cinema();return}
+ let [a,k]=action.split('-'),u=ui.sel[0],i=items[+k]
+ if(a==='progress'||a==='reports'){
+  cancel();drawerMode=a;drawer.className='court fpSheet';drawer.hidden=false
+  drawer.innerHTML=a==='progress'?eraPanel(s,p,pic):battleReport(s,p)
+  if(a==='progress')centerEra(drawer,p.era)
+  return
+ }
+ if(a==='showera'&&drawerMode==='progress'){centerEra(drawer,+k);return}
+ if(a==='people'){
+  cancel();blur();openPeople({s,p,units:units(),select:sel,jump,refresh,notify,act});return
+ }
+ if(a==='orders'){if(drawerMode==='orders')cancel();else showOrders();return}
+ if(a==='hold'||a==='healGroup'){command(a);return}
+ if(prompts[a]){
+  if(!readyFor(s,units(),a).length)return notify(missingRole[a])
+  cancel();mode=a;canvas.style.cursor='crosshair';return
+ }
+ if(a==='relics'){viewRelic();return}
+ if(a==='relicClose')return relicHUD.close()
+ if(a==='relicInspect'){hideTip();blur();relicHUD.inspect();return}
+ if(a==='relicMove'||a==='relicPick')return relicHUD.dispatch(sel,rally,a==='relicPick')
+ if(a==='shopvisit'||a==='shoplist')return shopOrder(k,action.split('-')[2])
+ if(a==='volcano'&&volcano){
+  cancel();riverView=null
+  peakIndex=(peakIndex+1)%peaks.length
+  const peak=peaks[peakIndex]
+  if(peaks.length>1)setText('#lavaRange',(peakIndex+1)+'/'+peaks.length+' · '+peak.r+' m')
+  Object.assign(focus,{x:peak.x-.04*peak.r,z:peak.z+.122*peak.r,angle:-.33,tilt:.635,zoom:volcano.r*(innerWidth<innerHeight?2.23:2.02)})
+  return
+ }
+ if(phone){
+  if(fullNav()){
+   if(a==='clearPick'){sel([]);lastSelect=0;lastDef=-1;return}
+   if(a==='addpick'&&mode==='selectbox'){box.toggle();refresh();return}
+   if(a==='commitPlan'&&ui.plan){
+    if(!ui.placed||!ui.point||down||fingers.size)return
+    if(isFort(ui.plan))finishLine(ui.point,false)
+    else{
+     const site=build(s,p,ui.plan,ui.point.x,ui.point.z,ui.angle,units())
+     if(typeof site==='string'){notify(site);return}
+     sound('build');notify((native(p,ui.plan)?.name||ui.plan.title)+' · Construction started');sel([site])
+    }
+    return
+   }
+   if(a==='resetLine'&&isLine(ui.plan)){
+    ui.placed=false;ui.start=ui.point=ui.line=null;ui.issue='';refresh();return
+   }
+  }
+  if(a==='phoneMore'){
+   const next=$('.pPocket').hidden
+   foldPhone()
+   if(next){$('.pPocket').hidden=false;$('.pBook').scrollTop=0}
+   return
+  }
+  if(a==='goals'){
+   const next=$('.missions').classList.contains('folded')
+   foldPhone()
+   if(next)$('.missions').classList.remove('folded')
+   return
+  }
+  if(a==='expand'){
+   const next=!navMap().classList.contains('largeMap')
+   foldPhone()
+   if(next){navMap().classList.add('largeMap');drawMap()}
+   return
+  }
+  if(a!=='spin'&&a!=='record'&&a!=='droporder')foldPhone()
+  if(a==='selectbox'){const next=mode!=='selectbox';cancel();if(next)mode='selectbox';return}
+  if(a==='industry'||a==='waterline'){key({key:a==='industry'?'h':'o',target:hud,shiftKey:true});return}
+  if(a==='rotatePlan'&&ui.plan){
+   if(isLine(ui.plan))ui.flip=!ui.flip
+   else ui.angle+=Math.PI/4
+   if(isFort(ui.plan)&&ui.point)fortPoint(ui.point)
+   refresh();if(!fullNav())notify(isLine(ui.plan)?'Ladder side reversed':'Turned 45°');return
+  }
+ }
+ if(a==='takehorse'&&ui.horse){takeHorse(ui.horse,nearestRider(ui.horse));return}
+ if(a==='center'&&ui.horse){jump(ui.horse);return}
+ if(a==='findrider'&&u){
+  const v=nearestRider(u)
+  if(!v){notify('Train a warrior on foot first');return}
+  sel([v])
+  if(dist(v,u)>8){rally({x:u.x,z:u.z});notify('Moving to Stable · Mount within 8 m')}
+  else notify('Select Mount · '+(v.horseHp||nearbyHorse(s,v)?'Free horse':HORSE_COST+' food'))
+  return
+ }
+ if(a==='mount'||a==='dismount'){
+  cancel()
+  const msg=changeRide(s,p,units(),a==='mount')
+  hideTip();notify(msg);refresh();return
+ }
+ if(['book','booktab','bookitem'].includes(a)){
+  if(a==='book'||drawerMode!=='book')bookTab='all'
+  if(a==='booktab')bookTab=k
+  cancel();drawerMode='book';drawer.hidden=false;drawer.className='court foreign bookDrawer'
+  drawer.innerHTML=buildingBook(s,p,bookTab,a==='bookitem'?Number(k):null,realmPic,benefits)
+  bindBook(drawer);return
+ }
+ if(a==='supply'){stockUI.good=null;return showStock(false)}
+ if(a==='workshop'){stockUI.good=null;stockUI.mode='Workshops';stockUI.site=+k;return showStock(false)}
+ if(drawerMode==='supply'){
+  if(a==='smode'){stockUI.mode=k;stockUI.good=null;stockUI.site=null}
+  else if(a==='sgroup'){stockUI.group=k;stockUI.site=null;stockUI.good=null}
+  else if(a==='sgood')stockUI.good=k
+  else if(a==='sback')stockUI.good=null
+  else if(a==='sstock')stockUI.surplus=!stockUI.surplus
+  else if(a==='sorder'){
+   const err=supplyOrder(s,p,k);if(err)notify(err)
+   return showStock(true)
+  }else if(a==='snext'){stockUI.mode='Workshops';stockUI.good=null;stockUI.group=k;stockUI.site=null}
+  if(['smode','sgroup','sgood','sback','sstock','snext'].includes(a))return showStock(a==='sstock')
+ }
+ if(a==='drill'){notify(drill(s,p,ui.sel,k));sound('order');refresh();return}
+ if(a==='displayhero'||a==='inspect'&&!k){api.showGallery(modelKey(u)?'raven-'+modelKey(u):u?.species||byzantineKey(prefs,p,items[u?.def],u)||items[u?.def],u?.era,u?.riding);return}
+ if(a==='wildlife'){
+   const species=['sheep','deer','fish']
+   if(u?.species)wildCursor=(species.indexOf(u.species)+1)%3
+   else if(items[u?.def]?.role==='fishing')wildCursor=2
+   for(let j=0;j<3;j++){
+    const type=species[wildCursor];wildCursor=(wildCursor+1)%3
+    const node=s.wild.filter(v=>v.amount>0&&v.species===type).sort((a,b)=>dist(a,home)-dist(b,home))[0]
+    if(!node)continue
+    if(!riverView)riverView={zoom:focus.zoom,angle:focus.angle,tilt:focus.tilt}
+    sel([node]);jump(node);Object.assign(focus,{zoom:phone?13.8:12.4,angle:-.27,tilt:.66})
+    notify(gameNames[type]+' · '+Math.ceil(node.amount)+' food');return
+   }
+   notify('Waiting for fish to return');return
+ }
+ if(a==='boatfish'){
+   const boat=boats().sort((x,y)=>(x.task!=='idle')-(y.task!=='idle')||dist(x,u)-dist(y,u))[0]
+   if(!boat)return notify('Train a fishing boat at the dock')
+   if(s.w.winter)return notify('River frozen · Fish with a worker')
+   rally(u,false,[boat]);notify('Fishing boat dispatched');return
+ }
+ if(a==='warcry'){
+  const why=warcry(s,u)
+  notify(why||items[u.def].ability+' · '+items[u.def].summary)
+  if(!why){sound('build');refresh()}
+  return
+ }
+ if(a==='hero'||a==='recall'){api.showHeroes();return}
+ if(a==='muster'){
+  const recruit=elites[+k]
+  const station=owned(s,p,(v,d)=>v.kind==='b'&&!v.up&&!v.site&&choices(p,v).includes(recruit))[0]
+  if(station){sel([station]);jump(station);notify('Select '+recruit.n+' to train');refresh()}
+  else if(p.era<recruit.req)notify('Advance to Era '+roman[recruit.req]+' first')
+  else {
+   const source=recruit.horse?B[28]:B[26],existing=owned(s,p,(v,d)=>d===source)[0]
+   if(existing){sel([existing]);jump(existing);refresh();notify(existing.site?'Finish construction first':'Modernize your '+source.title)}
+   else act('place-'+source.id,e)
+  }
+  return
+ }
+ if(a==='focus'||a==='revive'){
+  const slot=+k
+  if(a==='revive'){
+   const hall=owned(s,p,(v,d)=>d===B[65]&&!v.site&&!v.up)[0]
+   const why=recallHero(s,p,hall,slot)
+   if(why){notify(why);return}
+   notify(roster[slot].n+' returns · 180 gold')
+  }
+  const h=s.index.get(s.heroIds[slot])
+  if(!own(h)){api.showHeroes();return}
+  const out=u===h&&ui.sel.length===1&&riverView&&focus.zoom<=16
+  sel([h])
+  if(out){Object.assign(focus,riverView);riverView=null}
+  else{
+   if(!riverView)riverView={zoom:focus.zoom,angle:focus.angle,tilt:focus.tilt}
+   Object.assign(focus,{zoom:10,angle:h.angle+.43,tilt:.67})
+  }
+  focus.x=h.x;focus.z=h.z;refresh();return
+ }
+ if(a==='cancel'){cancel();return}
+ if(a==='road'){
+   if(roads){roads.action(k);return}
+   cancel();ui.hover=null;pointer=null;canvas.style.cursor='crosshair'
+   roads=roadTools({s,p,ui,hud,phone,type:k,redraw(){dirty=true},placed(){sound('build');refresh()}})
+   return
+ }
+ if(wallAction(a,u))return
+ if(a==='center'){
+ if(ui.sel.length>1)return fitSelection()
+ if(!u)return
+ jump(u)
+ if(u.kind==='b'){
+   if(!riverView)riverView={zoom:focus.zoom,angle:focus.angle,tilt:focus.tilt}
+   const tilt=.694,H=scene.heightOf(u),r=Math.max(u.r,(u.span||0)*.5),rise=Math.cos(tilt)*H
+   // Project the whole lot, including the roof and the nearer edge of the yard.
+   const pixels=Math.min(innerWidth/1.26,innerHeight),room=innerHeight*(phone?.614:.59)
+   const zoom=clamp(Math.max(pixels*(2*r*Math.sin(tilt)+rise+1.6)/room,pixels*(2.5*r+1.9)/innerWidth),10,72)
+   const offset=(zoom*innerHeight/pixels*(phone?.048:.072)-rise*.37)/Math.sin(tilt)
+   Object.assign(focus,{x:u.x+Math.sin(focus.angle)*offset,z:u.z+Math.cos(focus.angle)*offset,tilt,zoom})
+ }
+ navMap().classList.remove('largeMap');return
+ }
+ if(a==='spin'){mapAngle=mapAngle?0:Math.PI/4;turnMap();return}
+ if(a==='goals'){$('.missions').classList.toggle('folded');return}
+ if(a==='expand'){navMap().classList.toggle('largeMap');drawMap();return}
+ if(a==='orient'){focus.angle=0;mapAngle=0;turnMap();refresh();return}
+ if(a==='subset'){sel(units().filter(v=>v.def===+k));return}
+ if(a==='catalog'){filter=k;menu('build');return}
+ if(a==='siege'){
+ const shop=owned(s,p,(v,d)=>d===B[29]&&!v.site)[0]
+ if(!shop){filter='Military';menu('build');return}
+ sel([shop]);jump(shop);menu('train');return
+ }
+ if(a==='douse'||a==='findfire'){
+ const target=own(u)&&u.kind==='b'&&u.burn?u:owned(s,p,(v,d)=>v.kind==='b'&&v.burn>0).sort((a,b)=>b.burn-a.burn)[0]
+ if(!target){notify('No fires in the settlement');return}
+ sel([target]);jump(target)
+ if(a==='findfire'){notify(phone?'Tap Douse fire to dispatch workers':'Douse fire · Shift + F');return}
+ const crew=people().filter(v=>!v.up&&v.task!=='upgradeSite'&&v.target!==target.id&&!(s.index.get(v.target)?.burn>0)).sort((a,b)=>(a.task==='build')-(b.task==='build')||dist(a,target)-dist(b,target)).slice(0,2)
+ if(crew.length){order(s,crew,target);sound('order');notify(crew.length+' sent · Douse fire and repair')}
+ else notify('No more workers available')
+ refresh();return
+ }
+ if(a==='idle'){
+ const v=people().find(t=>!t.up&&(!t.task||t.task==='idle'))
+ if(v){sel([v]);jump(v)}else notify('All workers have orders')
+ return
+ }
+ if(a==='droporder'){
+ let site=s.index.get(+k)
+ if(own(site)&&site.queue.length){unqueue(s,site);refresh();notify('Last order refunded')}
+ return
+ }
+ if(a==='record'||a==='squad'){
+ if(a==='record'||e?.ctrlKey){
+ if(!units().length)return notify('Select units to save a group')
+ groups[k]=units().map(u=>u.id);(s.groupForms??={})[k]=lineup();notify('Group '+k+' saved')
+ }else{const l=(groups[k]||[]).map(id=>s.index.get(id)).filter(own);if(l.length){Object.assign(s,s.groupForms?.[k]);sel(l);jump(l[0])}}
+ refresh();return
+ }
+ if(a==='norse'){if(drawerMode==='norse')return cancel();return showNorse()}
+ if(a==='nlocal'&&own(u))return showNorse('muster',u)
+ if(a==='ntobuild')return showNorse('build')
+ if(a==='nhouse')return showNorse('hall')
+ if(drawerMode==='norse'&&nordic()){
+  if(a==='ntab')return showNorse(k)
+  if(a==='nfocus'){const h=s.index.get(+k);if(own(h)){sel([h]);jump(h)}return}
+  if(a==='nhall'){nmenu.hall=+k;return showNorse('',null,true)}
+  if(a==='nskill'||a==='ntrain'){
+   const key=action.slice(a.length+1)
+   let msg=a==='nskill'?norseAction(s,p,key,nmenu.hall):musterViking(s,p,key,nmenu.station)
+   if(!msg){sound('order');msg=(north[key]?.name||'Unit')+' queued'}
+   showNorse('',null,true);notify(msg);return
+  }
+ }
+ if(['nboard','nland','nsail','nboom','nconvert'].includes(a)&&own(u)&&!u.dead){
+  const fn={nboard:embark,nland:disembark,nsail:manSails,nboom:detonate,nconvert:convert}[a]
+  const msg=fn(s,u)
+  if(!msg)sound('order')
+  notify(msg||({nboard:(u.onboard||0)+' aboard',nland:(u.onboard||0)+' still aboard',nsail:'Sails raised',nboom:'Fuse lit',nconvert:'Conversion complete'})[a])
+  refresh();return
+ }
+ if(a==='lake'){
+  if(!s.map.lakes?.length)return notify('Start a new map for lakes')
+  const t=s.map.lakes[lakeNo++%s.map.lakes.length]
+  sel([]);riverView=null
+  Object.assign(focus,{x:t.x,z:t.z,angle:-.23,tilt:.82,zoom:clamp(Math.max(2*t.rx,1.9*t.rz),30,96)})
+  notify(t.name+' · '+Math.round(t.rx*2)+' m across');return
+ }
+ if(a==='ravens'||a==='rclan'){
+  if(!s.vikings)return notify('No Viking tribes in this match')
+  if(a==='ravens'&&drawerMode==='ravens'){cancel();return}
+  if(a==='rclan')reportClan=clans[+k]||nextClan(s)
+  else if(k!=='back')reportClan=u?.team<=-3?s.players[u.team]:nextClan(s)
+  cancel();drawerMode='ravens'
+  drawer.className='court foreign';drawer.innerHTML=ravenGuide(s,reportClan);drawer.hidden=false
+  drawer.querySelector('.rScroll').scrollTop=k==='back'?reportScroll:0
+  return
+ }
+ if(a==='rmodel'&&north[k]&&drawerMode==='ravens'){
+  reportScroll=drawer.querySelector('.rScroll').scrollTop
+  api.showGallery('raven-'+k,0,undefined,true);return
+ }
+ if((a==='rhall'||a==='rwave')&&s.vikings){
+  const clan=drawerMode!=='ravens'&&u?.team<=-3?s.players[u.team]:reportClan
+  const hall=a==='rhall',target=hall?s.index.get(clan.hallId):raiders(s,clan)[0]
+  if(!target||target.hp<=0||clan.dead)return notify(hall?'The longhouse has fallen':'No raiders in the field')
+  riverView=null;sel([target]);jump(target)
+  const tilt=hall?.72:.69,angle=(target.angle||0)+(hall?.22:.35),offset=(scene.ground(target.x,target.z)+(hall?.8:.08))/Math.tan(tilt)
+  Object.assign(focus,{x:target.x-Math.sin(angle)*offset,z:target.z-Math.cos(angle)*offset,zoom:hall?(innerWidth<innerHeight?31:26):16,angle,tilt})
+  return
+ }
+ if(a==='envoy'){
+  if(!s.towns.length)return notify('Start a new match to trade with free cities')
+  if(!k&&drawerMode==='envoy'){cancel();return}
+  return audience(k?s.players[-Number(k)]:city||s.towns.find(t=>!t.dead)||s.towns[0])
+ }
+ if(a==='endenvoy'){cancel();return}
+ if(a==='ledger'){
+  const t=s.players[-Number(k)],html=ledgerPage(s,t)
+  if(!html)return notify('No active city accounts')
+  cancel();drawerMode='ledger';city=t;drawer.className='court foreign';drawer.innerHTML=html;drawer.hidden=false;return
+ }
+ if(a==='district'){
+  const t=s.players[-Number(k)],market=s.index.get(t.marketId)
+  sel(market?.hp>0?[market]:[]);jump(market||t)
+  Object.assign(focus,{zoom:23,angle:-.56*t.axis,tilt:.6});return
+ }
+ if(a==='tour'||a==='watchhost'){
+  const t=s.players[-Number(k)]
+  if(!t?.town)return
+  const v=a==='tour'?s.index.get(t.keepId):t.contract?.ids.map(id=>s.index.get(id)).find(v=>v?.hp>0)
+  sel(v?[v]:[]);jump(a==='tour'?t:v||t)
+  const fit=Math.max((t.width||33)*.93,(t.depth||22)*1.15)*(innerWidth<innerHeight?1.13:1)
+  Object.assign(focus,{zoom:a==='tour'?clamp(fit,30,96):19,angle:a==='tour'?t.axis*.24:t.axis*.98,tilt:a==='tour'?.82:.67})
+  return
+ }
+ if(a==='declarewar'&&drawerMode==='envoy'&&petition&&city===s.players[-Number(k)]){
+  const {source,target}=petition
+  petition=null;cancel()
+  if(!source.some(v=>v.hp>0&&v.atk>0))return notify('Select armed troops first')
+  order(s,source,target,true);sound('order');refresh();return notify('At war with '+city.name)
+ }
+ if((a==='swapgoods'||a==='hirehost')&&drawerMode==='envoy'&&!petition){
+  const row=tradeOffers(s,p,city)[+k]
+  const error=a==='swapgoods'?transferGoods(s,p,city,row?.code):contract(s,p,city,s.players[+k])
+  if(error)return notify(error)
+  sound('order');refresh();audience(city,false,true)
+  return notify(a==='swapgoods'?row.label+' · Trade complete':city.name+' · 30 warriors dispatched')
+ }
+ if(a==='court'){if(drawerMode==='court')cancel();else showCourt(alive(s,p)?courtTab:'house');return}
+ if(a==='courtpage'){showCourt(k);return}
+ if(a==='decree'&&drawerMode==='court'){
+ const label=proposals(s,p)[k]?.label
+ const err=sign(s,p,k);if(err)return notify(err)
+ if(k==='crown')sound('coronation');else sound('order')
+ const y=drawer.querySelector('.courtBody')?.scrollTop||0,dy=drawer.scrollTop
+ refresh();showCourt(courtTab)
+ const body=drawer.querySelector('.courtBody')
+ if(body)body.scrollTop=y
+ drawer.scrollTop=dy
+ notify(k==='crown'?'Long live '+titleName(p)+'!':k==='hire'?'A guard joined your household':label+' · Approved')
+ return
+ }
+ if(a==='visit'){let r=region(s,+k);cancel();jump(r);notify(['Northwood','Kingsford','Iron Vale'][+k]+' · '+r.forces[0]+' friendly troops within 12 m');return}
+ if(a==='escort'||a==='regroup'){
+ let ruler=alive(s,p),troops=guard(s,p)
+ if(a==='regroup'){if(!ruler)return notify('Appoint a successor first');if(!troops.length)return notify('Recruit a guard first');order(s,troops,{x:ruler.x,z:ruler.z+1.5});sound('order')}
+ if(!ruler&&!troops.length)return notify('No one in the household')
+ sel([ruler,...troops]);jump(ruler||troops[0]);return
+ }
+ if(a==='tab'){filter=k;$('#find').value='';renderDrawer();return}
+ if(a==='inspect'){let v=s.index.get(+k);if(own(v)){sel([v]);jump(v)}return}
+ if((a==='assign'||a==='release')&&k!=null){const msg=staff(s,people(),+k,a==='assign');if(msg)notify(msg);else sound('order');renderDrawer();return}
+ if(a==='pack'||a==='vault'){
+  if(a==='vault'&&!units().some(canPack)){
+   const carriers=owned(s,p,canPack)
+   const carrier=carriers.find(v=>v.hero)||carriers.find(v=>v.def===worker.id)||carriers[0]
+   if(!carrier)return notify('Train a worker or soldier to use the vault')
+   sel([carrier])
+  }
+  menu('kit',a==='vault'?'vault':'bag');return
+ }
+ if(a==='focusSkill'){
+  const group=units().filter(v=>canPack(v)&&equippedSkill(v))
+  if(!group.length)return notify('Select a unit with an assigned skill · '+(phone?'Gear':'Armoury · U'))
+  const cast=group.filter(v=>!castSkill(v,s.time))
+  if(!cast.length){
+   const wait=Math.ceil(Math.min(...group.map(v=>v.skillReady))-s.time)
+   return notify('Skill ready in '+wait+' s')
+  }
+  sound('order');refresh()
+  return notify(cast.length===1?skills[equippedSkill(cast[0])].name+' active':cast.length+' skills activated')
+ }
+ if(['council','build','train','kit','age','trade'].includes(a)){if(drawerMode===a)cancel();else menu(a);return}
+ if(a==='make'&&own(u)){
+ let msg=produce(s,u,i)
+ if(msg)notify(msg);else {sound('order');if(drawerMode||phone)notify(i.title+' queued')}
+ }
+ if(a==='refund'&&own(u))unqueue(s,u)
+ if(a==='abandon'&&own(u)&&u.site){
+ let cost=fee(p,items[u.def])
+ for(let k in cost)p.stock[k]+=Math.floor(cost[k]*.75)
+ u.kind='ruin';u.at=s.time;u.hp=0;u.dead=true;u.gone=true;s.nav=null
+ for(let v of people())if(v.target===u.id)order(s,[v],null)
+ sel([]);notify('Construction cancelled · 75% refunded')
+ }
+ if(a==='place'){
+ if(!eligible(p,i))return notify('Unavailable to this nation')
+ const blocked=rule(s,p,i);if(blocked)return notify(blocked)
+ if(i.s==='monuments'&&owned(s,p,(v,d)=>d.s==='monuments'&&d.e===p.era).length)return notify('A monument is already chosen')
+ if((native(p,i)?.req??i.req)>p.era)return notify('Requires Era '+roman[i.req])
+ let lack=missing(p,fee(p,i));if(lack)return notify('Need '+lack)
+ if(!people().length)return notify('Train a worker first')
+ cancel();ui.plan=i;ui.angle=isFort(i)?0:.1;canvas.style.cursor='crosshair'
+ }
+ if(a==='assign'||a==='recover'){
+ let arr=(a==='assign'?people():owned(s,p,(v,d)=>!d.civ&&v.kind==='u')).sort((q,r)=>(q.task==='build')-(r.task==='build')||dist(q,u)-dist(r,u))
+ if(u?.kind==='corpse'){
+  arr=arr.filter(v=>canPack(v)&&!v.up&&!v.fall&&!v.embarked)
+  if(u.spoils?.length){
+   arr.sort((x,y)=>Number(bagFull(x))-Number(bagFull(y)))
+   if(arr.length&&bagFull(arr[0])&&!u.loot)return notify('Bags full · Store items in the vault')
+  }
+ }
+ if(u?.species)arr.sort((x,y)=>(x.target===u.id)-(y.target===u.id)||(x.task!=='idle')-(y.task!=='idle'))
+ if(arr.length){rally(u,false,[arr[0]]);notify(a==='assign'?'Worker dispatched':'Soldier dispatched')}else notify('No one available')
+ }
+ if(a==='bless'||a==='rally'){
+ let k=a==='bless'?'faith':'influence',cost=a==='bless'?30:35
+ if(p.stock[k]<cost)return notify('Need '+cost+' '+k)
+ p.stock[k]-=cost
+ for(let v of owned(s,p,t=>t.kind==='u')){v.blessed=s.time+(k==='faith'?25:35);if(k==='faith'){v.sick=0;v.exposure=null}}
+ notify('Your troops are blessed');if(drawerMode==='kit')menu('kit','gear')
+ }
+ if(['buy','sell'].includes(a)){
+ if(a==='buy'){const price=s.towns.length?240:65;if(p.stock.gold<price)return notify('Need '+price+' gold');p.stock.gold-=price;p.stock[k]+=100}
+ else{if(p.stock[k]<100)return notify('Need 100 '+k);p.stock[k]-=100;p.stock.gold+=45;if(nordic())norseEvent(s,p,'trade',45)}
+ notify(a==='buy'?'Bought 100 '+k:'Sold 100 '+k)
+ }
+ if(a==='modern'){
+ let errs=selected().filter(v=>v.era<p.era&&!v.up).map(v=>modern(s,v)).find(Boolean);if(errs)notify(errs);else notify('Modernization ordered');cancel()
+ }
+ if(a==='equip'){notify(equip(s,units(),k));renderDrawer()}
+ if(a==='base'||a==='barracks'){
+ let v=owned(s,p,(v,i)=>i===(a==='base'?main:B[26]))[0]
+ if(!v&&a==='barracks')return notify('Construct a barracks first')
+ jump(v||home);sel([v])
+ if(a==='base')Object.assign(focus,townView())
+ }
+ if(a==='rival'){jump(s.map.bases[+k]);cancel();notify(s.players[+k].nation+' · '+fieldReport(s.players[+k]))}
+ if(a==='king'){
+ let sovereign=alive(s,p);if(!sovereign){showCourt('house');return}
+ if(sovereign){jump(sovereign);sel([sovereign])}
+ }
+ if(a==='army'||a==='workers'){
+ let group=a==='army'?owned(s,p,(v,i)=>v.kind==='u'&&!i.civ&&!v.royal&&!v.post):people()
+ if(group.length)sel(group);else notify('No units available')
+ }
+ if(a==='stop'){order(s,units(),null);cancel()}
+ if(a==='form'){
+  if(drawerMode==='formation')return cancel()
+  cancel();draft={...lineup(),sample:false};board();return
+ }
+ if(drawerMode==='formation'&&['ftype','fface','fspace','fsample','fapply'].includes(a)){
+  if(a==='ftype')draft.formation=formations[k][0]
+  if(a==='fspace')draft.spacing=Number(k)
+  if(a==='fface')draft.facing=k==='auto'?0:1+((draft.facing||1)+(k==='left'?6:8))%8
+  if(a==='fsample')draft.sample=!draft.sample
+  if(a==='fapply'){
+   const {formation,spacing:distance,facing:heading}=draft
+   Object.assign(s,{formation,spacing:distance,facing:heading})
+   const group=fieldGroup()
+   cancel()
+   if(group.length>1&&k==='here')rally(centre(group),false,group)
+   if(group.length>1&&k==='move')act('move')
+   notify(formation+' · '+spacing[distance]+' · '+facing[heading]);return
+  }
+  board();return
+ }
+ if(a==='attack'||a==='move'){
+  if(!readyFor(s,units(),a).length)return notify(missingRole[a])
+  cancel();mode=a;canvas.style.cursor='crosshair'}
+ if(a==='pause')pause()
+ if(a==='freeze'){paused=!paused;bank=0}
+ if(a==='speed'){let l=[.5,1,1.5,2,3];speed=l[(l.indexOf(speed)+1)%l.length]}
+ if(a==='zoomIn'||a==='zoomOut')focus.zoom=clamp(focus.zoom*(a==='zoomIn'?.82:1.22),ui.cinema?2.9:8,ui.panorama?64:reach())
+ refresh()
+ }
+ function escape(){if(document.getElementById('peopleDialog')?.open)return document.getElementById('peopleDialog').close();if(document.getElementById('relicJournal')?.open)return;if(ui.cinema){cinema();return}if(phone&&(!$('.pPocket').hidden||!$('.missions').classList.contains('folded'))){foldPhone();return}if(navMap().classList.contains('largeMap')){navMap().classList.remove('largeMap');return}if(drawerMode||mode||ui.plan||roads||down)cancel();else pause()}
+ function key(e){
+ if(document.getElementById('peopleDialog')?.open||document.getElementById('relicJournal')?.open)return
+ if(e.target.tagName==='INPUT'||e.altKey||e.metaKey)return
+ let q=e.key.toLowerCase()
+ if(q==='f7'&&!ui.cinema&&(!drawerMode||drawerMode==='kit'&&drawer.classList.contains('armory'))){
+  e.preventDefault()
+  if(!e.repeat)shopOrder(drawer.querySelector('[data-act^="shopvisit-"]')?.dataset.act.split('-')[1])
+  return
+ }
+ if(drawerMode==='kit')return
+ if(q==='f6'&&!ui.cinema&&!drawerMode){e.preventDefault();if(!e.repeat)act('focusSkill',e);return}
+ if(e.repeat){if(q===' ')e.preventDefault();return}
+ if(q==='f8'&&!drawerMode){e.preventDefault();cinema();return}
+ if(ui.cinema&&!['w','a','s','d','arrowright','arrowleft','arrowup','arrowdown','e','q','p',' ','+','-'].includes(q))return
+ if(drawerMode==='formation'&&q!=='z'||drawerMode==='norse'&&!(q==='k'&&e.shiftKey))return
+ if(drawerMode==='court'&&!['l','k','c','h','b'].includes(q))return
+ if(q==='home'&&!drawerMode&&!ui.cinema){e.preventDefault();fitSelection();return}
+ if(q===' '){e.preventDefault();act('freeze');return}
+ if(e.ctrlKey&&!/^[1-9]$/.test(q))return
+ keys.add(q)
+ if(/^[1-9]$/.test(q)){e.preventDefault();act('squad-'+q,e);return}
+ if(q==='t'&&e.shiftKey&&!ui.cinema){e.preventDefault();act('people',e);return}
+ if(q==='x'&&e.shiftKey&&!ui.cinema){e.preventDefault();act('orders',e);return}
+ if(q==='m'&&e.shiftKey){
+  if(ui.horse){act('takehorse',e);return}
+  const ready=units().filter(v=>!v.post&&canRide(items[v.def]))
+  act(ready.length&&ready.every(v=>v.riding)?'dismount':'mount',e);return
+ }
+ if(q==='v'&&e.shiftKey&&volcano){act('volcano',e);return}
+ if(q==='r'&&e.shiftKey&&!ui.plan&&!roads&&!drawerMode){e.preventDefault();act('relics',e);return}
+ if(q==='g'&&e.shiftKey){act('wildlife',e);return}
+ if(q==='f'&&e.shiftKey){act('douse',e);return}
+ if(q==='o'&&e.shiftKey){
+ if(!riverView)riverView={zoom:focus.zoom,angle:focus.angle,tilt:focus.tilt}
+ const z=s.map.bridges[crossing]+(crossing===1?5:7),x=s.map.river(z)
+ sel([]);Object.assign(focus,{x,z,zoom:12,angle:crossing===1?.12:Math.atan((s.map.river(z+3)-s.map.river(z-3))/6),tilt:crossing===1?.275:.34});dirty=true
+ crossing=(crossing+1)%3;notify(phone?'Riverbank':'Riverbank · Shift + O for next view');return
+ }
+ if(q==='b'&&e.shiftKey){act('book');return}
+ if(q==='p'&&e.shiftKey){act('supply');return}
+ if(q==='h'&&e.shiftKey){
+ cancel();riverView=null
+ const yard=owned(s,p,(v,d)=>B.indexOf(d)>=58&&B.indexOf(d)<=63).sort((a,b)=>Math.abs(B.indexOf(items[a.def])-59)-Math.abs(B.indexOf(items[b.def])-59))[0]
+ if(!yard){filter='Industry';menu('build');return}
+ sel([yard]);Object.assign(focus,{x:yard.x+1,z:yard.z-.6,zoom:25.5,angle:1.1,tilt:.63});dirty=true;return
+ }
+ if(q==='k'&&e.shiftKey){act('norse');return}
+ if(q==='l'&&e.shiftKey){act('lake');return}
+ if(q==='j'&&e.shiftKey){act('ravens');return}
+ if(q==='i'&&e.shiftKey){act('envoy');return}
+ if(q==='j'){api.showCodex();return}
+ if(q==='r'&&!ui.plan&&(!drawerMode||drawerMode==='build')){act(roads?'road-next':'road-earth');return}
+ if(roads&&q==='backspace'){e.preventDefault();roads.action('new');return}
+ if(roads&&q==='enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();roads.action('build');return}
+ if(q==='r'&&ui.plan){
+ if(isLine(ui.plan))ui.flip=!ui.flip
+ else ui.angle+=Math.PI/4
+ if(isFort(ui.plan)&&ui.point)fortPoint(ui.point)
+ }
+ if(/^f[1-4]$/.test(q))e.preventDefault()
+ let a={f1:'hero',f2:'focus-0',f3:'focus-1',f4:'focus-2',o:'river',n:'walls',i:'idle',v:'expand',u:'kit',y:'move',z:'form',l:'court',c:'council',k:'king',h:'base',b:'build',m:'age',f:'army',x:'stop',g:'workers',t:'attack',p:'freeze','+':'zoomIn','-':'zoomOut'}[q]
+ if(a)act(a,e)
+ dirty=true
+ }
+ on(window,'keyup',e=>keys.delete(e.key.toLowerCase()))
+ const phoneInput=document.documentElement.classList.contains('phone')
+ const direct=e=>phoneInput&&(e.pointerType==='touch'||e.pointerType==='pen')
+ const fingers=new Map()
+ let pair=null
+ function dropDrag(){
+   box.stop()
+   if(down?.holdBox){mode='';refresh()}
+   if(roads&&down?.roadBefore)roads.restore(down.roadBefore)
+   // A second finger or interrupted touch must never finish a wall or submit an order.
+   if(down?.direct&&down.plan===ui.plan&&ui.plan){
+     ui.placed=down.wasPlaced;ui.start=down.start;ui.line=down.lineBefore;ui.point=down.pointBefore;ui.issue=down.issue
+   }
+   down=null;ui.rect=null;pointer=null;ui.hover=null;dirty=true
+ }
+ function blur(){keys.clear();dropDrag();fingers.clear();pair=null;dragMini=false}
+ function pinchPose(){
+   const [a,b]=fingers.values(),dx=b.x-a.x,dy=b.y-a.y
+   return {x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,len:Math.max(20,Math.hypot(dx,dy)),angle:Math.atan2(dy,dx)}
+ }
+ function beginPair(){
+   dropDrag();hideTip();lastSelect=0;lastDef=-1
+   const pose=pinchPose(),world=scene.unproject(pose.x,pose.y)
+   pair={pose,world,start:{...focus},pixels:scene.scale()*focus.zoom,rotation:0,prev:pose.angle,kind:'',moved:0}
+ }
+ function changePair(id){
+   const g=pair,{pose,world,start}=g,t=pinchPose(),dx=t.x-pose.x,dy=t.y-pose.y
+   const turn=t.angle-g.prev
+   g.prev=t.angle
+   if(t.len>24)g.rotation+=Math.atan2(Math.sin(turn),Math.cos(turn))
+   // The two pointer moves arrive separately. Only lock the gesture once both
+   // fingers moved, so a fast parallel slide isn't mistaken for a rotation.
+   g.moved|=id===fingers.keys().next().value?1:2
+   if(!g.kind&&g.moved===3){
+     g.moved=0
+     if(Math.abs(t.len-pose.len)>Math.max(8,pose.len*.065)||Math.abs(g.rotation)>.10)g.kind='pinch'
+     else if(Math.abs(dy)>11&&Math.abs(dy)>Math.abs(dx)*1.3)g.kind='tilt'
+   }
+   const tilt=g.kind==='tilt',quiet=(d,slop)=>Math.sign(d)*Math.max(0,Math.abs(d)-slop)
+   if(tilt){
+     focus.tilt=clamp(start.tilt+quiet(dy,9)*1.65/Math.min(innerWidth,innerHeight),ui.panorama?.075:.262,1.34)
+     focus.zoom=start.zoom;focus.angle=start.angle
+   }else{
+     focus.zoom=clamp(start.zoom*pose.len/(pose.len+quiet(t.len-pose.len,2)),ui.cinema?2.9:8,ui.panorama?64:reach())
+     focus.angle=start.angle+quiet(g.rotation,.052)
+   }
+   if(ui.panorama){dirty=true;return}
+   // Solve the camera position at the new scale and angles in one pass. The
+   // previous frame's inverse projection is stale between animation frames.
+   const px=focus.zoom/g.pixels,c=Math.cos(focus.angle),sn=Math.sin(focus.angle)
+   const offset=(scene.ground(world.x,world.z)-.95)*Math.cos(focus.tilt)
+   const x=((tilt?pose.x:t.x)-innerWidth/2)*px
+   const z=(((tilt?pose.y:t.y)-innerHeight/2)*px+offset)/Math.sin(focus.tilt)
+   focus.x=clamp(world.x-c*x-sn*z,.5,size-.5);focus.z=clamp(world.z+sn*x-c*z,.5,size-.5)
+   dirty=true
+ }
+ function touchPick(x,y){
+   const exact=scene.pick(x,y)
+   if(exact?.kind==='u'||exact?.kind==='horse'||mode==='move')return exact
+   // Keep precise wall and building hits. Extend a small unit's reach over
+   // open ground, without turning a move near one's own army into a deselection.
+   let best=exact,limit=exact?11:18
+   const group=units()
+   for(const v of s.things){
+     if(v.kind!=='u'||v.hp<=0||(group.length&&own(v)&&mode!=='selectbox'))continue
+     if(isReady(exact)&&!v.post)continue
+     const q=scene.anchor(v,scene.heightOf(v)*.42),d=Math.hypot(q.x-x,q.y-y)
+     if(d<limit){best=v;limit=d}
+   }
+   if(!best&&group.some(v=>items[v.def].civ))for(const v of [...s.wild,...s.nodes]){
+     if(v.amount<=0)continue
+     const q=scene.anchor(v,v.type==='wood'?1.5:.6),d=Math.hypot(q.x-x,q.y-y)
+     if(d<limit){best=v;limit=d}
+   }
+   return best
+ }
+ function pan(x,y){
+ if(ui.cinema){tracking=null;ui.lookHeight=1.35}
+ let c=Math.cos(focus.angle),sn=Math.sin(focus.angle)
+ focus.x=clamp(focus.x+x*c+y*sn,.5,size-.5);focus.z=clamp(focus.z-x*sn+y*c,.5,size-.5);dirty=true
+ }
+ function hover(x,y){
+ pointer={x,y};let point=scene.unproject(x,y);ui.point=point
+ if(roads){roads.hover(point);return}
+ let t=ui.plan?null:scene.pick(x,y)
+ const relicTip=relicHUD.hover(!mode&&!t&&!ui.plan?relicHUD.hit(point,x,y):null)
+ if(mode==='loot')dirty=true
+ if(mode==='move'||mode==='attack'){
+  const group=units()
+  ui.preview=t||group.length<2?null:arrange(s,group,point).map(([x,z])=>({x:clamp(point.x+x,.6,size-.6),z:clamp(point.z+z,.6,size-.6)}))
+  dirty=true
+ }
+ if(t!==ui.hover)dirty=true
+ ui.hover=t
+ if(ui.plan){
+ if(isFort(ui.plan)){fortPoint(point);return}
+ dirty=true;ui.issue=placeReason(s,p,ui.plan,point.x,point.z);tipAt(ui.issue||'<b>'+esc(native(p,ui.plan)?.name||ui.plan.title)+'</b> · Click to build'+(exposed(s.map,point)?'<br>Inside the ' + volcano.r + ' m lava zone':''),x,y)
+ }else if(t){
+ if(t.kind==='horse'){
+  tipAt('<b>Loose horse</b> · '+Math.ceil(t.hp)+' / '+t.max+' HP<br>Ride for free within 5 m · +10% attack<br>Right-click with a warrior to ride',x,y)
+  canvas.style.cursor='pointer';return
+ }
+ let i=items[t.def],text=t.kind==='node'?'<b>'+(gameNames[t.species]||resourceNames[t.type])+'</b> · '+Math.ceil(t.amount)+' '+t.type+'<br>'+(t.species==='fish'?(s.w.winter?'Ice fishing · Workers only':'Fish from shore or send a fishing boat'):'Right-click with workers to gather'):t.kind==='corpse'?'Fallen '+esc(t.nickname||i.title)+' · '+remains(t,true):'<b>'+esc(t.nickname||i.title)+'</b> · '+esc(s.players[t.team].nation)+'<br>'+Math.ceil(t.hp)+' / '+Math.round(t.max)+' HP'
+ if(t.kind==='u'&&t.atk>0&&!i.civ&&!i.ship&&!i.siege&&(s.w.rain||s.w.winter)){
+  const protection=shelter(s,t)
+  text+='<br>'+(protection?protection+' shelter':t.exposure?t.exposure.kind+' illness · '+t.exposure.remaining+'s':'Outside shelter')
+ }
+ if(t.kind==='node'&&t.type!=='food')text+='<br>Up to 0.5/s shared by all workers'
+ if(north[modelKey(t)]&&t.hp>0)text+='<br>'+esc(north[modelKey(t)].description)
+ else if(t.team<0&&t.hp>0)text+='<br>'+esc(t.hired?[t.skill,t.superSkill].filter(Boolean).join(' · '):status(s,s.players[t.team])+' · Select for diplomacy')
+ if(t.kind==='b'&&t.team===0&&!modelKey(t))text+='<br>'+esc(describe(i))
+ if(isReady(t))text+='<br>'+garrison(s,t).length+' / 3 posted'+(isGate(i)?t.locked?' · Locked':' · Automatic':'')
+ if(t.kind==='u'&&t.horseHp>0)text+='<br>Horse '+Math.ceil(t.horseHp)+' / '+HORSE_HP+' HP · '+(t.riding?'Mounted · +10% attack':'On foot')
+ if(t.post)text+='<br>Wall duty · 38% cover against arrows'
+ if(fieldInfo(s,t))text+='<br>'+fieldInfo(s,t)
+ if(exposed(s.map,t))text+='<br>Inside the ' + volcano.r + ' m lava zone'
+ if(t.kind==='u')text+=unitRelicHint(s,t)
+ tipAt(text,x,y)
+ }else if(relicTip)tipAt(relicTip,x,y)
+ else hideTip()
+ canvas.style.cursor=mode||ui.plan?'crosshair':t?(t.team&&units().length?'crosshair':'pointer'):relicTip?'pointer':'default'
+ }
+ function miniEvent(e){
+ let box=mini.getBoundingClientRect(),side=box.width/(Math.abs(Math.cos(mapAngle))+Math.abs(Math.sin(mapAngle)))
+ let dx=(e.clientX-box.x-box.width/2)/side,dz=(e.clientY-box.y-box.height/2)/side
+ let v={x:clamp((.5+dx*Math.cos(mapAngle)+dz*Math.sin(mapAngle))*size,1,size-1),z:clamp((.5+dz*Math.cos(mapAngle)-dx*Math.sin(mapAngle))*size,1,size-1)}
+ if(prompts[mode]){
+   if(mode==='loot')return command('loot',v)
+   return notify('Choose the target on the battlefield')
+ }
+ if(e.type==='pointerdown'&&!mode)relicHUD.miniDown(v,e,side,navMap().classList.contains('largeMap'))
+ if(e.button===2||mode&&mode!=='selectbox'){
+ let target=s.things.find(q=>q.kind==='b'&&q.team&&q.hp>0&&dist(q,v)<q.r+2)
+ if(units().length)rally(mode==='move'?v:target||v,mode!=='move');else notify('Select an army first')
+ }else {focus.x=v.x;focus.z=v.z;dirty=true}
+ }
+ on($('#teams'),'contextmenu',e=>{const btn=e.target.closest('.squad');if(btn){e.preventDefault();delete groups[btn.dataset.act.split('-')[1]];refresh();hideTip()}})
+ on(mini,'contextmenu',e=>e.preventDefault())
+ on(mini,'pointerdown',e=>{
+   if(locked||direct(e)&&!e.isPrimary)return
+   if(drawerMode){cancel();return}
+   dragMini=e.button===0&&(!mode||mode==='selectbox')?e.pointerId:false
+   mini.setPointerCapture(e.pointerId);miniEvent(e)
+ })
+ on(mini,'pointermove',e=>{if(!locked&&dragMini===e.pointerId)miniEvent(e)})
+ on(mini,'pointerup',e=>{
+   const site=relicHUD.miniUp(e)
+   if(site&&!locked&&!mode&&!drawerMode){viewRelic(site);return}
+   if(phone&&dragMini===e.pointerId&&direct(e))navMap().classList.remove('largeMap')
+ })
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])on(mini,name,e=>{if(dragMini===e.pointerId)dragMini=false})
+ on(canvas,'contextmenu',e=>e.preventDefault())
+ on(canvas,'wheel',e=>{
+ e.preventDefault();if(locked)return
+ if(e.shiftKey)focus.tilt=clamp(focus.tilt+e.deltaY*.001,ui.panorama?.075:.262,1.34)
+ else{
+ let a=scene.unproject(e.clientX,e.clientY),old=focus.zoom
+ focus.zoom=clamp(old*Math.exp(clamp(e.deltaY*.0011,-.28,.28)),ui.cinema?2.9:8,ui.panorama?64:reach())
+ let v=ui.panorama?0:1-focus.zoom/old;focus.x=clamp(focus.x+(a.x-focus.x)*v,1,size-1);focus.z=clamp(focus.z+(a.z-focus.z)*v,1,size-1)
+ }
+ dirty=true;hideTip()
+ },{passive:false})
+ on(document,'pointerdown',e=>{
+   if(direct(e)&&e.target!==canvas&&fingers.size)blur()
+ },{capture:true})
+ on(canvas,'pointerdown',e=>{
+ e.preventDefault();if(locked)return
+ let x=e.clientX,y=e.clientY
+ if(drawerMode){cancel();return}
+ if(e.button===2&&(ui.plan||mode||roads)){cancel();return}
+ if(direct(e)&&!e.isPrimary&&!fingers.size)return
+ canvas.setPointerCapture(e.pointerId)
+ if(direct(e)){
+   fingers.set(e.pointerId,{x,y})
+   if(fingers.size>1){if(fingers.size===2)beginPair();return}
+ }
+ down={id:e.pointerId,x,y,px:x,py:y,button:e.button,touch:e.pointerType==='touch'||direct(e),pan:ui.cinema||e.button===1||e.altKey,
+   direct:direct(e),wasPlaced:ui.placed,roadBefore:roads?.snapshot(),plan:ui.plan,start:ui.start,lineBefore:ui.line,pointBefore:ui.point,issue:ui.issue}
+ if(fullTouch()&&down.direct&&!roads&&!ui.plan&&!mode&&!down.pan&&down.button===0){
+   const held=down
+   box.begin(held,()=>{
+    if(down!==held||locked||roads||ui.plan||mode||!fullTouch())return
+    held.holdBox=true;mode='selectbox';lastSelect=0;lastDef=-1;refresh()
+   })
+ }
+ if(fullTouch()&&down.direct&&ui.plan&&ui.placed&&ui.point&&!isLine(ui.plan)){
+   const q=scene.project(ui.point.x,ui.point.z)
+   down.slide=Math.hypot(x-q.x,y-q.y)<38
+ }
+ if(!fullTouch()&&down.direct&&ui.plan){
+   ui.point=scene.unproject(x,y);dirty=true
+   if(isFort(ui.plan))fortPoint(ui.point)
+ }
+ hideTip()
+ })
+ on(canvas,'pointermove',e=>{
+ if(locked)return
+ let x=e.clientX,y=e.clientY
+ if(direct(e)){
+   if(!fingers.has(e.pointerId))return
+   fingers.set(e.pointerId,{x,y})
+   if(pair){if(fingers.size===2)changePair(e.pointerId);return}
+   if(!down)return
+ }
+ if(!down){if(!ui.cinema&&!(fullTouch()&&ui.plan))hover(x,y);return}
+ let d=down
+ if(d.id!==e.pointerId)return
+ if(Math.hypot(x-d.x,y-d.y)>(d.direct?9:5))d.drag=true
+ if(d.drag){
+ box.stop()
+ if(roads&&!d.pan&&d.button===0){
+   roads.drag(scene.unproject(d.x,d.y),scene.unproject(x,y));return
+ }
+ if(isLine(ui.plan)&&!d.pan&&d.button===0){
+ if(!ui.start)ui.start=fortPoint(scene.unproject(d.x,d.y)).a
+ fortPoint(scene.unproject(x,y));d.line=true;return
+ }
+ if(d.slide&&ui.plan){
+  const pt=scene.unproject(x,y)
+  if(isFort(ui.plan))fortPoint(pt);else ui.point=pt
+  refresh();return
+ }
+ if(d.pan||d.button===2||d.touch&&mode!=='selectbox'){
+ if(!fullTouch()&&d.direct&&ui.plan){ui.point=null;ui.line=null;ui.issue=''}
+ if(d.button===2){focus.angle-=(x-d.px)*.007;focus.tilt=clamp(focus.tilt+(y-d.py)*.004,ui.panorama?.075:.262,1.34)}
+ else pan((d.px-x)/scene.scale(),(d.py-y)/scene.scale()/Math.sin(focus.tilt))
+ }else if(!ui.plan)ui.rect={x:d.x,y:d.y,x2:x,y2:y}
+ d.px=x;d.py=y;dirty=true
+ }
+ })
+ on(canvas,'pointerleave',e=>{if(direct(e)||fullTouch()&&ui.plan)return;hideTip();relicHUD.hover(null);ui.hover=null;pointer=null;ui.point=null;ui.preview=null;dirty=true})
+ on(canvas,'pointercancel',blur)
+ on(canvas,'lostpointercapture',e=>{if(fingers.has(e.pointerId))blur()})
+ // Touch browsers can retarget the trailing click to the newly opened
+ // drawer. Never let a tap on the building also dispatch a visitor or buy
+ // an item. A fresh pointer press or keyboard activation is always valid.
+ let tappedShop=false
+ on(drawer,'pointerdown',()=>{tappedShop=false},{capture:true})
+ on(drawer,'click',e=>{
+  if(tappedShop&&e.detail){e.preventDefault();e.stopImmediatePropagation()}
+  tappedShop=false
+ },{capture:true})
+ on(canvas,'pointerup',e=>{
+ if(direct(e)){
+   fingers.delete(e.pointerId)
+   if(pair){
+     if(fingers.size===2)beginPair()
+     else if(fingers.size<2)pair=null
+     return
+   }
+ }
+ if(locked||!down||down.id!==e.pointerId)return
+ let d=down,x=e.clientX,y=e.clientY
+ box.stop();down=null;dirty=true
+ if(d.holdBox&&!d.drag)return
+ if(ui.cinema){if(!d.drag&&d.button===0)cinema();return}
+ if(d.drag&&ui.rect){
+ const l=owned(s,p,u=>{
+ if(u.kind!=='u')return false
+ let t=scene.anchor(u,scene.heightOf(u)*.42)
+ return (t.x-x)*(t.x-d.x)<=0&&(t.y-y)*(t.y-d.y)<=0
+ })
+ selectGroup(l,e.shiftKey,false);return
+ }
+ if(roads&&!d.pan&&d.button===0){
+   roads.choose(scene.unproject(x,y),d.direct);return
+ }
+ if(fullTouch()&&ui.plan&&(d.line||d.slide||!d.drag&&!d.pan)){
+   const point=scene.unproject(x,y)
+   if(isLine(ui.plan)&&!ui.start){
+    ui.start=fortPoint(point).a;ui.placed=false
+   }else{
+    if(isFort(ui.plan))fortPoint(point)
+    else ui.point=point
+    ui.placed=true
+   }
+   refresh();return
+ }
+ if(d.line&&isLine(ui.plan)){finishLine(scene.unproject(x,y),e.shiftKey);return}
+ if(d.pan||d.drag)return
+ let point=scene.unproject(x,y),t=d.direct?touchPick(x,y):scene.pick(x,y),right=d.button===2
+ if(mode==='selectbox'){selectGroup(own(t)&&t.kind==='u'?[t]:[],fullTouch()&&e.shiftKey,true);return}
+ if(ui.plan){
+ if(isFort(ui.plan)){finishLine(point,e.shiftKey);return}
+ let res=build(s,p,ui.plan,point.x,point.z,ui.angle,units())
+ if(typeof res==='string')return notify(res)
+ sound('build');if(!e.shiftKey)sel([res]);else refresh()
+ return
+ }
+ const l=units()
+ if(prompts[mode])return command(mode,mode==='loot'?(t?.kind==='corpse'?t:point):t)
+ if(!t&&!mode&&!right&&(!d.touch||!l.length)){
+  const site=relicHUD.hit(point,x,y)
+  if(site){viewRelic(site);return}
+ }
+ if(t?.kind==='horse'){
+  const rider=nearestRider(t,l)
+  if(!mode&&rider&&(right||d.touch)){takeHorse(t,rider);return}
+  if(!mode&&(!right||!l.length)){sel([t]);return}
+  t=null
+ }
+ if(!mode&&openShop(s,p,t)){
+  tappedShop=d.touch
+  const group=l.filter(v=>shopper(s,p,v))
+  if((right||d.touch)&&group.length){
+   if(group.length===1)sendBuyer(group[0],t)
+   else chooseBuyer(t,group)
+  }else chooseBuyer(t)
+  return
+ }
+ if(d.direct&&!mode&&own(t)&&t.kind==='b'&&(t.site||t.up||t.burn>0||t.hp<t.max)){
+   const crew=l.filter(u=>items[u.def].civ&&!items[u.def].ship)
+   if(crew.length){rally(t,false,crew);return}
+ }
+ if(fullTouch()&&d.direct&&prefs.tapMode==='safe'&&!mode&&!t&&l.length){notify('Tap Move before choosing a destination');return}
+ if(right||mode||d.touch&&l.length&&(!own(t)||isReady(t))){
+ if(l.length){
+ let target=mode==='move'?point:t||point
+ if(t?.post&&own(t)&&l.some(foot)&&!mode)target=s.index.get(t.post)||t
+ if(target.x<0||target.z<0||target.x>size||target.z>size)return notify('Outside the realm')
+ rally(target,mode==='attack')
+ }else if(own(ui.sel[0])&&ui.sel[0].kind==='b'){order(s,selected(),point);notify('Rally point set')}
+ else if(t)sel([t])
+ else sel([])
+ return
+ }
+ if(e.shiftKey&&own(t)&&t.kind==='u'){sel(l.includes(t)?l.filter(u=>u!==t):[...l,t]);return}
+ if(t&&own(t)&&t.kind==='u'&&performance.now()-lastSelect<340&&lastDef===t.def)sel(owned(s,p,u=>u.def===t.def&&dist(t,u)<25))
+ else sel(t?[t]:[])
+ lastSelect=performance.now();lastDef=t?.def
+ })
+ let fitOnResize={...focus}
+ on(window,'resize',()=>{
+   if(fingers.size)blur()
+   if(!ui.cinema&&Object.keys(fitOnResize).every(k=>fitOnResize[k]===focus[k])&&s.cfg.defences==='citadel'){
+     Object.assign(focus,townView());fitOnResize={...focus}
+   }else if(!ui.cinema)focus.zoom=Math.min(reach(),focus.zoom)
+   dirty=true
+ })
+ function panKeys(dt){
+ let axis=(a,b)=>Number(keys.has(a)||keys.has(b))
+ let x=axis('d','arrowright')-axis('a','arrowleft'),y=axis('s','arrowdown')-axis('w','arrowup'),spin=Number(keys.has('e'))-Number(keys.has('q'))
+ if(x||y)pan(x*focus.zoom*dt,y*focus.zoom*dt)
+ if(spin){focus.angle+=spin*dt*1.6;dirty=true}
+ if((ui.plan&&!fullTouch()||roads)&&pointer&&!down&&(x||y||spin))hover(pointer.x,pointer.y)
+ }
+ let lastChime=s.lastOmen?.at||0,lastPaint=0,clang=0,crash=0,crossing=1,riverView=null
+ function loop(now){
+ if(dead)return
+ if(document.getElementById('peopleDialog')?.open||document.getElementById('relicJournal')?.open){
+  prev=now;frame=requestAnimationFrame(loop);return
+ }
+ if(phone&&!locked&&!dirty&&now-prev<(prefs.quality==='low'?40:30)){frame=requestAnimationFrame(loop);return}
+ // A frame queued before a slow load or resume can predate the unlock.
+ let dt=clamp((now-prev)/1000,0,.48);prev=now
+ if(!locked){
+ if(!s.result)endingShown=false
+ if(!drawerMode)panKeys(Math.min(dt,.13))
+ if(!paused&&!s.result&&!p.split&&!drawerMode){
+ bank+=dt*speed*(speed===1?.7:.5)
+ // Consume receipts before the next simulation tick. A changed order,
+ // death or shop lost to a projectile on the arrival tick voids the visit.
+ while((bank>=.1||s.shopArrivals?.length)&&!drawerMode){
+  if(s.shopArrivals?.length){
+   const {buyer,shop}=s.shopArrivals.shift()
+   if(enterShop(s.index.get(buyer),s.index.get(shop))){bank=0;break}
+   continue
+  }
+  step(s);bank-=.1;dirty=true
+  if(s.result||p.split)break
+ }
+ }
+ if((scene.smooth||now-lastPaint>=33)&&!paused&&!drawerMode&&!s.result)dirty=true
+ ui.blend=clamp(bank*10,0,1)
+ if(!dead&&dirty){
+ if(ui.cinema)trackCamera()
+ lastPaint=now;scene.draw(ui);if(!ui.cinema){relicHUD.mark();if(mode==='loot')markSweep(s,scene,canvas,ui.hover?.kind==='corpse'?ui.hover:ui.point);drawMap()}dirty=false
+ if(s.lastOmen?.at>lastChime){lastChime=s.lastOmen.at;sound(s.lastOmen.positive?'blessing':'curse')}
+ if(s.gateSound?.t>clang){clang=s.gateSound.t;if(dist(s.gateSound,focus)<focus.zoom)sound('gate')}
+ if(s.breach?.t>crash){crash=s.breach.t;if(dist(s.breach,focus)<focus.zoom*1.35)sound('breach')}
+ if(s.time!==lastRain){
+ lastRain=s.time
+ const riverDistance=Math.abs(focus.x-s.map.river(focus.z))-s.map.half(focus.z)
+ let water=1-clamp(riverDistance/18,0,1),flame=0
+ for(let v of s.things)if((v.kind==='b'&&!v.site&&v.burn>0||v.kind==='ruin'&&s.time-v.at<14))flame=Math.max(flame,1-dist(v,focus)/30)
+ for(const peak of peaks)flame=Math.max(flame,(.22+.78*eruption(s).heat)*(1-dist(peak,focus)/32))
+ ambience(s.w,water,flame)
+ }
+ // Only simulation steps can trigger battle sounds. Panning, paused UI
+ // changes and extra draw frames must not replay lingering projectiles.
+ if(s.time!==lastAttack){
+  if(!paused&&!s.result&&!p.split&&!drawerMode&&prefs.sound!==false)sound('battle',s,focus,lastAttack,items)
+  lastAttack=s.time
+ }
+ }
+ if(!ui.cinema&&now-lastUI>=165){hudUpdate();lastUI=now}
+ if(s.result&&!endingShown){endingShown=true;ending()}
+ if(!s.result&&p.split&&!hasSplit){hasSplit=true;split()}
+ if(!p.split)hasSplit=false
+ }
+ frame=requestAnimationFrame(loop)
+ }
+ scene.draw(ui);relicHUD.mark();drawMap();hudUpdate();prev=performance.now();frame=requestAnimationFrame(loop)
+ if(scene.renderer==='Compatibility')notify('Compatibility mode · 2D map')
+ return {s,act,key,escape,blur,lock(v){locked=v;foldPhone();blur();hideTip();if(v)closeDrawer();else{if(preferenceSpeed!==+prefs.speed){preferenceSpeed=+prefs.speed;speed=preferenceSpeed}refresh()}prev=performance.now()},syncNavigation,dispose(){hud.style.removeProperty("visibility");dead=true;cancelAnimationFrame(frame);abort.abort();scene.dispose();hud.innerHTML='';closeDrawer();sound('clear')}}
+}

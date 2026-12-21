@@ -1,0 +1,150 @@
+/* Arms Exchange */
+#battle ~ #drawer.exchange{
+  --ex-edge:#ba955452;--ex-warm:#f1ce89;--ex-dim:#bfb9aa;
+  inset:0;margin:auto;width:min(94vw,78em);height:min(91dvh,44em);max-height:calc(100dvh - 12px);
+  display:flex;flex-direction:column;overflow:hidden;padding:0;
+  background:linear-gradient(115deg,#182329,#0b1217 65%,#131e24);color:#ede8d7;
+  border:1px solid #bea06c;outline:1px solid #c9a06463;outline-offset:-5px;
+  box-shadow:0 0 0 120vmax #01040795,0 1em 4em #000;z-index:11;
+  font:clamp(15px,1.18vw,33px)/1.25 var(--body);text-align:left;overscroll-behavior:contain
+}
+#drawer.exchange :is(h2,h3,h4,p){margin:0}
+#drawer.exchange :is(h2,h3,h4){font-family:var(--display);line-height:1.15;color:var(--pale)}
+#drawer.exchange button{line-height:1.15;letter-spacing:normal;color:inherit;text-transform:none;font-family:inherit;font-weight:600;min-width:0}
+#drawer.exchange button:not([disabled]):hover{background-color:#c49c6130;color:#ffdea4}
+#drawer.exchange button:focus-visible{outline:2px solid #fbd484;outline-offset:-3px}
+#drawer.exchange button[aria-pressed=true]{color:var(--ex-warm)}
+#drawer.exchange .treasure-art{width:1.3em;height:1.3em;flex:none;display:block}
+#drawer.exchange :is(.up,.ex-status.up){color:#9edab4}
+#drawer.exchange :is(.low,.ex-status.low){color:#ff9a83}
+.ex-header,.ex-funds,.ex-funds>span,.ex-coin,.ex-nav,.ex-nav button,.ex-brand,.ex-price,.ex-mat,.ex-actions,.ex-filter,.ex-stat,.ex-tools,.ex-options,.ex-elements{display:flex;align-items:center}
+.ex-header{background:linear-gradient(110deg,#301a1366,transparent 58%),linear-gradient(#26323a,#182026);gap:1.45em;padding:.95em 1.4em;border-bottom:1px solid var(--ex-edge)}
+.ex-brand{gap:.65em;margin-right:auto}
+#drawer.exchange .ex-brand .treasure-art{width:2.55em;height:2.55em;transform:rotate(-10deg)}
+.ex-brand h2{font-size:1.62em;letter-spacing:.025em}
+.ex-buyer{border-right:1px solid var(--ex-edge);padding-right:1.45em;max-width:35%;font-weight:700;overflow-wrap:anywhere}
+.ex-buyer small,.ex-list small{display:block;color:var(--ex-dim);margin-top:.18em;font-weight:400}
+.ex-buyer small{color:var(--ex-warm)}
+.ex-funds{gap:1.1em}
+.ex-funds>span,.ex-coin{gap:.27em;font-weight:700}
+.ex-coin{display:inline-flex;color:var(--ex-warm)}
+.ex-header [data-act]{display:grid;place-items:center;width:2em;height:2em;border:1px solid #b5805680;background:#110d0b72;flex:none}
+.ex-header [data-act] .ico{width:1em;height:1em}
+.ex-nav{background:#090f14b8;border-bottom:1px solid var(--ex-edge);padding:0 1em}
+#drawer.exchange .ex-nav button{height:3.1em;padding:0 1.75em;font:600 .94em var(--display);border-bottom:2px solid transparent;letter-spacing:.045em}
+#drawer.exchange .ex-nav button[aria-pressed=true]{background:linear-gradient(transparent,#c6984c26);border-color:#e4bb77}
+#drawer.exchange .ex-nav button:last-child{margin-left:auto;font:600 .95em var(--body);gap:.45em;padding:0 .5em}
+.ex-main{flex:1;display:grid;grid-template-columns:29% 39% 32%;min-height:0}
+.ex-catalogue,.ex-detail,.ex-stage{min-width:0;min-height:0;display:flex;flex-direction:column}
+.ex-catalogue{border-right:1px solid var(--ex-edge);padding-left:.55em}
+.ex-filter{gap:.18em;padding:.74em .5em .74em .35em}
+.ex-filter button,.ex-tools button,.ex-options button,.ex-actions button,.ex-bank button,.ex-detail button[data-ex=modify]{border:1px solid #8874556e;background:#27333b82;padding:.55em .24em;flex:1;text-align:center;font-size:.92em}
+#drawer.exchange :is(.ex-filter,.ex-tools,.ex-options) button[aria-pressed=true]{color:#ffe0a6;border-color:#c1995d9c;background:#63482793}
+.ex-list{overflow-y:auto;scrollbar-width:thin;scrollbar-color:#88704f #131b21;min-height:0;padding:0 .3em .4em 0;overscroll-behavior:contain}
+.ex-list p,.ex-empty{color:var(--ex-dim);padding:1em}
+.ex-empty{grid-column:span 2;display:grid;place-items:center}
+.ex-list button{display:flex;align-items:center;gap:.7em;padding:.45em .65em .45em .4em;text-align:left;width:100%;border:1px solid transparent;border-bottom-color:#bca36e23}
+#drawer.exchange .ex-list button[aria-pressed=true]{background:linear-gradient(90deg,#65421c88,#47392670);border-color:#ba9259;box-shadow:inset 3px 0 #f6c471}
+.ex-list i{border:1px solid color-mix(in srgb,var(--metal) 50%,transparent);flex:none;display:grid;place-items:center;background:radial-gradient(closest-side,color-mix(in srgb,var(--metal) 23%,#0b1014),#0b1014)}
+#drawer.exchange .ex-list i .treasure-art{height:2.77em;width:2.77em;filter:drop-shadow(0 2px 3px #000b)}
+.ex-list .ex-coin{margin-left:auto;font-size:.96em}
+.ex-stage{isolation:isolate;text-align:center;background:radial-gradient(ellipse at 50% 45%,#34414a,#14222c 40%,#090f15 73%);box-shadow:inset 0 0 2em #0006;position:relative;overflow:hidden}
+.ex-scene{flex:1;display:grid;place-items:center;min-height:0;position:relative}
+.ex-scene .ex-sigil,.ex-relic{position:absolute;width:100%;height:100%;inset:0}
+.ex-scene .ex-sigil{color:#dab471;opacity:.24;transform:scale(.94)}
+.ex-relic{filter:drop-shadow(0 .6em .55em #0007)}
+.ex-headline{padding:1.7em .5em .15em}
+.ex-stage h3{font-size:1.65em;letter-spacing:.02em}
+.ex-kind{font-size:.92em;margin-top:.35em;letter-spacing:.05em}
+.ex-caption{padding:.35em 1.6em 1.55em;color:#d4ccbb}
+.ex-caption p{font-size:1.04em;font-style:italic;line-height:1.38}
+.ex-caption>b{display:block;letter-spacing:.05em;font-size:.95em;margin-bottom:.3em}
+.ex-caption .ex-stat{font-size:.9em;padding:.18em .1em}
+.ex-detail{padding:1.5em 1.35em;gap:.8em;border-left:1px solid var(--ex-edge);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#88704f transparent}
+#drawer.exchange .ex-detail h4{font-size:1.16em;padding-bottom:.7em;border-bottom:1px solid var(--ex-edge);color:var(--ex-warm)}
+.ex-stat{padding:.42em .05em;gap:.45em;border-bottom:1px solid #ddbd8526;color:#ddd5c5}
+.ex-stat b{margin-left:auto;color:var(--pale)}
+.ex-detail p,.ex-muted,.ex-bank p{line-height:1.37;color:var(--ex-dim)}
+.ex-detail p{font-size:.96em}
+.ex-detail p b{color:#efe4ca}
+.ex-bottom{margin-top:auto;display:grid;gap:.65em}
+.ex-bottom small,.ex-warn{color:var(--ex-warm);font-size:.93em}
+.ex-price{gap:.3em .75em;flex-wrap:wrap}
+.ex-mat{gap:.28em;color:#edd6ac;font-size:.93em}
+.ex-actions{gap:.4em}
+.ex-actions button{height:2.8em;font-size:1.05em;display:flex;align-items:center;justify-content:center;gap:.6em}
+#drawer.exchange [data-ex=do]{background:linear-gradient(#96462f,#67291f);border:1px solid #db985f;box-shadow:inset 0 0 0 2px #531c1c;color:#fff4d7}
+#drawer.exchange [data-ex=do]:enabled:hover{filter:brightness(1.25)}
+.ex-detail button[data-ex=modify]{width:100%;color:#e2c283}
+.ex-tools,.ex-options,.ex-elements{flex-wrap:wrap;gap:.32em}
+.ex-tools button{flex:1 0 30%;padding:.55em .13em}
+.ex-options button{flex:1 0 42%;font-size:.88em}
+.ex-elements button{padding:.36em .38em;display:flex;align-items:center;gap:.56em;color:#e3ddcf;border:1px solid #c5b27735;text-align:left;font-size:.93em;flex:1 0 44%}
+.ex-elements i,.ho-gem{display:block;width:.64em;height:.64em;margin-left:.23em;flex:none;background:var(--tone,currentColor);transform:rotate(45deg);box-shadow:0 0 .58em var(--tone,currentColor);border:1px solid #fffa}
+#drawer.exchange .ex-elements button[aria-pressed=true]{color:var(--tone);border-color:var(--tone);background:color-mix(in srgb,var(--tone) 12%,transparent)}
+.ex-status{background:#090f14b8;color:#cdc1ac;padding:.74em 1.5em;text-align:center;font-size:.92em;border-top:1px solid var(--ex-edge)}
+.ex-bank{flex:1;overflow:auto;display:grid;grid-template-columns:1fr 1fr;gap:1em;padding:1.75em}
+.ex-bank>div{background:#0b141a;border:1px solid var(--ex-edge);padding:1.1em}
+.ex-bank .ex-mat{font-weight:700;font-size:1.2em;margin-bottom:.3em}
+.ex-bank button{grid-column:1/-1}
+.ho-cell .ho-gem{position:absolute;right:9%;bottom:11%;width:.5em;height:.5em}
+#drawer.hoard .ho-visit{color:#ffdf97;font-weight:700;text-decoration:underline;text-underline-offset:.2em}
+@media (max-width:1030px),(max-height:660px){
+ #battle ~ #drawer.exchange{width:calc(100vw - 12px);height:calc(100dvh - 12px);font-size:14px}
+ .ex-header{padding:.5em .8em;gap:.8em}
+ .ex-brand h2{font-size:1.32em}
+ .ex-detail{padding:.85em;gap:.56em}
+ .ex-headline{padding-top:.85em}.ex-caption{padding:.3em 1em .75em}
+ .ex-main{grid-template-columns:31% 34% 35%}
+ .ex-list button{gap:.45em}
+ .ex-stage h3{font-size:1.33em}
+ .ex-filter{padding:.5em .25em}
+ .ex-status{padding:.48em .5em}
+ #drawer.exchange .ex-nav button{height:2.55em}
+ .ex-caption .ex-stat{padding:.1em}
+}
+@media(max-height:500px) and (min-width:700px){
+ .ex-main{grid-template-columns:30% 31% 39%}
+ .ex-header{padding:.36em .8em}.ex-detail h4,.ex-caption p,.ex-caption small{display:none}
+ #drawer.exchange .ex-brand .treasure-art{width:2em;height:2em}
+ .ex-detail{display:block}.ex-detail>*+*{margin-top:.48em!important}
+ .ex-list i,.ex-list .ex-coin{font-size:.86em}
+ .ex-stage h3{font-size:1.2em}
+ .ex-caption .ex-stat{font-size:.8em}
+}
+@media(max-width:699px){
+ #battle ~ #drawer.exchange{font-size:14px}
+ .ex-header{display:grid;grid-template-columns:1fr auto auto;gap:.35em .6em}
+ .ex-buyer{grid-row:2;grid-column:1/4;max-width:none;display:flex;gap:.65em;border:none;align-items:baseline;padding:0}
+ .ex-brand h2{font-size:1.08em}.ex-brand{gap:.2em}
+ #drawer.exchange .ex-brand .treasure-art{display:none}
+ .ex-funds{gap:.4em;font-size:.9em}
+ .ex-nav{padding:0 .6em}
+ #drawer.exchange .ex-nav button{padding:0 .9em}
+ .ex-main{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);overflow-y:auto;display:flex;flex-direction:column}
+ .ex-catalogue{flex:none;padding:0 .5em;border:none}
+ .ex-list{overflow-x:auto;display:flex;gap:.35em;padding-bottom:.3em}
+ .ex-list button{flex:0 0 auto;width:auto;padding:.35em .65em .35em .4em;border-color:#b8955b45}
+ .ex-filter{padding:.34em 0}
+ .ex-list i{font-size:.85em}
+ .ex-stage{flex:none;display:grid;grid-template-columns:36% 64%;grid-template-rows:auto auto;min-height:8.6em;padding:.3em}
+ .ex-scene{grid-row:1/3;min-height:8em}
+ .ex-headline{grid-column:2;padding:.4em .4em 0;align-self:end}
+ .ex-caption{grid-column:2;padding:.2em .5em;font-size:.88em;align-self:start}
+ .ex-caption p{font-size:1em}
+ .ex-detail{flex:none;overflow:visible;border:none;padding:.75em 1em 1em}
+ .ex-detail h4{display:none}
+ .ex-stat{padding:.19em .1em}
+ .ex-options button,.ex-elements button{flex-basis:30%;font-size:.9em}
+ .ex-bottom{margin-top:.35em}
+ .ex-bank{grid-template-columns:1fr;padding:.6em}
+ .ex-status{font-size:.86em}
+ .ex-tools button{font-size:.95em}
+}
+@media(max-width:380px){.ex-brand h2{font-size:1em}.ex-header{gap:.16em .35em}.ex-nav{padding:0 .15em}.ex-funds{font-size:.83em}}
+@media(max-height:500px) and (min-width:700px){
+ .ex-detail>.ex-bottom{padding:.3em 0;gap:.22em}
+ .ex-detail .ex-actions button{height:2.4em}
+ .ex-elements button{flex-basis:30%;font-size:.87em}
+ .ex-tools button{padding:.37em .18em}
+}

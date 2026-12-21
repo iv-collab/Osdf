@@ -1,0 +1,1414 @@
+import {protection,matchup,attackTiming,reachOf} from './combat.js'
+import {tradeBonus} from './trades.js'
+import {issue,partyTick,advanceParties} from './squad-orders.js'
+import {setupSites,advanceSite,attackOmen,omenHit,uncoverSite,overlapsSite,clearSalvage} from './sanctums.js'
+import {canPack,setupPacks,gainXP,makeLoot,recoverLoot,packLevel} from './treasure.js'
+import {packStats} from './gear-bonus.js'
+import {infusion,armamentDamage,applyInfusion} from './elements.js'
+import {rule,missingBuilding,trainingRate} from './building-rules.js'
+import {supplyTick,supplyEquip,supplyBuild} from './supply.js'
+import {attachShips,fitShip,isVessel,shipTech,volley,explosion,ferryFish,sinkShip} from './longships.js'
+import {initNorse,norseTick,norseCost,norseCap,norseEvent,norseIncome} from './vikingCiv.js'
+import {musterTick,replacedByMuster,applyNorseBuilding} from './vikingMuster.js'
+const norse=p=>!!p?.norse&&p.nation==='Vikings'
+import {spawnViking,charge,norseArmor,VIKINGS,tribes,initVikings,vikingTick,endRaids,vikingHit,shieldWall} from './vikings.js'
+import {exposureTick} from './exposure.js'
+import {initTowns,townMarkets} from './independent.js'
+import {hostile,canFight,provoke,hire,allianceTick} from './alliance.js'
+import {initCommand,marshal,recruit} from './tactics.js'
+import {attachHorses,horseTick,releaseHorse,initRide,attackPower,cavalry,absorbHit,HORSE_HP} from './mounts.js'
+import {YEAR,PERIOD,WARNING,DURATION,exposed,vents,crater} from './caldera.js'
+import {attachWild,advanceWild,bankSpot} from './foraging.js'
+import {footprint} from './scale.js'
+import {armsShop,heroDef,roster,elites,cityTroops,honours,degree,items,eras,by,all,main,worker,warrior,R,B,dist,clamp,rank,ranks,geography,spawnNodes,nations,isUnit,isBuild,isTech,passive} from './world.js'
+import {alive,guard,inaugurate,decree,govern,worksRate,materialRate,region,lord} from './realm.js'
+export function sign(s,p,code){
+ const result=decree(s,p,code,spawn)
+ if(!result){recount(s);economy(s,p,false)}
+ return result
+}
+function advisor(s,p){
+ const d=p.court
+ if(!alive(s,p)){sign(s,p,'heir');return}
+ if(d.approval<47||p.stock.food<60){if(d.tax!==0)sign(s,p,'tax0');if(p.stock.food>260)sign(s,p,'feast')}
+ else if(d.approval>70&&d.tax===0)sign(s,p,'tax1')
+ if(!d.crown&&s.time>85)sign(s,p,'crown')
+ if(d.crown&&s.time>68&&s.tick%240===0){
+ for(let j=0;j<3;j++){
+ let k=(p.id+j)%3,r=region(s,k)
+ if(r.owner!==p.id&&!sign(s,p,'charter'+k)){
+ message(s,p.nation+' claimed '+['Northwood','Kingsford','Iron Vale'][k]);break
+ }
+ }
+ }
+ if(s.time>56&&guard(s,p).length<1+s.cfg.level&&d.purse>=(d.crown?50:108))sign(s,p,'hire')
+ if((s.time+16)>p.wave&&p.stock.stone>225&&p.stock.wood>180)sign(s,p,'mend')
+}
+const near=(u,l,ok,d=Infinity)=>{let v;for(let t of l)if(t.hp!==0&&ok(t)){let r=dist(t,u);if(r<d){v=t;d=r}}return v}
+const hit=(u,v)=>dist(u,v)-v.r-u.r
+const schemes=['#2464c3','#c22c2c','#813fad','#10876c']
+const bonus=(p,key)=>p.mods[key]||0
+const mod=(p,key,val)=>p.mods[key]=bonus(p,key)+val
+const rnd=(s)=>((s.seed=Math.imul(s.seed,1664525)+1013904223>>>0)/4294967296)
+export const message=(s,msg)=>{s.logs.unshift({time:s.time,msg});s.logs.length=Math.min(8,s.logs.length)}
+const base=(s,p)=>s.map.bases[p.id]
+const fronts=[[0,'Spring','Sun'],[52,'Spring','Rain'],[94,'Spring','Sun'],[135,'Summer','Sun'],[203,'Summer','Drought'],[270,'Autumn','Wind'],[316,'Autumn','Rain'],[360,'Autumn','Fog'],[405,'Winter','Snow'],[479,'Winter','Blizzard']]
+export function weather(t,cfg={}){
+ const seed=cfg.seed||0,clock=t+Number(cfg.front||0),day=clock%YEAR
+ const i=fronts.findLastIndex(a=>day>=a[0]),[start,season,kind]=fronts[i],next=fronts[(i+1)%fronts.length],until=(next[0]||YEAR)-day
+ const age=day-start,storm=kind==='Rain',gust=.5+.3*Math.sin(clock*.31+seed)+.2*Math.sin(clock*.81)
+ const wind=clamp(.12+.35*(.5+.5*Math.sin(clock*.065-1.6))+.29*gust+(['Wind','Blizzard'].includes(kind)?.42:storm?.16:0),.1,1)
+ const envelope=Math.min(1,(age+1)/6,(until+1)/7),rain=storm?envelope*(.55+.45*gust):0
+ const strike=(age+seed%5)%14,flash=storm&&age>4&&until>3&&strike<.65?Math.exp(-strike*6):0
+ let text={Sun:'Sunlight boosts farms by 10%.',Rain:'Farms +25% yield. Bows −20% range. Mud slows troops by 10%.',Wind:'Tailwind extends eastward shots. Headwind shortens them.',Drought:'Farms yield 30% less. Bodies decay faster.',Fog:'Range and sight reduced by 30%.',Snow:'Farms stop. Movement −15%. The river freezes.',Blizzard:'Farms stop. Range −50%. Movement −15%. Ice crossings open.'}[kind]
+ if(season==='Winter'||rain)text+=(season==='Winter'?' Winter sickness · 30% risk, up to 50% health.':' Rain sickness · 15% risk, up to 30% health.')+' Shelter within 12 m of a hero or beside a friendly wall.'
+ return {season,wind,kind,text,flash,until,next:next[1]+' · '+next[2],winter:season==='Winter',rain,snow:kind==='Snow'?.38+.26*gust:kind==='Blizzard'?.78+.22*gust:0}
+}
+export function attach(s){
+ s.roads??=[]
+ s.map=geography(s.cfg);s.index=new Map([...s.nodes,...s.things].map(t=>[t.id,t]));s.fx=s.missiles||[];delete s.missiles;s.paths=new Map();s.w=weather(s.time,s.cfg)
+ for(const u of s.things)if(u.kind==='u'&&u.riding==null)initRide(s,u)
+ for(let p of s.players){
+  if(norse(p))initNorse(s,p)
+  inaugurate(s,p,spawn)
+  if(p.id)initCommand(s,p)
+  // Older saves stored Fishing nets as a ship health upgrade. Leave the old
+  // hulls intact and make the fishing bonus available on the first load.
+  if(p.tech.some(id=>items[id]?.title==='Fishing nets'))p.mods.fishing??=.15
+ }
+ if(s.players.length&&!s.result&&!s.players[0].dead){
+  // A missing entity with a recorded ID has fallen. Never revive on load.
+  s.heroIds??=s.heroId==null?[]:[s.heroId]
+  for(let slot=s.heroIds.length;slot<roster.length;slot++)summon(s,s.players[0],slot)
+ }
+ // Upgrade old battles once. Lost captains keep their slots in saved rosters.
+ if(!s.result)for(const p of s.players.slice(1))if(!p.dead&&!p.heroIds)deployHeroes(s,p)
+ if(s.players.length){attachWild(s);s.towns??=[];initTowns(s,spawn);s.vikings??=null;initVikings(s,spawn);for(const clan of tribes(s))if(norse(clan))initNorse(s,clan);attachHorses(s);attachShips(s);recount(s);for(let p of s.players)economy(s,p,false)}
+ setupPacks(s);setupSites(s)
+ return s
+}
+export function saveData(s){
+ const {map,index,fx,paths,w,nav,...data}=s
+ // Transient particles can be discarded. A released weapon carries a pending
+ // hit, so serialize its trajectory and IDs along with queued unit orders.
+ const missiles=fx.filter(a=>a.pending)
+ if(missiles.length)data.missiles=missiles
+ return JSON.stringify(data)
+}
+export function start(cfg){
+ if(cfg.mode==='free')cfg={...cfg,foes:0,defences:cfg.defences==='siege'?'stone':cfg.defences}
+ cfg.layout=2;cfg.volcanoLayout=2;cfg.waterLayout=1;cfg.buildingRules=1
+ if(Number.isInteger(cfg.volcanoCount)&&cfg.volcanoCount>0&&!(cfg.mapScale>=3))cfg.mapScale=3
+ const map=geography(cfg),nodes=spawnNodes(map),s=attach({cfg,seed:cfg.seed,time:0,id:nodes.length,things:[],nodes,players:[],logs:[],tick:0,result:null,formation:'Line'})
+ const used=[cfg.nation]
+ for(let j=0;j<=cfg.foes;j++){
+ let avail=all('unique').map(t=>t.k).filter(n=>!used.includes(n)),nation=j===0?cfg.nation:j===1&&cfg.rival!=='Random'?cfg.rival:avail[Math.floor(rnd(s)*avail.length)]
+ if(j)used.push(nation)
+ const p={id:j,nation,color:!j&&/^#[a-f0-9]{6}$/i.test(cfg.arms?.primary)?cfg.arms.primary:schemes[j],era:cfg.era,stock:{food:620,wood:610,stone:415,iron:230,gold:385,faith:0,influence:15},mods:{},tech:[],landmarks:[],kills:0,lost:0,pop:0,cap:0,dead:false,order:0,wave:[300,205,127][cfg.level]*(cfg.mode==='survive'?.42:cfg.mode==='wonder'?1.5:1)+Math.max(0,j-1)*38,next:4}
+ if(cfg.era>1)for(let k of R.slice(0,5))p.stock[k]+=cfg.era*100
+ s.players.push(p);const {x,z}=base(s,p)
+ if(p.nation==='Vikings')initNorse(s,p)
+ const make=(i,dx,dz)=>spawn(s,p,i,x+dx,z+dz)
+ for(let [k,dx,dz] of [[0,0,.7],[26,10.7,3.8],norse(p)?[52,-11.1,9.3]:[1,-8.6,5.4],[8,-1,-8],[49,14,-7],[7,-8,-7],[1,-13.6,-.3],[4,3.55,12.25]])make(B[k],dx,dz)
+ if(cfg.era>=7){
+ const enclosed=cfg.defences==='citadel',rear=(x>s.map.size*.5?1:-1)*(enclosed?26.95:23.6)
+ make(B[58],rear,-8.7);make(B[59],rear,enclosed?5.2:2.1)
+ if(cfg.era>=8){make(B[61],rear,enclosed?17.2:14.4);make(B[62],rear,-18.3)}
+ }
+ if(cfg.era>1){make(B[27],6.8,-8);make(B[31],-9.6,-16)}
+ for(let b of owned(s,p,t=>t.kind==='b'))for(let v of nodes)if(dist(b,v)<b.r+v.r*.95)v.amount=0
+ if(cfg.defences==='citadel')citadel(s,p)
+ for(let [k,dx,dz] of [['food',-3.5,7.1],['wood',-12.5,-4.55],['stone',-9.5,9.7],['iron',-3.3,-10.9],['gold',7.9,8.7]]){
+ const u=norse(p)?spawnViking(s,p,'villager',x+(k==='stone'?-5:dx),z+dz,spawn):make(worker,dx,dz),v=near(u,nodes,v=>v.type===k&&v.amount>0)
+ order(s,[u],v)
+ }
+ for(let k=0;k<6;k++){
+  const dx=6.6+k%2*1.12,dz=-2.72+Math.floor(k/2)*1.066
+  if(norse(p))spawnViking(s,p,['bondi','bondi','berserk','shield','bow','bow'][k],x+dx,z+dz,spawn)
+  else make(warrior(p.era,[3,3,3,3,2,2][k]),dx,dz)
+ }
+ inaugurate(s,p,spawn)
+ if(!j)deployHeroes(s,p)
+ else initCommand(s,p)
+ if(['stone','timber','siege'].includes(cfg.defences))opening(s,p)
+ }
+ if(cfg.defences==='siege')siegeStart(s)
+ if(cfg.defences==='fire'){
+ const house=owned(s,s.players[0],(v,i)=>i===B[1])[0]
+ house.hp*=.76;s.outbreak=house.id;ignite(s,house,.83,41)
+ message(s,'Village fire · Shift + F calls two workers')
+ }
+ // Assign the new captains after wildlife to preserve the original map IDs.
+ attachWild(s)
+ for(const p of s.players.slice(1))deployHeroes(s,p)
+ // A later starting fort can replace an earlier worker's chosen deposit.
+ // Repair those orders before the borough planner reserves occupied sites.
+ for(const u of s.things)if(u.task==='gather'&&!(s.index.get(u.target)?.amount>0)){
+  const next=near(u,s.nodes,v=>v.type===u.job&&v.amount>0)
+  order(s,[u],next)
+ }
+ initTowns(s,spawn)
+ initVikings(s,spawn)
+ for(const clan of tribes(s))initNorse(s,clan)
+ // A Saga rewards recruiting infantry, not the initial field army.
+ for(const u of s.things)if(norse(s.players[u.team])&&u.kind==='u')u.norseOwner=u.team
+ attachHorses(s)
+ starterExchange(s,s.players[0])
+ // A small civilian staff outside each starting manor. Keep all existing
+ // soldier and hero IDs stable and never reissue personnel on save load.
+ for(const p of s.players.slice(0,cfg.foes+1)){
+  const h=owned(s,p,(v,i)=>i===main)[0]
+  if(!h)continue
+  for(const [id,dx] of [[30,-1.7],[32,0],[35,1.7]]){
+   const u=spawn(s,p,items[id],h.x+dx,h.z+h.r+1.25)
+   task(u,'idle')
+  }
+ }
+ setupPacks(s);setupSites(s)
+ recount(s);for(let p of s.players)economy(s,p,false);return s
+}
+// Shared endpoints let the same wall navigation serve both built and initial sections.
+function citadel(s,p){
+ const home=base(s,p),keep=owned(s,p,(v,i)=>i===main)[0],health=Math.round(keep.max*1.5)
+ Object.assign(keep,{keep:true,max:health,hp:health,range:16,atk:25,nickname:'Castle manor'})
+ const corners=[[20,-17],[20,13],[15,18],[-15,18],[-20,13],[-20,-17],[-15,-22],[15,-22]]
+ const bow=warrior(p.era===2?1:p.era,2)
+ for(let n=0;n<8;n++){
+  const [a,z]=corners[n],[d,e]=corners[(n+1)%8],parts=n%2?1:5
+  for(let k=0;k<parts;k++){
+   const t=(k+.5)/parts,i=n%2?B[51]:k===2?B[45]:B[44]
+   const b=spawn(s,p,i,home.x+a+(d-a)*t,home.z+z+(e-z)*t)
+   Object.assign(b,{angle:Math.atan2(z-e,d-a),span:Math.hypot(d-a,e-z)/parts,original:true})
+   if(k===2&&n===(home.x<s.map.size*.5?0:4))p.frontGate=b.id
+   for(let v of s.nodes)if(clearance(b,v)<v.r+(v.type==='wood'?1.6:.05))v.amount=0
+   if(n%2||k===1){
+    const u=spawn(s,p,bow,b.x,b.z)
+    postUnit(s,u,b,true)
+   }
+  }
+ }
+ if(!p.id)message(s,'Castle town · N selects the gate · H returns home')
+}
+function opening(s,p){
+ const home=base(s,p),side=home.x>s.map.size*.5?-1:1,wood=s.cfg.defences==='timber',line=[]
+ const center={x:home.x+18.4*side,z:home.z-2,angle:-Math.PI/2*side}
+ for(let k=-2;k<=2;k++){
+ const i=wood?(k?B[43]:B[56]):(!k?B[45]:Math.abs(k)===2?B[51]:B[44])
+ const t=at(center,k*5.6)
+ const b=spawn(s,p,i,t.x,t.z)
+ Object.assign(b,{angle:center.angle,span:5.6,original:true});line.push(b)
+ for(let v of s.nodes)if(clearance(b,v)<v.r+(v.type==='wood'?1.6:.05))v.amount=0
+ }
+ p.frontGate=line[2].id
+ const bow=warrior(p.era===2?1:p.era,2)
+ for(let k of [0,1,3,4,1,3]){
+ const b=line[k],pt=at(b,0,4)
+ const u=spawn(s,p,bow,pt.x,pt.z)
+ postUnit(s,u,b,garrison(s,b).length===0)
+ }
+ if(!p.id)message(s,'Select foot soldiers, then right-click a wall')
+}
+function siegeStart(s){
+ const p=s.players[1],b=s.index.get(s.players[0].frontGate)
+ if(!p||!b)return
+ const group=[]
+ for(let j=0;j<12;j++){
+ const ram=j===0||j===1
+ const i=ram?by('machines','Ram'):warrior(p.era,j>8?2:3)
+ let a=(j-2)%5-2,pos=at(b,ram?(j?3:-3):a*2.8,-(ram?8.3:j<7?6:j<9?7.4:9))
+ while(s.map.wet(pos.x,pos.z))pos.x-=.4
+ const v=spawn(s,p,i,pos.x,pos.z)
+ v.angle=-Math.PI*.5;v.raider=true;group.push(v)
+ order(s,[v],ram?b:linePart(j))
+ function linePart(k){return s.things.find(w=>w.original&&w.team===0&&Math.abs(w.z-pos.z)<2.9)||b}
+ }
+ s.raid=group.map(u=>u.id)
+ message(s,'Siege · Stop the rams at the gate')
+}
+export function lineBuild(s,p,i,plan,builders=[]){
+ if(!isFort(i)||!plan||!plan.parts?.length||!eligible(p,i)||p.era<i.req)return 'Unavailable'
+ if(plan.issue)return plan.issue
+ const cost=Object.fromEntries(Object.entries(fee(p,i)).map(([k,q])=>[k,q*plan.parts.length]))
+ const lack=missing(p,cost);if(lack)return 'Need '+lack
+ for(let b of plan.parts){const msg=obstruction(s,p,b);if(msg)return msg}
+ const available=v=>v.kind==='u'&&v.hp>0&&v.team===p.id&&items[v.def].civ&&!items[v.def].ship&&!v.up
+ let hands=builders.filter(available)
+ if(!hands.length)hands=s.things.filter(v=>available(v)&&v.task!=='build'&&v.task!=='upgradeSite').sort((a,b)=>Number(a.task!=='idle')-Number(b.task!=='idle')||dist(a,plan.a)-dist(b,plan.a)).slice(0,1)
+ if(!hands.length)return 'Assign a worker to build this line'
+ spend(p,cost)
+ const batch=s.id+1
+ const jobs=plan.parts.map(t=>{
+ let b=spawn(s,p,i,t.x,t.z)
+ Object.assign(b,{site:.01,hp:b.max*.15,span:t.span,angle:t.angle,batch,duration:Math.max(3,i.seconds)*(p.nation==='Normans'?.7:1)})
+ for(let tree of s.nodes)if(tree.amount&&tree.type==='wood'&&clearance(b,tree)<tree.r+.26)tree.amount=0
+ return b
+ })
+ s.nav=null
+ for(let [k,u] of hands.entries())order(s,[u],jobs[k%jobs.length])
+ return jobs
+}
+function continueWall(s,u,v){
+ if(!v.batch)return false
+ const next=near(v,s.things,b=>b.kind==='b'&&b.hp>0&&b.site&&b.batch===v.batch&&b.team===u.team&&!s.things.some(w=>w.hp>0&&w.task==='build'&&w.target===b.id))
+ if(!next)return false
+ let resume=u.resume;task(u,'build',next);u.resume=resume;return true
+}
+
+function stats(i,p){
+ const building=isBuild(i)
+ const baseHP=Math.max(+i.m.HP||(building?2300:100),norse(p)&&!building&&!i.civ&&(parseFloat(i.m.Attack)>0||i.siege||roster.includes(i))?300:0)
+ const hp=Math.round(baseHP*(building?(p.nation==='Russia'?1.1:1)*(1+bonus(p,'walls')):((i.role==='elephant'&&p.nation==='India'?1.2:1)*(1+bonus(p,i.ship?'hull':'health')))))
+ const defense=building&&(/tower|castle|keep|donjon|fort|outpost|kremlin|manor|lighthouse/i.test(i.title)||i.s==='castles')
+ let range=parseFloat(i.m.Range)||1,atk=parseFloat(i.m.Attack)||0
+ if(building){range=i===main?11:16;atk=defense?15:0}
+ if(!building&&!i.civic&&range>4)range*=.59
+ if(i.siege&&!atk)atk=15
+ return {max:hp,hp,r:building?footprint(i):i.radius,range,atk,spd:(parseFloat(i.m.Speed)||1.3)*(i.horse?2.45:2),armor:parseFloat(i.m['Armour (melee / ranged)'])||0}
+}
+function spawn(s,p,i,x,z){
+ let u={id:++s.id,x,z,kind:isBuild(i)?'b':'u',team:p.id,def:i.id,era:p.era,angle:isBuild(i)?i===B[8]?-.42:.15:Math.PI*.78,action:'idle',kills:0,queue:[],cd:0,gear:0,...stats(i,p)}
+ if(u.kind==='b'&&norse(p)&&p.id>=0)applyNorseBuilding(u,p,i)
+ if(canPack(u)&&!p.id){u.bag=[];u.worn={};u.packXP=0}
+ initRide(s,u);if(i.ship)fitShip(s,p,u);s.index.set(u.id,u);s.things.push(u);return u
+}
+function honourNotice(s,p,i,prev){
+ const a=honours[i],tier=degree(p,a)
+ if(!p.id&&prev<tier)message(s,a.name+' · Rank '+tier+' earned')
+}
+function deployHeroes(s,p){
+ roster.forEach((_,slot)=>summon(s,p,slot))
+ s.index.get(p.id?p.heroIds[0]:s.heroId).horseHp=HORSE_HP
+}
+function summon(s,p,slot=0){
+ const {x,z}=base(s,p),[dx,dz]=[[4.5,6],[2.8,7.15],[5.95,6.65]][slot]
+ const h=roster[slot],u=spawn(s,p,h,x+dx,z+dz)
+ const ids=p.id?(p.heroIds??=[]):(s.heroIds??=[])
+ ids[slot]=u.id
+ if(!slot&&!p.id)s.heroId=u.id
+ Object.assign(u,{hero:true,female:slot!==1,nickname:h.n,angle:.35})
+}
+export function recallHero(s,p,b,slot=0){
+ const h=roster[slot]
+ if(!h||!b||p.id||b.team!==p.id||b.hp<=0||b.site||b.up||items[b.def]!==B[65])return 'Complete a Hall of Champions first'
+ if(s.index.get(s.heroIds[slot])?.hp>0)return h.n+' is already in the field'
+ if(p.stock.gold<180)return 'Requires 180 gold'
+ if(h.pop&&p.pop+p.queued+h.pop>p.cap)return 'Build a house for more room'
+ p.stock.gold-=180;summon(s,p,slot);recount(s)
+}
+export function warcry(s,u){
+ if(u?.team!==0)return 'Select a living hero first'
+ return teamWarcry(s,u)
+}
+function teamWarcry(s,u){
+ const h=items[u?.def],slot=roster.indexOf(h)
+ if(slot<0||!u.hero||u.id!==(u.team?s.players[u.team]?.heroIds:s.heroIds)?.[slot]||u.hp<=0)return 'Select a living hero first'
+ if(u.callAt>s.time)return h.ability+' ready in '+Math.ceil(u.callAt-s.time)+' s'
+ if(slot===2){
+  const foes=s.things.filter(v=>v.hp>0&&canFight(s,u,v)&&v.kind==='u'&&!s.players[v.team]?.dead&&dist(v,u)<=h.radiusM)
+   .sort((a,b)=>dist(u,a)-dist(u,b)).slice(0,5)
+  if(!foes.length)return 'Volley needs an enemy within 16 m'
+  u.angle=Math.atan2(foes[0].x-u.x,foes[0].z-u.z)
+  u.volleyAt=s.time;u.volleyTargets=foes.map(v=>v.id)
+  beginSwing(s,u,0,true)
+ }else{
+  const boost=slot===1?'ward':'valor'
+  for(const v of owned(s,s.players[u.team],(v,i)=>v.kind==='u'&&!i.civ&&dist(v,u)<=h.radiusM))v[boost]=s.time+(slot===1?12:15)
+ }
+ u.callAt=s.time+h.cooldown
+}
+export function count(s,p,i){return s.things.filter(v=>v.team===p.id&&v.def===i.id&&v.hp>0&&!v.site).length}
+export function owned(s,p,f=()=>true){return s.things.filter(v=>v.team===p.id&&v.hp>0&&f(v,items[v.def]))}
+const fighters=(s,p)=>owned(s,p,(v,i)=>v.kind==='u'&&!i.civ)
+function recount(s){
+ for(let p of s.players){p.pop=0;p.cap=0;p.queued=0;p.counts={}
+ for(let u of s.things)if(u.team===p.id&&u.hp>0){
+ const i=items[u.def]
+ if(u.kind==='u')p.pop+=(u.royal?0:u.guard?1:i.pop)+(u.cargoPop||0)
+ else {p.queued+=u.queue.reduce((n,q)=>n+(isUnit(items[q.def])?items[q.def].pop:0),0)
+ if(u.site)continue
+ p.counts[i.title]=(p.counts[i.title]||0)+1
+ p.cap+=i===main?(u.keep?20:10):i===B[1]?5+(u.extended?3:0)+(u.era-1)*2+bonus(p,'plot'):i===B[60]?5:i===B[52]?8:i.s==='castles'?6:0}
+ }
+ p.cap=norse(p)?norseCap(p,p.cap+bonus(p,'capacity')):Math.min(120,p.cap+bonus(p,'capacity'))
+ }
+}
+export function eligible(p,i){
+ if(i.civic)return true
+ if(['unique','ubuild','ntechs'].includes(i.s)&&i.k!==p.nation)return false
+ if(i.s==='castles'){
+ const n=i.m.Nations.toLowerCase(),universal=n.includes('all')&&(!n.includes('european')||!['Egypt','Caliphate','India','Persia'].includes(p.nation))
+ if(!universal&&!n.includes(p.nation.split(' ')[0].toLowerCase()))return false
+ if(p.sea&&!i.n.includes('Viking'))return false
+ }
+ if(/^(Sea raider|Hall-guard axeman|Skerry bowman|Shield maiden|Skald)$/.test(i.n)&&p.nation!=='Vikings')return false
+ if(i.s==='newunits'&&i.n.startsWith('Norman')&&p.nation!=='Normans')return false
+ if(p.sea&&/knight|^Castle$/i.test(i.n))return false
+ return true
+}
+export function choices(p,b){
+ const h=b.norse==='baugr'?B[26]:b.norse==='cathedral'?B[35]:items[b.def],lib=h.s==='castles'?'Castle':h.title
+ return items.filter(i=>{
+ if(norse(p)&&(i===worker||replacedByMuster(i)))return false
+ if(roster.includes(i)||i===lord||!eligible(p,i)||i.req>b.era||p.tech.includes(i.id))return false
+ if(i.s==='upgrades')return i.k===h.n
+ if(i.s==='ntechs')return h===B[39]||h.s==='ubuild'||h===main
+ if(!isUnit(i))return false
+ if(i.s==='unique')return h===B[26]||h===B[28]||h.s==='ubuild'||lib==='Castle'
+ if(i.s==='warriors')return i.e===b.era&&(+i.x===2?['Archery range','Barracks','Military academy','Castle'].includes(lib):['Barracks','Military academy','Castle'].includes(lib))
+ if(i.s==='ships')return lib==='Dock'
+ if(i.s==='machines')return lib==='Siege workshop'
+ let station=i.m['Trained at']||''
+ if(h===B[52]&&i===worker)return true
+ if(h===main)return /Main building|Manor/.test(station)
+ if(i.ship)return h===B[30]
+ return station.split(' / ').some(n=>n===lib||n===h.n)||h===B[35]&&station.startsWith('Temple')||h.s==='castles'&&station.includes('Castrum')
+ }).sort((a,b)=>(isTech(a)*20-(elites.includes(a)?6:0)+(a.s==='unique'?-1:a.s==='warriors'?0:a.s==='newunits'?3:1))-(isTech(b)*20-(elites.includes(b)?6:0)+(b.s==='unique'?-1:b.s==='warriors'?0:b.s==='newunits'?3:1)))
+}
+export function fee(p,i){
+ let f=1
+ if(isTech(i))f*=1-bonus(p,'scholar')-(p.nation==='Germany / Austria'&&i.k===B[31].n?.2:0)-(p.counts?.['House of Wisdom']?.1:0)
+ if(p.nation==='Persia'&&(i.siege||i.role==='elephant'))f*=.9
+ if(i.siege)f*=1-bonus(p,'artillery')
+ if(norse(p)&&i===B[52])return {wood:120}
+ const cost=Object.fromEntries(Object.entries(i.fee).map(([k,v])=>[k,Math.ceil(v*f)]))
+ return norse(p)?norseCost(p,i,cost):cost
+}
+export const missing=(p,c)=>Object.keys(c).filter(k=>p.stock[k]<c[k]).map(k=>Math.ceil(c[k]-p.stock[k])+' '+k).join(', ')
+function spend(p,c,a=1){for(let k in c)p.stock[k]-=c[k]*a}
+// Siege purchases deploy a field unit, never an item in a personal bag.
+// The preview and sale share the same dry, unoccupied deployment search.
+export function deployEngine(s,p,shop,key,checkOnly=false){
+ if(!p||s.players[p.id]!==p||p.dead||s.result||!openShop(s,p,shop))return 'Arms Exchange unavailable'
+ const machine=key==='ballista'?by('machines','Ballista'):key==='catapult'?by('machines','Onager'):null
+ if(!machine)return 'Unknown siege engine'
+ if(p.pop+p.queued+machine.pop>p.cap)return 'Need '+machine.pop+' free population · Build a house'
+ const m=s.map,r=machine.radius+.2
+ for(const gap of [.35,1.35])for(let n=0;n<32;n++){
+  const a=shop.angle+n*Math.PI/16,d=shop.r+r+gap
+  const x=shop.x+Math.sin(a)*d,z=shop.z+Math.cos(a)*d,t={x,z}
+  if(x<r||z<r||x>m.size-r||z>m.size-r)continue
+  if(Math.abs(x-m.river(z))<m.half(z)+r||m.dry?.(x,z,r)===false)continue
+  if(crater(m,t.x,t.z,r)||overlapsSite(s,x,z,r))continue
+  if(s.nodes.some(v=>v.amount>0&&dist(t,v)<v.r+r))continue
+  if(s.things.some(v=>v.hp>0&&(isWall(v)?clearance(v,t):dist(v,t)-v.r)<r))continue
+  if(!checkOnly){
+   const engine=spawn(s,p,machine,x,z)
+   engine.angle=a
+   if(key==='catapult')engine.nickname='Catapult'
+   recount(s)
+  }
+  return ''
+ }
+ return 'Clear space beside the Arms Exchange'
+}
+export function produce(s,b,i){
+ let p=s.players[b.team],cost=fee(p,i),lack=missing(p,cost)
+ if(norse(p)&&i===worker)return 'Villagers arrive automatically · Build a Longhouse for more space'
+ if(norse(p)&&replacedByMuster(i))return 'Use Norse recruitment'
+ if(roster.includes(i))return 'Recall '+i.n+' at the Hall of Champions'
+ if((elites.includes(i)||cityTroops.includes(i))&&!choices(p,b).includes(i))return 'Requires '+i.m['Trained at']+' in Era '+i.req
+ if(i===lord)return 'Use the court to appoint a ruler'
+ if(i.workshop){
+  if(p.tech.includes(i.id))return 'Already researched'
+  if((b.norse==='baugr'?B[26]:b.norse==='cathedral'?B[35]:items[b.def]).n!==i.k)return 'Research at '+i.k
+  if(!s.things.some(w=>w.team===p.id&&w.kind==='b'&&w.hp>0&&!w.site&&items[w.def].title===i.workshop))return 'Build '+i.workshop+' first'
+ }
+ if(b.site||b.up)return 'Finish construction first'
+ if(b.queue.length>=6)return 'Training queue is full'
+ if(isUnit(i)&&p.pop+p.queued+i.pop>p.cap)return 'Population limit reached · Build a house'
+ if(isTech(i)&&owned(s,p,u=>u.queue.some(q=>q.def===i.id)).length)return 'Research already in progress'
+ if(lack)return 'Need '+lack
+ let duration=Math.max(2,i.seconds*(isTech(i)?1-bonus(p,'scholar'):(1-bonus(p,'drill'))*(steam(p)?.85:1)))
+ if(norse(p)&&p.norse.baugr&&isUnit(i)&&(b.def===B[26].id||b.norse==='baugr'))duration/=1.25
+ spend(p,cost);b.queue.push({def:i.id,t:duration,duration,cost});recount(s)
+}
+export function unqueue(s,b){let q=b.queue.pop();if(q)spend(s.players[b.team],q.cost,-1);recount(s)}
+function effect(i){
+ if(i.perk)return i.perk
+ if(i.s==='monuments')return [['gold',.1],['food',.15],['faith',.2],['drill',.2],['walls',.15],['healing',.3],['scholar',.2],['power',.14],['artillery',.2],['hull',.2],['gold',.2],['power',.3],['gold',.2],['siege',.2],['walls',.3],['health',.25]][all('monuments').indexOf(i)]
+ const k=i.k,n=i.n
+ if(/Armoury/.test(k))return ['armor',1.8]
+ if(/Forge/.test(k))return [/Fletching|Bodkin|Rifled|Pitch/.test(n)?'arrows':'power',.12]
+ if(/Mill|Sheep/.test(k))return ['food',.14]
+ if(/Lumber/.test(k))return ['wood',.18]
+ if(/Mine/.test(k))return ['ore',.18]
+ if(/Temple/.test(k))return ['faith',.25]
+ if(/Infirmary/.test(k))return ['healing',.28]
+ if(n==='Fishing nets')return ['fishing',.15]
+ if(/Dock/.test(k))return ['hull',.16]
+ if(/tower|wall|Palisade|Outpost/i.test(k))return ['walls',.1]
+ if(/Siege/.test(k))return ['siege',.15]
+ if(/Stable/.test(k))return ['cav',.12]
+ if(/Archery/.test(k))return ['arrows',.13]
+ if(/Census/.test(n))return ['capacity',5]
+ if(/Wheelbarrow/.test(n))return ['carry',.4]
+ if(/Trading post|Market/.test(k))return ['gold',.15]
+ if(/plough|fertil|flood|garden|salt|harvest|hunt|mill|stepwell|enclosur|granary/.test(n.toLowerCase()))return ['food',.18]
+ if(/trade|tax|merchant|guild|caravan|road|survey|tribute|league|market/i.test(n))return ['gold',.17]
+ if(/wall|castle|fort|kremlin/i.test(n))return ['walls',.15]
+ if(/horse|knight|rider|wing|mamluk|cavalry|camel/i.test(n))return ['cav',.15]
+ if(/armour|mail|shield/i.test(n))return ['armor',1.5]
+ if(/medicine|training|discipline|conditioning/i.test(n))return ['health',.12]
+ return ['power',.06]
+}
+export function resultText(i){
+ if(i.workshop)return i.t
+ let [k,v]=effect(i)
+ return (k==='wonder'?'Palace victory':({gold:'Gold',food:'Food',wood:'Wood',ore:'Mining',fishing:'Fishing speed',hull:'Ship health',power:'Attack',drill:'Training time',arrows:'Ranged attack',armor:'Armour',artillery:'Siege cost',healing:'Healing',walls:'Building health',cav:'Cavalry attack',scholar:'Research cost and duration',siege:'Siege damage',faith:'Faith',capacity:'Population cap',carry:'Carry capacity',health:'Troop health'})[k]+(['drill','artillery','scholar'].includes(k)?' −':' +')+(v>=1?v:Math.round(v*100)+'%'))+(i.title==='Grand Aqueduct'?' · +1 housing':'')
+}
+function research(s,p,i,name=i.title){
+ const [k,v]=effect(i);mod(p,k,v);if(i.title==='Grand Aqueduct')mod(p,'plot',1)
+ if(['walls','health','hull'].includes(k))for(let u of owned(s,p,(v,j)=>k==='walls'?v.kind==='b':k==='hull'?j.ship:v.kind==='u')){u.hp*=1+v;u.max*=1+v}
+ if(isTech(i))p.tech.push(i.id)
+ if(!p.id)message(s,name+' · '+resultText(i))
+}
+// Reserve a ready stall only when founding a realm. Old saves keep all their
+// existing lots and can construct the exchange through the Military menu.
+function starterExchange(s,p){
+ const home=base(s,p),r=footprint(armsShop)
+ const lot=(dx,dz)=>{
+  const t={x:home.x+dx,z:home.z+dz}
+  if(s.things.some(v=>v.hp>0&&v.kind==='u'&&dist(t,v)<r+v.r+.35))return false
+  if(s.nodes.some(v=>v.amount>0&&dist(t,v)<r+v.r))return false
+  if(placeReason(s,p,armsShop,t.x,t.z))return false
+  spawn(s,p,armsShop,t.x,t.z)
+  return true
+ }
+ for(const [x,z] of [[5.75,-7],[14,-12.5],[-4.25,12.7],[15,14.4],[-15,-8.5]])if(lot(x,z))return
+ for(let d=9;d<=28;d+=1.75)for(let k=0;k<36;k++)if(lot(d*Math.sin(k*Math.PI/18),d*Math.cos(k*Math.PI/18)))return
+}
+export function placeReason(s,p,i,x,z){
+ if(!eligible(p,i))return 'Unavailable to this nation'
+ if(!isFort(i)&&s.things.some(b=>isWall(b)&&clearance(b,{x,z})<footprint(i)+.16))return 'Blocked by a wall'
+ if(i.req>p.era&&!(norse(p)&&i===B[52]))return 'Requires Era '+i.req
+ const dependency=rule(s,p,i)
+ if(dependency)return dependency
+ if(i.s==='monuments'&&(p.era!==i.req||owned(s,p,(u,j)=>j.s==='monuments'&&j.e===p.era).length||p.landmarks.some(id=>items[id].e===i.e)))return 'A monument is already chosen'
+ const r=footprint(i),m=s.map,shore=Math.abs(x-m.river(z))-m.half(z)
+ if(x<r||z<r||x>m.size-r||z>m.size-r)return 'Outside the realm'
+ if(crater(m,x,z,r))return 'Volcanic crater'
+ if(overlapsSite(s,x,z,r))return 'Keep the ancient site clear'
+ if(i===B[30]?shore<0||shore>3:shore<r+.25||m.dry?.(x,z,r)===false)return i===B[30]?'Place the dock on a river or lake shore':'Too close to the water'
+ if(m.lakes.length&&i===B[30]&&m.bridges.some(b=>Math.abs(b-z)<r+3))return 'Keep the bridge approach clear'
+ if(s.things.some(t=>t.hp>0&&t.kind==='b'&&dist(t,{x,z})<r+t.r+((i===B[8]||items[t.def]===B[8])?.1:.36)))return 'Blocked by a building'
+ if(s.nodes.some(t=>t.amount>0&&!(r>=3&&t.type==='wood')&&(x-t.x)**2+(z-t.z)**2<(t.r+r-.4)**2))return 'Clear the resources first'
+ if(!owned(s,p,(u,j)=>j.civ&&!j.ship).length)return 'Train a worker first'
+ let lack=missing(p,fee(p,i)); if(lack)return 'Need '+lack
+}
+export function build(s,p,i,x,z,angle=0,builders=[]){
+ const issue=placeReason(s,p,i,x,z)
+ if(issue)return issue
+ if(footprint(i)>=3)for(let t of s.nodes)if(t.type==='wood'&&t.amount>0&&dist(t,{x,z})<t.r+footprint(i)-.4)t.amount=0
+ clearSalvage(s,x,z,footprint(i))
+ let b=spawn(s,p,i,x,z);b.angle=angle;b.site=0.01;b.hp=b.max*.15
+ b.duration=i.seconds*(p.nation==='Normans'&&(i.s==='castles'||i.k==='Defence')?.7:1)
+ spend(p,fee(p,i));s.nav=null
+ let l=builders.filter(u=>items[u.def].civ&&!items[u.def].ship)
+ if(!l.length){let can=owned(s,p,(u,j)=>j.civ&&!j.ship&&!u.up),v=near(b,can,u=>!u.task||u.task==='idle')||near(b,can,u=>u.task!=='build'&&u.task!=='upgradeSite');l=v?[v]:[]}
+ order(s,l,b)
+ return b
+}
+export function modernCost(p,u){let f=1+.25*Math.max(0,p.era-u.era-1);return u.kind==='u'?{gold:Math.round(20*f),iron:Math.round(12*f)}:{wood:Math.round(50*f),stone:Math.round(30*f)}}
+export function modern(s,u){
+ if(u.post)return 'Stand down from the wall before modernizing'
+ let p=s.players[u.team],c=modernCost(p,u),lack=missing(p,c)
+ if(lack)return 'Need '+lack
+ if(u.up||u.era>=p.era||u.site)return
+ let v=u.kind==='b'?near(u,s.things,t=>items[t.def].civ&&!items[t.def].ship&&t.team===p.id&&t.task!=='build'&&t.task!=='upgradeSite'&&!t.up):near(u,s.things,t=>t.team===p.id&&!t.site&&[main,B[26],B[31]].includes(items[t.def]))
+ if(!v)return 'Needs an available worker or a manor'
+ spend(p,c);u.up=6;u.kind==='b'?order(s,[v],u):task(u,'upgrade',v)
+}
+function updateEra(s,u,p){
+ let j=items[u.def];u.era=p.era;u.up=0
+ // Preserve equipment, hull cargo and the combat identity of custom roles.
+ if(u.viking||u.norse){
+  u.max+=Math.round(u.max*.1);u.hp=u.max;u.atk*=1.12
+  if(!p.id)message(s,(u.nickname||j.title)+' modernized')
+  return
+ }
+ if(j.s==='warriors')j=warrior(p.era,+j.x)
+ const a=stats(j,p)
+ u.def=j.id;u.max=Math.round(Math.max(a.max,u.max*1.1));u.hp=u.max;u.atk=Math.max(u.atk*1.12,a.atk);u.range=u.keep?16:a.range;u.armor=a.armor;if(j.s==='warriors'){u.r=a.r;u.spd=a.spd;initRide(s,u)}
+ if(!p.id)message(s,j.title+' modernized')
+}
+export function lineage(s,p,choice){
+ p.nation=choice;p.sea=choice==='Vikings';if(p.sea)mod(p,'naval',.25)
+ if(norse(p))initNorse(s,p)
+ if(choice==='Normans')for(let u of owned(s,p,(u,i)=>i.title==='Thing assembly hall'))u.def=by('ubuild','Stone donjon').id
+ p.split=false
+}
+function complete(s,p,b){
+ const i=items[b.def];b.site=0;b.hp=b.max
+ if(isFort(i))s.nav=null
+ if(!p.id&&(!b.batch||!s.things.some(v=>v.batch===b.batch&&v.site&&v.hp>0)))message(s,(b.nickname||i.title)+' completed')
+ if(i.s==='monuments'){
+ research(s,p,i,b.nickname||i.title);p.landmarks.push(i.id)
+ if(p.era===eras.length){if(s.cfg.mode==='wonder')finish(s,p,p.nation+' completed the '+(b.nickname||i.title));recount(s);return}
+ p.era++;const ruler=alive(s,p);if(ruler)updateEra(s,ruler,p);message(s,p.nation+' entered '+eras[p.era-1]);if(!p.id&&owned(s,p,(v,j)=>j===main&&v.era<=p.era-2).length)message(s,'Modernize the manor before its third era of neglect')
+ if(p.era===4&&['Vikings','Rus'].includes(p.nation)){p.split=p.nation==='Rus'?['Ukraine','Russia']:['Normans','Vikings'];if(p.id)lineage(s,p,p.split[rnd(s)<.5?0:1])}
+ for(let u of owned(s,p,(u,j)=>u.kind==='b'&&p.era-u.era>=3&&j.s!=='monuments'))destroy(s,u)
+ }
+ recount(s)
+}
+function task(u,kind,target){
+ if(u.detail){delete u.detail;delete u.detailDistance;delete u.detailAt;delete u.skipped}
+ if(u.windTarget&&target?.id!==u.windTarget)cancelSwing(u)
+ if(kind==='walk'||kind==='march')u.recoverUntil=0
+ u.task=kind;u.target=target?.id||0;u.goal=target&&!target.id?target:null;u.action='idle';u.progress=0;u.enemy=0;u.resume=null;u.path=null
+}
+import {arrange} from './formations.js'
+function layout(f,j,n){
+ let cols=Math.ceil(Math.sqrt(n)),r=Math.floor(j/cols),c=j%cols-(Math.min(n-r*cols,cols)-1)*.5
+ if(f==='Line'){cols=Math.min(n,8);r=Math.floor(j/cols);c=j%cols-(Math.min(n-r*cols,cols)-1)*.5}
+ return [c*(f==='Loose'?2.4:1.26),(r-Math.floor((n-1)/cols)/2)*(f==='Loose'?2.4:1.3)+(f==='Wedge'?Math.abs(c)*1.25:0)]
+}
+export function contract(s,p,town,target){
+ return hire(s,p,town,target,spawn)
+}
+export function shopper(s,p,u){
+ return canPack(u)&&u.hp>0&&u.team===p.id&&!u.dead&&!u.up&&!u.fall&&!u.embarked&&!u.hidden&&s.index.get(u.id)===u
+}
+export function openShop(s,p,v){
+ return v?.def===armsShop.id&&v.kind==='b'&&v.team===p.id&&v.hp>0&&!v.site&&!v.up&&s.index.get(v.id)===v
+}
+export function squadOrder(s,units,kind,target){
+ return issue(s,units,kind,target,order,task,message)
+}
+export function order(s,units,t,attackMove=false,visit=false){
+ let n=units.length
+ const slots=n>1&&t&&units[0]?.team===0?arrange(s,units,t):null
+ if(isReady(t)&&units.some(v=>v&&v.team===t.team&&foot(v)))manWall(s,units.filter(v=>v&&v.team===t.team),t)
+ units.forEach((v,j)=>{
+ if(!v||v.hp<=0||v.up&&v.kind==='u')return
+ if(s.shopArrivals?.length)s.shopArrivals=s.shopArrivals.filter(a=>a.buyer!==v.id)
+ if(v.kind==='b'){v.rally=t&&{x:t.x,z:t.z};return}
+ let i=items[v.def]
+ if(isReady(t)&&t.team===v.team&&!i.civ)return
+ if(v.fall)return
+ if(v.volleyTargets&&v.team===0)cancelSwing(v)
+ // Only a deliberate hostile order breaks peace. Passing columns, sentries,
+ // volleys and splash damage cannot involve a neutral town.
+ if(t?.team<0&&v.team>=0&&v.atk>0&&t.hp>0&&!hostile(s,v.team,t.team)){
+  provoke(s,s.players[t.team],v.team)
+ }
+ if(v.post){
+ if(!t){v.enemy=0;v.mark=0;v.patrol=false;v.after=null;return}
+ // An attack while descending to the shop replaces the queued visit.
+ // Defenders still at their posts simply aim at the new target.
+ if(t.hp>0&&canFight(s,v,t)&&s.index.get(v.after?.id)?.def!==armsShop.id){v.mark=t.id;return}
+ const [mx,mz]=slots?.[j]||layout('Line',j,n)
+ if(leaveWall(s,v,t.id?t:{x:clamp(t.x+mx,.6,s.map.size-.6),z:clamp(t.z+mz,.6,s.map.size-.6)},attackMove))return
+ }
+ if(!t){v.recoverUntil=0;task(v,'idle');return}
+ if(t.species==='fish'&&i.role==='fishing'){task(v,'gather',t);v.job='food';return}
+ if(t.kind==='node'&&i.civ&&!i.ship){
+  if(v.pack&&(v.job!==t.type||v.job==='food'&&(v.cargo||null)!==(t.species||null)||v.pack>=carryLimit(s.players[v.team],v))){unload(s,v,t);return}
+  task(v,'gather',t);v.job=t.type;return
+ }
+ if(t.kind==='corpse'){if(!canPack(v)||t.gone)return;task(v,i.civ?'bury':'loot',t);return}
+ // A worker sent by the repair or fire crew control still repairs the shop.
+ if(!v.team&&!attackMove&&openShop(s,s.players[0],t)&&shopper(s,s.players[0],v)&&(visit||!i.civ||t.hp>=t.max&&!t.burn)){
+  task(v,'visit',t);v.recoverUntil=0;v.shopDistance=dist(v,t);v.shopSince=s.time
+  return
+ }
+ if(t.kind==='b'&&t.team===v.team&&v.viking==='knarr'&&items[t.def]===B[30]&&v.pack>0){
+  v.harvest=v.task==='gather'?v.target:0;task(v,'drop',t);return
+ }
+ if(t.kind==='b'&&t.team===v.team&&i.civ&&!i.ship){let resume=v.task==='gather'?v.target:v.task==='drop'?v.harvest:null;task(v,t.up?'upgradeSite':'build',t);v.resume=resume;return}
+ if(t.hp>0&&canFight(s,v,t)&&v.atk>0){task(v,'attack',t);return}
+ let [x,z]=slots?.[j]||layout('Line',j,n)
+ task(v,attackMove?'march':'walk',{x:clamp(t.x+x,.6,s.map.size-.6),z:clamp(t.z+z,.6,s.map.size-.6),face:slots?.angle})
+ })
+}
+import {walk,contactBlocker} from './nav.js'
+import {isFort,isWall,isReady,isGate,span,at,clearance,obstruction,gateTick,wallTick,drop,postUnit,foot,garrison,manWall,leaveWall,unpost} from './walls.js'
+const depots=[main,B[2],B[3],B[8],B[10],B[13],B[14],B[52]]
+const stations={sheep:['Sheep farm'],deer:['Hunting camp'],fish:['Fishing hut','Dock']}
+function unload(s,u,next){
+ if(u.viking==='knarr'){
+  u.harvest=next?.id||0;task(u,'drop');return
+ }
+ const site=near(u,s.things,t=>{
+  if(t.team!==u.team||t.hp<=0||t.kind!=='b'||t.site)return false
+  if(t.viking==='hall'&&u.job==='food')return t.attachment==='farm'
+  const destination=items[t.def]
+  if(stations[u.cargo]?.includes(destination.title))return true
+  if(!depots.includes(destination))return false
+  if(!s.cfg.buildingRules||destination===main||destination===B[52])return true
+  if(u.job==='food')return destination===B[3]||destination===B[8]
+  if(destination===B[2])return true
+  return u.job==='wood'?destination===B[10]:u.job==='stone'?destination===B[13]:destination===B[14]
+ })
+ u.harvest=next?.id||0
+ // Keep the pack intact if the last store has fallen.
+ if(site)task(u,'drop',site)
+ else task(u,'idle')
+}
+function deposit(s,p,job,n,species){
+ if(job==='food'&&n>0&&species)(p.court.fresh??={})[species]=s.time+60
+ const prev=degree(p,honours[0])
+ p.delivered=(p.delivered||0)+n
+ p.stock[job]+=n
+ honourNotice(s,p,0,prev)
+}
+const fishRate=p=>4*(1+bonus(p,'fishing'))
+// Resolve all miners in a tick together, so neither unit order nor a second
+// faction can give a shared deposit extra output. Only active workers count.
+const pending=new WeakMap()
+const capped=v=>Math.min(.5,Math.max(0,v))
+function extract(s,u,v,rate,dt){
+ let requests=pending.get(s)
+ if(!requests)pending.set(s,requests=new Map())
+ if(!requests.has(v))requests.set(v,[])
+ requests.get(v).push({u,rate:capped(rate),dt})
+}
+function settleExtraction(s){
+ const requests=pending.get(s)
+ if(!requests)return
+ for(const [v,list] of requests){
+  const total=list.reduce((n,r)=>n+r.rate*r.dt,0)
+  if(!total)continue
+  const n=Math.min(v.amount,.5*list[0].dt,total)
+  v.amount-=n
+  for(const {u,rate,dt} of list){
+   u.pack=(u.pack||0)+n*rate*dt/total
+   if(u.pack>=carryLimit(s.players[u.team],u)||!v.amount)unload(s,u,v)
+  }
+ }
+ requests.clear()
+}
+const carryLimit=(p,u)=>(16*(1+bonus(p,'carry'))+(norse(p)&&p.mods.hunt?5:0))*tradeBonus(p,u,'carry')
+function gather(s,p,u,dt){
+ let v=s.index.get(u.target),i=items[u.def]
+ const boat=i.role==='fishing'
+ if(u.viking==='knarr'&&u.task==='drop')return ferryFish(s,p,u,dt,deposit,task)
+ if(u.task==='drop'){
+  if(!v||v.hp<=0){unload(s,u,s.index.get(u.harvest));return}
+  if(walk(s,p,u,v,dt,v.r+.65)){
+   if(norse(p)&&!boat&&u.job==='food'&&['deer','boar','fish'].includes(u.cargo))norseEvent(s,p,'hunt',u.pack)
+   if(!u.team&&u.pack>0)experience(s,u,Math.min(6,Math.ceil(u.pack*.36)))
+   deposit(s,p,u.job,u.pack,u.cargo);u.pack=0;u.cargo=null
+   const next=s.index.get(u.harvest)
+   if(next){u.job=next.type;task(u,'gather',next)}
+   else task(u,'idle')
+  }
+  return
+ }
+ if(boat&&s.w.winter)return
+ if(!v||v.amount<=0){
+  if(u.pack){unload(s,u,v);return}
+  // Continue in the same herd. Never send a fisher across land to forage.
+  const species=v?.species,side=v?.side
+  v=species&&near(u,s.wild,t=>t.species===species&&t.amount>0&&(boat||t.side===side),
+   boat?Infinity:species==='fish'?30:16)
+  if(!v&&!boat&&species!=='fish')v=near(u,s.nodes,t=>t.type===u.job&&t.amount>0,species?25:Infinity)
+  if(!v){
+   if(species&&!u.team)message(s,species==='fish'?'Fishing finished · No more nearby shoals':'No more food nearby')
+   task(u,'idle');return
+  }
+  task(u,'gather',v)
+ }
+ const fish=v.species==='fish',bank=fish&&!boat
+ const point=bank?bankSpot(s,v):v
+ if(!walk(s,p,u,point,dt,bank?.8:v.r+.55)){
+  if(v.species&&!boat){
+   u.progress=dist(u,{x:u.oldX,z:u.oldZ})<.02?(u.progress||0)+dt:0
+   if(u.progress>5){
+    if(!u.team)message(s,'Route blocked · Try another food source')
+    if(u.pack)unload(s,u,null);else task(u,'idle')
+   }
+  }
+  return
+ }
+ u.action='work';u.angle=Math.atan2(v.x-u.x,v.z-u.z)
+ if(v.species){v.action='harvest';v.until=s.time+.65}
+ const job=u.job,gain=1+bonus(p,job)+(['stone','iron','gold'].includes(job)?bonus(p,'ore'):0)
+ const specialty=fish?1+bonus(p,'fishing'):v.species==='sheep'&&i.role==='herder'?1.5:1
+ const speed=boat?fishRate(p):6.8*specialty*gain*tradeBonus(p,u,job)*(1+packStats(u,s.time).gather)*(norse(p)&&p.mods.hunt?1.1:1)*(u.sick>s.time?.65:1)*(job==='gold'&&p.nation==='Caliphate'?1.1:1)*(job==='stone'&&s.map.height(v.x,v.z)>1.65?1.1:1)
+ if(job!=='food')return extract(s,u,v,.40*speed/6.8*materialRate(p),dt)
+ const n=Math.min(v.amount,dt*speed)
+ v.amount-=n
+ if(fish&&!v.amount)v.returnAt=s.time+90
+ if(u.viking==='knarr'){
+  u.pack=(u.pack||0)+n
+  if(u.pack>=16*(1+bonus(p,'carry'))||!v.amount)unload(s,u,v)
+  return
+ }
+ if(boat){deposit(s,p,'food',n,'fish');return}
+ u.pack=(u.pack||0)+n;u.cargo=v.species||null
+ if(u.pack>=carryLimit(p,u)||!v.amount)unload(s,u,v)
+}
+const steam=p=>!!(p.counts?.['Coal yard']&&p.counts.Steamworks)
+const powered=p=>!!p.counts?.['Power station']
+export const millRadius=10
+export function fieldsNear(s,t,other){
+ return s.things.filter(v=>v.team===t.team&&v.kind==='b'&&v.hp>0&&!v.site&&items[v.def]===other&&dist(t,v)<=millRadius+1e-8)
+}
+export function fieldInfo(s,t){
+ if(!t||t.kind!=='b'||t.site||t.hp<=0)return ''
+ const p=s.players[t.team]
+ if(items[t.def]===B[28])return trainingRate(s,p,t)>1?'Mounted training +20%':'No nearby horse pasture'
+ if(items[t.def]===B[30])return trainingRate(s,p,t)>1?'Shipbuilding +10%':'No nearby lighthouse'
+ if(items[t.def]===B[54])return 'Stable training +20% · 14 m'
+ if(items[t.def]===B[55])return 'Shipbuilding +10% · Repairs 1 HP/s · 18 m'
+ if(items[t.def]===B[53])return 'Training time −15%'
+ if(items[t.def]===B[57])return 'Tax revenue +10%'
+ if(items[t.def]===B[58])return 'Iron +25% · Fuel ready'
+ if(items[t.def]===B[59])return steam(p)?'Training time −15%':'Needs a coal yard'
+ if(items[t.def]===B[60])return steam(p)?'+5 cap · +2 gold / s':'+5 cap · No steam'
+ if(items[t.def]===B[61])return 'Grid online'
+ if(items[t.def]===B[62])return powered(p)?'+0.6 influence / s':'+0.3 influence / s'
+ if(items[t.def]===B[63])return (powered(p)?'8':'4')+' HP / s · 14 m'
+ if(items[t.def]===B[8]){
+ const n=fieldsNear(s,t,B[7]).length
+ return n+' farm'+(n===1?'':'s')+' · 10 m · +30%'
+ }
+ if(items[t.def]===B[7])return (t.crop==='apple'?'Apples':t.crop==='turnip'?'Turnips':'Grain')+' · Lv '+Math.min(5,t.era)+' · '+(s.w.winter?'Winter · Fallow':fieldsNear(s,t,B[8]).length?'Mill +30%':'No mill')
+ if(items[t.def]===B[3])return t.era>=2?'Lv 2 · +12% farm yield':'Lv 1 · +8% farm yield'
+ if(items[t.def]===B[64])return '+2 faith · +0.3 influence / s'
+ if(items[t.def]===B[65])return '+0.5 influence / s'
+ return ''
+}
+
+function economy(s,p,credit=true){
+ let c=p.counts,farm=0
+ for(let u of owned(s,p,(v,j)=>j===B[7]&&!v.site)){
+ let river=Math.abs(u.x-s.map.river(u.z))<s.map.half(u.z)+15
+ farm+=2.1*(1+.1*(Math.min(5,u.era)-1))*(fieldsNear(s,u,B[8]).length?1.30:1)*(river?p.nation==='Egypt'?1.5:1.25:1)*(u.up?.5:1)
+ }
+ let has=n=>c[n]||0,weather=s.w.winter?0:s.w.rain?1.25:s.w.kind==='Drought'?.7:s.w.kind==='Sun'?1.1:1
+ let food=farm*weather*(1+.24*has('Bakery')+.08*has('Granary')+.04*owned(s,p,(v,j)=>j===B[3]&&!v.site&&v.era>=2).length+.08*has('Hitching post'))+has('Manor')*.62+has('Sheep farm')+has('Hunting camp')*1.1+has('Fishing hut')*1.45+has('Horse pasture')*.7
+ const production=materialRate(p),timber=production*(1+bonus(p,'wood')),ore=production*(1+bonus(p,'ore')),metal=ore*(has('Coal yard')?1.25:1)
+ let inc={food:food*(1+bonus(p,'food')),
+  wood:capped(.22*timber)+has('Lumber camp')*capped(.4*timber)+(has('Sawpit')+has('Woodcutter'))*capped(.3*timber),
+  stone:capped(.18*ore)+has('Quarry')*capped(.4*ore),
+  iron:capped(.12*metal)+has('Mine')*capped(.4*metal)+has('Bloomery')*capped(.3*metal),gold:(.45+has('Market')*.85+has('Trading post')*1.7+has('House')*(p.nation==='Normans'?.35:.12)+['Weaver','Tailor','Tannery','Cobbler','Malthouse','Brewery','Tavern','Courthouse','Village hall'].reduce((g,n)=>g+has(n)*.7,0))*(1+bonus(p,'gold'))*(p.nation==='Caliphate'?1.1:1),faith:(has('Temple')+has('Cathedral')+has('Great Temple'))*(1+bonus(p,'faith')),influence:(.12+has('Courthouse')*.25+has('Sacred site')*.5)*(has('Thing assembly hall')?1.1:1)}
+ for(let v of s.things)if(v.hp>0&&v.team===p.id&&v.kind==='u'){let i=items[v.def];if(i.role==='fishing'&&v.viking!=='knarr'&&v.task!=='gather'&&!s.w.winter)inc.food+=1;if(/trade/.test(i.role))inc.gold+=1}
+ if(steam(p))inc.gold+=has('Rail depot')*2
+ inc.faith+=2*has('Sun oracle')
+ inc.influence+=.3*has('Sun oracle')+.5*has('Hall of champions')
+ inc.influence+=has('Telegraph office')*(powered(p)?.6:.3)
+ if(norse(p))norseIncome(s,p,inc)
+ govern(s,p,inc,credit,spawn)
+ // Fixed outputs from civic buildings. A town's merchants have a separate
+ // treasury, so only a player's own completed buildings appear in counts.
+ inc.gold+=.3*has(B[66].title)
+ inc.iron+=.2*has(B[67].title)
+ inc.food+=.3*has(B[68].title)
+ if(credit)for(let k in inc)p.stock[k]+=inc[k]
+ // Directed fishing is credited when the catch is removed. Show its rate once.
+ if(!s.w.winter)for(const v of s.things)if(v.hp>0&&v.team===p.id&&v.action==='work'&&v.task==='gather'&&items[v.def].role==='fishing')inc.food+=fishRate(p)
+ p.inc=inc
+}
+function finish(s,p,cause){if(!s.result&&(!s.endless||s.players[0].dead))s.result={win:!p?.id&&!!p,cause,winner:p?.nation}}
+function experience(s,u,n){
+ if(gainXP(u,n)&&u.team===0)message(s,(u.nickname||items[u.def].title)+' · Level '+packLevel(u)+' · 2 skill points')
+}
+function destroy(s,v,byUnit){
+ if(v.dead)return
+ if(v.kind==='u'){delete v.omen;delete v.vigil;delete v.venom;releaseHorse(s,v);if(v.onboard)sinkShip(s,v,byUnit,message)}
+ if(isFort(items[v.def])&&v.kind==='b'&&!v.site){
+ for(let q of s.things)if(q.kind==='u'&&q.hp>0&&(q.post===v.id||q.wallAt===v.id)){
+ const wasUp=q.lift>.6
+ drop(s,q)
+ if(wasUp){q.hp-=q.max*.3;if(q.hp<=0)destroy(s,q,byUnit)}
+ }
+ s.breach={x:v.x,z:v.z,t:s.time}
+ }
+ if(v.post||v.fall){unpost(v);v.fall=0}
+ v.hp=0;v.dead=true
+ const p=s.players[v.team],i=items[v.def]
+ if(v.viking==='knight')p.stock.gold+=p.mods.valdemar||p.norse?.valdemar?25:10
+ if(byUnit){
+ const o=s.players[byUnit.team]
+ if(norse(o)&&v.kind==='b'&&!v.site&&['Technology','Economic','Economy','Food'].includes(i.k)&&p!==o)norseEvent(s,o,'raid',1)
+ if(v.kind==='u'){const prev=degree(o,honours[1]);o.kills++;honourNotice(s,o,1,prev)
+ if(v.team!==byUnit.team)experience(s,byUnit,v.hero||v.royal?55:30)
+ byUnit.kills++;o.stock.influence+=2
+ if(byUnit.hp>0&&[5,15,35,70,120].includes(byUnit.kills)){byUnit.max*=1.05;byUnit.hp=Math.min(byUnit.max,byUnit.hp+byUnit.max*.3);if(!o.id)message(s,items[byUnit.def].title+' promoted to '+ranks[rank(byUnit)].n)}}
+ else o.stock.gold+=50
+ }
+ if(v.kind==='u'){p.lost++;v.kind='corpse';v.at=s.time;v.diseaseAt=s.time+(s.w.kind==='Drought'?17:26)*(bonus(p,'healing')?1.5:1);v.loot=10+Math.floor(rnd(s)*30)
+ const gem=rnd(s)<.18?['Fire','Ice','Power'][Math.floor(rnd(s)*3)]:null
+ v.gem=v.gem||gem
+ makeLoot(s,v)
+ }
+ else {s.nav=null;v.kind='ruin';v.at=s.time;if(!p.id)message(s,(v.nickname||i.title)+' was destroyed')}
+ if(p.id<=VIKINGS){
+  if(v.id===p.hallId)endRaids(s,message,p)
+  return
+ }
+ if(p.id<0){
+  if(v.id===p.keepId&&!p.dead){
+   p.dead=true;p.contract=null;s.nav=null
+   message(s,p.name+' has fallen · Trade closed')
+  }
+  return
+ }
+ if(v.royal&&!p.id&&s.cfg.mode!=='regicide')message(s,'Ruler fallen · Open court with L to appoint a successor')
+ if((s.cfg.mode==='regicide'?i.n==='Sovereign':i===main&&!count(s,p,main))){
+ p.dead=true;s.nav=null;message(s,p.nation+' has fallen')
+ if(!p.id)finish(s,s.players.find(a=>!a.dead),i.n==='Sovereign'?'Your sovereign has fallen':'Your last manor has fallen')
+ else if(s.players.filter(a=>!a.dead).length===1)finish(s,s.players[0],'All rival nations have fallen')
+ }
+}
+// A successful conversion transfers the unit itself. Do not copy its horse,
+// equipment or experience, or leave old AI orders attached to the new team.
+export function convert(s,u){
+ if(!u||s.result||u.hp<=0||u.kind!=='u'||u.embarked||u.viking==='volur'||items[u.def].role!=='religious')return 'Select a Monk'
+ const p=s.players[u.team]
+ if(!norse(p)||u.team<0)return 'Requires a Norse Monk'
+ if(u.convertAt>s.time)return 'Conversion ready in '+Math.ceil(u.convertAt-s.time)+' s'
+ const targets=s.things.filter(v=>{
+  if(v.team<0||!canFight(s,u,v)||v.hp<=0||v.kind!=='u'||v.hired||v.royal||v.guard||v.post||v.fall||v.up||v.wave||v.embarked)return false
+  const i=items[v.def]
+  return !i.ship&&!i.siege&&!i.civ&&!roster.includes(i)&&dist(u,v)<=9&&!contactBlocker(s,u,v)
+ }).sort((a,b)=>dist(u,a)-dist(u,b)||a.id-b.id)
+ if(!targets.length)return 'No eligible enemy troops within 9 m'
+ recount(s)
+ let room=p.cap-p.pop-p.queued,n=0
+ for(const v of targets){
+  const pop=items[v.def].pop
+  if(pop>room)continue
+  room-=pop;n++
+  v.team=u.team;v.squad=null;v.pace=0;v.chargeEnd=v.skillUntil=v.furyUntil=v.maidenUntil=v.hamingjaUntil=0
+  v.charging=false;v.blessed=s.time+4;v.converted=s.time
+  task(v,'idle');s.paths.delete(v.id)
+ }
+ if(!n)return 'Population full · Add a Longhouse'
+ u.convertAt=s.time+120;u.skillUntil=s.time+1.5
+ recount(s)
+ message(s,'Monk converted '+n+(n===1?' warrior':' warriors'))
+}
+// The swing covers the entire cooldown. Starting a draw consumes no
+// ammunition, and no damage occurs before the scheduled release frame.
+function beginSwing(s,u,id,ranged){
+ const i=items[u.def]
+ u.action='attack'
+ u.attackAt=s.time
+ const timing=attackTiming(u,s.time)
+ u.releaseAt=Math.round((s.time+timing.wind)*10)/10
+ u.windTarget=id
+ u.delay=timing.cycle
+
+ u.cd=u.delay
+}
+function cancelSwing(u){
+ u.windTarget=0;u.volleyTargets=null;u.cd=0;u.recoverUntil=0
+}
+function release(s,u){
+ u.windTarget=0;u.launchAt=s.time;u.recoverUntil=s.time+.3
+}
+function launch(s,u,v,damage,extra={}){
+ const x=extra.x??u.x,z=extra.z??u.z
+ const d=Math.hypot((v?.x??extra.tx)-x,(v?.z??extra.tz)-z)
+ const speed=extra.bullet?85:extra.heavy?19:extra.axe||extra.spear?23:35
+ const duration=Math.round(clamp(d/speed+(extra.stagger||0),extra.bullet?.1:extra.heavy?.4:.2,extra.heavy?1.7:1.1)*10)/10
+ const a={source:u.id,end:v?.id,team:u.team,victimTeam:v?.team,gem:u.gem,
+   x,z,y:u.kind==='b'?4:(u.riding?2.1:1.4)+(u.lift||0),tx:v?.x,tz:v?.z,
+   ty:(v?.lift||0)+(v?.kind==='b'?1.9:v?.riding?1.69:1),
+   ranged:true,t:s.time,duration,relic:attackOmen(u,s.time),...infusion(u),...extra,hitPower:damage,pending:!!v}
+ s.fx.push(a)
+ return a
+}
+function impact(s,u,v,n,shot){
+ if(v.hp<=0||!canFight(s,u,v))return
+ if(shot?.ice)v.frozen=Math.max(v.frozen||0,s.time+2.6)
+ if(shot?.net){
+  v.nettedUntil=s.time+4
+  shipTech(s,s.players[v.team],v)
+ }
+ strike(s,u,v,n,shot)
+ if(shot?.splash)for(const t of s.things){
+  if(t!==v&&t.hp>0&&t.kind==='u'&&t.team===v.team&&dist(v,t)<2.8)strike(s,u,t,n*.46,shot)
+ }
+}
+function resolveShots(s){
+ for(const a of s.fx){
+  if(!a.pending)continue
+  const u=s.index.get(a.source),v=s.index.get(a.end)
+  // Never transfer a shot to a new owner or hit a disembarked replacement.
+  // An arrow already released by a fallen archer can still reach its target.
+  if(!u||!(v?.hp>0)||u.team!==a.team||v.team!==a.victimTeam||!canFight(s,u,v)){
+   a.pending=false;continue
+  }
+  a.tx=v.x;a.tz=v.z
+  a.ty=(v.lift||0)+(v.kind==='b'?1.9:v.riding?1.69:1)
+  if(s.time+1e-7<a.t+a.duration)continue
+  a.pending=false
+  impact(s,u,v,a.hitPower,a)
+ }
+}
+function fireVolley(s,u){
+ u.action='attack'
+ if(s.time<u.releaseAt)return
+ const reach=items[u.def].radiusM
+ release(s,u)
+ for(const id of u.volleyTargets){
+  const v=s.index.get(id)
+  if(v?.hp>0&&canFight(s,u,v)&&dist(u,v)<=reach){
+   const kit=packStats(u,s.time),raw=40*(1+kit.attack)*(u.weakenedUntil>s.time?.8:1)
+   launch(s,u,v,armamentDamage(raw,0,kit,infusion(u),kit.crit?rnd(s):1),{y:(u.riding?2.29:1.55)+(u.lift||0),hero:true})
+  }
+ }
+ u.volleyTargets=null
+}
+function attack(s,p,u,dt){
+ let v=s.index.get(u.enemy||u.target),i=items[u.def]
+ if(!v||v.hp<=0||s.players[v.team]?.dead||!canFight(s,u,v)){if(u.enemy)u.enemy=0;else task(u,'idle');return}
+ const ranged=u.range>4
+ if(!u.post&&!ranged&&(v.lift||0)>1.1){
+ const fort=s.index.get(v.wallAt||v.post)
+ if(isReady(fort)){u.enemy=fort.id;v=fort}
+ }
+ const j=items[v.def]
+ let reach=reachOf(u,p,s.w,Math.sign(v.x-u.x))
+ if(norse(p)&&p.mods.forester&&v.kind==='b'&&!ranged&&foot(u))reach+=1
+ if((u.post||u.task==='hold')&&hit(u,v)>reach){u.enemy=0;return}
+ if(hit(u,v)>reach){
+ if(u.kind==='b'||u.enemy&&hit(u,v)>Math.max(14,reach+2)*(i.ship&&p.mods.sunstones?1.5:1)){u.enemy=0;return}
+ if(u.kind==='u'&&(u.viking||norse(p))&&!ranged)charge(s,u,hit(u,v))
+ const charging=u.viking==='berserk'&&u.charging&&(u.chargeEnd??u.skillUntil)>s.time
+ walk(s,p,u,v,dt*(charging?1.65:1),reach+u.r+v.r);return
+ }
+ if(!ranged&&!u.post&&u.kind==='u'){
+ let wall=contactBlocker(s,u,v)
+ if(wall&&wall!==v){if(canFight(s,u,wall))u.enemy=wall.id;else u.enemy=0;return}
+ }
+ if(u.kind==='u')u.angle=Math.atan2(v.x-u.x,v.z-u.z)
+ u.action='attack'
+ if(u.windTarget&&u.windTarget!==v.id)cancelSwing(u)
+ if(!u.windTarget){
+  if(u.cd>0)return
+  beginSwing(s,u,v.id,ranged)
+  return
+ }
+ if(s.time<u.releaseAt)return
+ release(s,u)
+ let mult=(1+bonus(p,'power')+rank(u)*.05+u.gear*.18+(ranged?bonus(p,'arrows'):0)+(cavalry(u)?bonus(p,'cav'):0)+(i.ship?bonus(p,'naval'):0)+(i.siege?bonus(p,'siege'):0))
+ const kit=packStats(u,s.time),rune=infusion(u)
+ mult*=1+kit.attack
+ if(u.weakenedUntil>s.time)mult*=.8
+ mult*=matchup(u,v)*tradeBonus(p,u,'attack')
+ if(cavalry(u)&&p.nation==='France')mult*=1.1
+
+ if(i.title==='Ram'&&isFort(items[v.def]))mult*=isGate(items[v.def])?2.45:1.55
+ if(ranged&&v.lift>1.3&&!i.siege)mult*=.62
+ if(u.post&&!ranged)mult*=.65
+ if(v.kind==='b'&&!i.siege)mult*=i.s==='warriors'&&i.x==='5'&&i.e>=7?2:ranged?.7:1.3
+ if(u.era+2<=v.era)mult*=.85
+ if(u.gem==='Power')mult*=1.35
+ if(u.gem==='Fire')mult*=s.w.rain?1.11:1.22
+ if(u.kind==='b'&&p.court.crown&&p.court.edict===2)mult*=1.3
+ const ruler=alive(s,p)
+ if(ruler&&ruler!==u&&u.kind==='u'&&dist(u,ruler)<12)mult*=1.1
+ if(u.guard&&p.court.purse<.01)mult*=.5
+ if(u.blessed>s.time||u.valor>s.time)mult*=1.18
+ if(u.kind==='u'&&!i.civ&&!i.ship&&!i.siege&&s.things.some(t=>t!==u&&t.team===u.team&&t.def===cityTroops[3].id&&t.hp>0&&dist(t,u)<=8)){
+  mult*=1.08;u.bannerUntil=s.time+1.5
+ }
+ if(u.sick>s.time)mult*=.8
+ if(v.kind==='b'&&p.nation==='Vikings')p.stock.gold+=u.atk*.05
+ const armour=(protection(v,ranged)+packStats(v,s.time).armor+norseArmor(s,v)+bonus(s.players[v.team],'armor')+v.gear+(ranged?v.seaArmor||0:0))*.62
+ let damage=armamentDamage(attackPower(u)*mult,armour,kit,rune,kit.crit?rnd(s):1)
+ // Apply the drills after armour. An order to climb a ladder isn't a firing position.
+ if(u.phase==='watch'&&u.wallAt&&!cavalry(u)&&(i.role==='archer'||i.role==='ranged-cav'))damage*=1+bonus(p,'parapet')
+ if(!ranged&&v.kind==='u'&&!cavalry(v)&&!j.civ&&!j.ship&&!j.siege&&v.atk>0){
+  const guard=bonus(s.players[v.team],'gateGuard')
+  if(guard&&s.things.some(g=>g.team===v.team&&isGate(items[g.def])&&isReady(g)&&dist(g,v)<=6))damage*=1-guard
+ }
+ const aim=(v.lift||0)+(v.kind==='b'?1.9:v.riding?1.69:1)
+ if(u.viking||norse(p))damage=vikingHit(s,u,v,damage,strike,launch)
+ if(v.danevirke&&(!ranged&&!i.siege||u.gem==='Fire'))damage=Math.max(1,damage-5)
+ const splash=i.x==='5'||i.siege&&ranged,ice=u.gem==='Ice'
+ if(!ranged){
+  impact(s,u,v,damage,{splash,ice,gem:u.gem,relic:attackOmen(u,s.time),...rune})
+  s.fx.push({source:u.id,end:v.id,t:s.time,duration:.45,melee:true,ranged:false,...rune,x:u.x,z:u.z,
+   tx:v.x,tz:v.z,y:(u.riding?2.1:1.4)+(u.lift||0),ty:aim,team:u.team,hitPower:damage})
+  return
+ }
+ const bullet=!i.siege&&u.kind==='u'&&(i.i==='musket'||i.role==='gunpowder-inf'||i.e>=7)
+ const shot=launch(s,u,v,damage,{bullet,axe:u.viking==='drakkar'&&!u.spears,spear:u.viking==='maiden'||u.viking==='drakkar'&&u.spears,
+  splash,ice,heavy:i.siege,flaming:u.gem==='Fire'||i.siege})
+ if(i.ship&&isVessel(u))volley(s,u,v,damage,aim,launch,shot)
+}
+// Use the entity's centre for both the on-map danger ring and hit testing.
+ // No separate timer to restart on load. The simulation always runs at 10 Hz.
+function volcanicActivity(s){
+ const elapsed=s.tick%(PERIOD*10),count=vents(s.map).length
+ if(elapsed===(PERIOD-WARNING)*10)message(s,(count>1?count+' volcanoes · Evacuate all '+s.map.volcano.r+' m rings':'Volcano · Evacuate the '+s.map.volcano.r+' m ring')+' in '+WARNING+' s')
+ if(s.tick<PERIOD*10||elapsed>=DURATION*10)return
+ for(const v of s.things){
+  if(v.hp<=0||s.players[v.team].dead||!exposed(s.map,v))continue
+  if(v.kind==='b'){
+   // Stone resists secondary fire. Even wet or unfinished structures suffer direct heat.
+   if(!v.site){
+    ignite(s,v,.91,4,true)
+    // Prevent this fire from transmitting the eruption beyond the marked perimeter.
+    v.nextSpark=Math.max(v.nextSpark||0,s.time+9)
+   }
+   v.scorch=Math.min(1,(v.scorch||0)+.005)
+   v.hp-=v.max*.0028
+  }else if(v.kind==='u'){
+   hurt(s,v,v.riding?HORSE_HP*.016:v.max*.0105)
+  }else continue
+  v.hurt=s.time+.35
+  if(v.hp<=0)destroy(s,v)
+ }
+ if(!elapsed)message(s,(count>1?count+' volcanoes':'Volcano')+' erupting · Move beyond ' + s.map.volcano.r + ' m')
+}
+function ignite(s,v,heat,duration,quiet=false){
+ if(v.hp<=0||v.kind!=='b'||v.site||v.damp>s.time)return
+ if(!(v.burn>0)){
+  v.burnAt=s.time;v.nextSpark=s.time+(s.w.kind==='Drought'?5.4:8.6)
+  if(!quiet&&v.team===0&&!isFort(items[v.def]))message(s,'Fire · '+items[v.def].title+' · Shift + F')
+ }
+ v.burn=Math.max(v.burn||0,heat);v.burnUntil=Math.max(v.burnUntil||0,s.time+duration)
+}
+function burnTick(s,v,dt){
+ const i=items[v.def],stone=isFort(i)||i.s==='castles'||i.s==='monuments',rain=s.w.rain+.35*s.w.snow
+ const risk=(s.w.kind==='Drought'?1.32:1)*(1-.83*rain)
+ const q=v.dousing>s.time
+ v.burn=clamp(v.burn+dt*((s.time>v.burnUntil?-.6:q?0:.053)-rain*.32),0,1)
+ if(v.burn<.004){v.burn=0;v.burnUntil=0;v.damp=s.time+3;return}
+ v.scorch=Math.min(1,(v.scorch||0)+dt*v.burn*.102)
+ v.hp-=v.burn*risk*v.max*dt*(stone?.0016:i===main?.009:.029)
+ if(v.hp<=0){destroy(s,v);return}
+ if(!q&&!stone&&!rain&&s.time>=v.nextSpark&&v.burn>.72){
+  v.nextSpark=s.time+12
+  const to=near(v,s.things,b=>b.kind==='b'&&b.hp>0&&v!==b&&b.team===v.team&&!b.site&&!b.burn&&!(b.damp>s.time)&&!isFort(items[b.def])&&
+   dist(v,b)<v.r+b.r+1.7+(b.x>v.x?2.8*s.w.wind:.5)+(risk>1?1.6:0))
+  if(to)ignite(s,to,.24,risk>1?24:14)
+ }
+}
+function hurt(s,v,damage){
+ if(absorbHit(s,v,damage)&&!v.team)message(s,(v.nickname||items[v.def].title)+' lost a horse · Fighting on foot')
+}
+function strike(s,u,v,n,shot){
+ if(v.hp<=0||!canFight(s,u,v))return
+ if(v.kind==='u'){
+  v.hitFrom=Math.atan2(u.x-v.x,u.z-v.z)
+  v.struck=s.time
+  v.hitForce=clamp(n/v.max*4,.3,1)
+ }
+ const defended=tradeBonus(s.players[v.team],v,'defense')*shieldWall(s,v,n)*(v.ward>s.time?.65:1)*(1-packStats(v,s.time).guard)
+ const damage=shot?.element==='spirit'?defended+(n-defended)*shot.conversion:defended
+ const dealt=Math.min(v.riding?v.horseHp:v.hp,damage)
+ hurt(s,v,damage);v.hurt=s.time+.35
+ applyInfusion(s,u,v,shot,dealt)
+ omenHit(s,u,v,shot)
+ if(v.kind==='b'&&!v.site&&v.hp>0){
+ const src=items[u.def],fire=(shot?shot.gem:u.gem)==='Fire'||(shot?shot.relic:attackOmen(u,s.time))==='fire',shell=src.siege&&u.range>4||src.e>=7&&src.x==='5'
+ if(fire||shell)ignite(s,v,fire?.82:.61,fire?17:11)
+ else if(shot?.element==='fire')ignite(s,v,Math.max(.82*shot.conversion,.93-v.hp/v.max),Math.max(4.3,17*shot.conversion))
+ else if(v.hp<v.max*.55)ignite(s,v,.93-v.hp/v.max,src.siege?6:4.3)
+ }
+ if(v.team===0&&(!s.alert||s.alert+13<s.time)){s.alert=s.time;s.alertPoint={x:v.x,z:v.z};message(s,'Under attack · '+(v.nickname||items[v.def].title))}
+ if(v.hp<=0)destroy(s,v,u)
+ else if(u.hp>0&&v.kind==='u'&&v.atk&&!items[v.def].civ&&!v.enemy&&v.task!=='attack'&&!v.up&&v.task!=='walk')v.enemy=u.id
+}
+function finishWork(s,u){let src=s.index.get(u.resume);if(src&&src.amount>0)order(s,[u],src);else task(u,'idle')}
+function unitTick(s,u,p,i,dt){
+ if(i.ship||i.role==='trader'&&p.mods.farmathr){
+  if(u.viking==='demo'&&u.fuse)return explosion(s,u,strike,destroy)
+  shipTech(s,p,u)
+ }
+ u.oldX=u.x;u.oldZ=u.z;u.oldLift=u.lift||0
+ let v=s.index.get(u.target)
+ u.cd-=dt;u.action='idle'
+ if(u.fall){u.lift=Math.max(0,u.fall-5*(s.time-u.fallAt)**2);if(!u.lift)u.fall=0;return}
+ if(u.volleyTargets)return fireVolley(s,u)
+ if(u.post){wallTick(s,p,u,dt,walk,order,attack,canFight);return}
+ if(u.raider&&u.task==='idle'&&!u.enemy){
+ const manor=s.things.find(v=>v.hp>0&&v.def===main.id&&v.team===0)
+ if(manor)order(s,[u],manor)
+ }
+ if(u.kind==='b'){
+ if(u.site)return
+ if(u.burn>0){burnTick(s,u,dt);if(u.hp<=0)return}
+ if(isGate(i))gateTick(s,u,dt)
+ let q=u.queue[0]
+ const district=q&&isUnit(items[q.def])&&(u.def!==B[28].id||items[q.def].horse||q.viking==='knight')?trainingRate(s,p,u):1
+ if(q&&(q.t-=dt*district*(u.up?.5:1)*(p.court.crown&&p.court.edict===1&&isUnit(items[q.def])?1.2:1))<=0){
+ const def=items[q.def];u.queue.shift()
+ if(isTech(def))research(s,p,def)
+ else {
+ let a=rnd(s)*2-1,x=clamp(u.x+Math.sin(a)*(u.r+1),1,s.map.size-1),z=clamp(u.z+Math.cos(a)*(u.r+1),1,s.map.size-1)
+ if(def.ship){
+  // Clear the quay without teleporting the hull to mid-channel on wide rivers.
+  const channel=s.map.river(z),side=Math.sign(u.x-channel)||1
+  x=channel+side*Math.max(0,s.map.half(z)-2)
+ }
+ else if(crater(s.map,x,z,.75)){
+  // If the exit faces the crater, deploy on the opposite side.
+  x=u.x*2-x;z=u.z*2-z
+ }
+ const soldier=q.viking?spawnViking(s,p,q.viking,x,z,spawn):spawn(s,p,def,x,z)
+ if(q.name)soldier.nickname=q.name
+ if(!def.civ&&!def.ship&&!def.siege)supplyEquip(s,p,soldier)
+ if(u.rally)order(s,[soldier],u.rally,true)
+ else if(def.role==='fishing'){
+  const school=near(soldier,s.wild,t=>t.species==='fish'&&t.amount>0)
+  if(school)order(s,[soldier],school)
+ }
+ if(!p.id)message(s,(q.name||soldier.nickname||def.title)+' ready')
+ }
+ recount(s)
+ }
+ }
+ // Hold is distinct from Stop. Units defend in place and never pursue.
+ if(u.task==='hold'&&u.atk>0&&!u.enemy&&(s.tick+u.id)%5===0){
+  const threat=near(u,s.things,t=>t.hp>0&&t.kind==='u'&&canFight(s,u,t)&&hit(u,t)<=reachOf(u,p,s.w,Math.sign(t.x-u.x)))
+  if(threat)u.enemy=threat.id
+ }
+ // An explicit attack-move also enlists armed villagers and the ruler.
+ // Their normal working and idle states still do not seek out enemies.
+ if(u.atk>0&&(!i.civ&&!u.royal||u.team===0&&u.task==='march')&&!u.enemy&&!u.up&&(!u.task||['idle','march'].includes(u.task))&&(s.tick+u.id)%6===0){
+ let target=near(u,s.things,t=>t.hp>0&&canFight(s,u,t)&&!s.players[t.team].dead&&(t.kind==='u'||u.kind==='u'),u.kind==='b'?u.range+1:Math.max(9,u.range+1)*(i.ship&&p.mods.sunstones?1.5:1))
+ if(target)u.enemy=target.id
+ }
+ if(u.enemy||u.task==='attack'){attack(s,p,u,dt);return}
+ if(u.kind==='b')return
+ switch(u.task){
+ case 'walk':case 'march':{
+ const pace=p.id&&u.pace&&u.task==='march'?Math.min(1,u.pace/u.spd):1
+ if(walk(s,p,u,u.goal,dt*pace,.26)){if(Number.isFinite(u.goal?.face))u.angle=u.goal.face;task(u,'idle')}
+ break
+ }
+ case 'visit':{
+  if(!openShop(s,p,v)||!shopper(s,p,u)){task(u,'idle');break}
+  const d=dist(u,v)
+  if(d+.6<(u.shopDistance??Infinity)){u.shopDistance=d;u.shopSince=s.time}
+  if(walk(s,p,u,v,dt,u.r+v.r+1.15)){
+   u.angle=Math.atan2(v.x-u.x,v.z-u.z)
+   task(u,'idle')
+   ;(s.shopArrivals??=[]).push({buyer:u.id,shop:v.id})
+  }else if(s.time-u.shopSince>65*s.map.mapScale){
+   task(u,'idle');message(s,'Arms Exchange unreachable · Check the route and gates')
+  }
+  break
+ }
+ case 'borough': u.action='work';break
+ case 'gather':case 'drop':gather(s,p,u,dt);break
+ case 'sweep':case 'treat':
+  partyTick(s,p,u,v,dt,walk,recoverLoot,message)
+  break
+ case 'loot':case 'bury':
+ if(!v||v.gone){task(u,'idle');break}
+ if(walk(s,p,u,v,dt,1.3)){
+ if(canPack(u)){
+  const receipt=recoverLoot(s,p,u,v)
+  u.lootUntil=s.time+.85;u.angle=Math.atan2(v.x-u.x,v.z-u.z)
+  if(!p.id&&receipt)message(s,receipt)
+  if(u.task==='bury'&&!v.spoils?.length){v.gone=true;p.stock.faith+=8;u.sick=0;u.exposure=null}
+ }
+ task(u,'idle')
+ }break
+ case 'build':case 'upgradeSite':case 'upgrade':
+ if(!v||v.hp<=0){if(v&&continueWall(s,u,v))break;if(u.task==='upgrade')u.up=0;task(u,'idle');break}
+ if(walk(s,p,u,v,dt,v.r+.8)){
+ u.action='work';u.angle=Math.atan2(v.x-u.x,v.z-u.z)
+ if(v.kind==='b'&&v.burn>0){
+ v.burn=Math.max(0,v.burn-dt*.229);v.dousing=s.time+.26
+ if(!(u.bucket>s.time)){u.bucket=s.time+.78;s.fx.push({water:true,x:u.x,z:u.z,y:1.26,tx:v.x,tz:v.z,ty:1.25,t:s.time,duration:.72})}
+ if(!v.burn){v.damp=s.time+12;v.burnUntil=0;if(!p.id)message(s,'Fire out · '+items[v.def].title+' · Repairs started')}
+ }
+ else if(u.task==='upgrade'){if((u.up-=dt)<=0){updateEra(s,u,p);task(u,'idle')}}
+ else if(v.up){if((v.up-=dt)<=0){updateEra(s,v,p);finishWork(s,u)}}
+ else if(v.site){
+  // One delivery per site, regardless of builder count or save boundaries.
+  v.supplyRate??=supplyBuild(s,p,v)||1
+  const f=dt*tradeBonus(p,u,'build')*(1+packStats(u,s.time).gather)*worksRate(s,p)*(i.title==='Builder'?1.45:1)*v.supplyRate/v.duration
+  if(!p.id)experience(s,u,Math.min(1-v.site,f)*15)
+  v.site+=f;v.hp=Math.min(v.max,v.hp+v.max*.85*f)
+  if(v.site>=1){complete(s,p,v);if(!continueWall(s,u,v))finishWork(s,u)}
+ }
+ else if(v.hp<v.max&&p.stock.wood>0){v.burnUntil=0;v.scorch=Math.max(0,(v.scorch||0)-dt*.13);p.stock.wood-=Math.min(dt,p.stock.wood);v.hp=Math.min(v.max,v.hp+dt*36*tradeBonus(p,u,'build')*(1+packStats(u,s.time).gather))}
+ else if(!continueWall(s,u,v))finishWork(s,u)
+ }break
+ }
+}
+export function equip(s,units,type){
+ let p=s.players[0],num=0
+ if(type==='heal'&&!p.counts.Infirmary&&!p.counts.Apothecary&&!p.counts['Field hospital'])return 'Build an infirmary to heal troops'
+ if(type==='gear'&&!p.counts.Forge&&!p.counts['Imperial Forge'])return 'Build a forge to temper gear'
+ if(!['gear','heal'].includes(type)&&!p.counts['Gem cutter'])return 'Build a gem cutter to set stones'
+ const cost=type==='heal'?{food:20}:type==='gear'?{gold:20,iron:25}:{gold:40,iron:20}
+ for(let u of units)if(u.kind==='u'&&!missing(p,cost)){
+ if(type==='gear'&&u.gear>=3||type==='heal'&&u.hp>=u.max&&!u.sick||u.gem===type)continue
+ spend(p,cost);num++;if(type==='gear')u.gear++;else if(type==='heal'){u.hp=u.max;u.sick=0;u.exposure=null}else u.gem=type
+ }
+ return num?num+' units '+(type==='heal'?'healed':'equipped'):missing(p,cost)?'Need '+missing(p,cost):'No eligible units'
+}
+function rival(s,p){
+ const home=base(s,p),skill=s.cfg.level,c=initCommand(s,p)
+ const ai=owned(s,p),troops=fighters(s,p),others=s.players.filter(q=>!q.dead&&q!==p)
+ const foe=s.cfg.mode==='survive'?s.players[0]:others.find(v=>c.ids.length&&v.id===c.target)||
+  others.sort((a,b)=>dist(home,base(s,a))-dist(home,base(s,b))||a.id-b.id)[0]
+ if(!foe)return
+ const target=near(home,s.things,t=>t.team===foe.id&&items[t.def]===(s.cfg.mode==='regicide'?by('newunits','Sovereign'):main)&&t.hp>0)
+ const buildings=ai.filter(v=>v.kind==='b')
+ const built=i=>buildings.find(v=>v.def===i.id&&!v.site)
+ const workers=ai.filter(v=>v.kind==='u'&&items[v.def].civ&&!items[v.def].ship)
+ const spare=workers.filter(v=>!v.up&&v.task!=='build'&&v.task!=='upgradeSite')
+ const blaze=buildings.find(b=>b.burn>.15&&!workers.some(v=>v.target===b.id))
+ if(blaze&&spare.length){
+  const responder=near(blaze,spare,()=>true)
+  order(s,[responder],blaze);spare.splice(spare.indexOf(responder),1)
+ }
+ const site=buildings.find(v=>(v.site||v.up)&&!workers.some(u=>u.target===v.id))
+ if(site&&spare.length)order(s,[spare.pop()],site)
+ const count=i=>buildings.filter(v=>v.def===B[i].id).length
+ const free=p.cap-p.pop-p.queued
+ const next=all('monuments')[(p.era-1)*2+(c.style==='caesar'?1:0)]
+ const canAdvance=next&&!p.landmarks.some(k=>items[k].e===p.era)&&!buildings.some(b=>items[b.def].s==='monuments'&&b.site)
+ const planning=canAdvance&&s.time>(p.era-s.cfg.era+1)*(s.cfg.mode==='wonder'?75:147)-skill*12
+ const bank=planning?fee(p,next):{}
+ const demand=[10,14,18][skill]+Math.min(4,p.era-1)
+ const manor=built(main)
+ if(!norse(p)&&manor&&!manor.queue.length&&workers.length<demand&&(!workers.length||free>2&&p.stock.food>120)){
+  produce(s,manor,worker)
+ }
+ function place(i,anchor=home){
+  const dependency=missingBuilding(s,p,i)
+  if(dependency)return !buildings.some(b=>b.def===dependency.id)&&place(dependency,home)
+  if((i.req>p.era&&!(norse(p)&&i===B[52]))||missing(p,fee(p,i)))return false
+  for(let k=0;k<36;k++){
+   const a=rnd(s)*Math.PI*2
+   const r=k>=27?27+rnd(s)*17:6+rnd(s)*(k<18&&anchor!==home?5:22)
+   const center=k<18?anchor:home
+   const x=center.x+Math.sin(a)*r,z=center.z+Math.cos(a)*r
+   if(exposed(s.map,{x,z},2))continue
+   if(Math.sign(s.map.river(z)-x)!==Math.sign(s.map.river(home.z)-home.x))continue
+   const b=build(s,p,i,x,z)
+   if(typeof b!=='string')return true
+  }
+  return false
+ }
+ const wounded=troops.some(u=>!u.post&&u.hp<u.max*.7)
+ const military=troops.filter(u=>!u.post&&!u.royal)
+ const needRecall=(p.heroIds||[]).findIndex(id=>!(s.index.get(id)?.hp>0))
+ // Save the first workshop's timber before allocating a second building site.
+ const fundGun=count(29)&&!military.some(u=>items[u.def].siege)&&!c.wave&&s.time<115&&p.stock.wood<205&&free>=2
+ const core=[[10,1],[29,1],[10,2],[13,1],[14,1],[10,3],[13,2],[16,1],[18,1],[3,1],[26,1],[13,3],[14,2],[10,4]]
+ if(norse(p)){
+  core.splice(2,0,[27,1])
+  core.splice(9,0,[52,2])
+ }
+ const priority=core.find(([k,n])=>count(k)<n&&(!norse(p)||k===52||B[k].req<=p.era))
+ // Add civilian amenities while the long monument project is under way.
+ const civic=[9,34,27,11,15,31,32,12,28,69,65,68,70,66,67,58,59,61,60,62,63,5]
+ const secondary=civic.find(k=>B[k].req<=p.era&&!count(k))
+ if(!fundGun&&spare.length&&workers.length-spare.length<(workers.length>=9?2:1)){
+  const outdated=buildings.find(b=>!b.up&&!b.site&&b.era<p.era&&items[b.def].s!=='monuments'&&
+    ([main,B[26],B[27],B[29],B[31]].includes(items[b.def])||b.era+1<p.era))
+  if(free<4&&p.cap<80&&military.length+workers.length<62&&!buildings.some(b=>b.site&&items[b.def]===B[1]))place(B[1])
+  else if(outdated)modern(s,outdated)
+  else if(priority)place(B[priority[0]],priority[0]===3?built(B[7]):home)
+  else if(planning&&!missing(p,bank))place(next)
+  else if(wounded&&!count(34))place(B[34])
+  else if(needRecall>=0&&p.era>=2&&!count(65))place(B[65])
+  else if(secondary!==undefined&&(!planning||p.stock.wood>=bank.wood+B[secondary].fee.wood||
+    (p.era>s.cfg.era&&[9,32,34,27,31,28].includes(secondary))))place(B[secondary])
+ }
+ if(needRecall>=0&&p.cap-p.pop-p.queued>=roster[needRecall].pop&&built(B[65])&&!built(B[65]).up&&p.stock.gold>=180+(bank.gold||0)&&s.time>=(p.recallAt||0)){
+  p.stock.gold-=180;summon(s,p,needRecall);p.recallAt=s.time+32;recount(s)
+ }
+ // Split workers between separate veins. Two workers on the same deposit
+ // compete for a single capped extraction rate.
+ const scarce=(s.w.winter||s.w.kind==='Drought'||s.w.next.startsWith('Winter')&&s.w.until<32)&&p.stock.food<340
+ const jobs=['wood','stone','food','iron','gold','wood','wood','stone',scarce?'food':'iron','wood','stone','gold','wood','stone','iron','food','stone','wood']
+ const used=new Set(workers.map(v=>v.task==='drop'?v.harvest:v.target))
+ for(const [k,u] of workers.entries())if(!u.task||u.task==='idle'){
+  const job=jobs[k%jobs.length]
+  const sources=job==='food'?[...s.nodes,...s.wild]:s.nodes
+  const legal=v=>v.amount>0&&v.type===job&&v.species!=='fish'
+  const v=near(u,sources,t=>legal(t)&&!used.has(t.id),52)||near(u,sources,legal)
+  if(v){used.add(v.id);order(s,[u],v)}
+ }
+ const gate=s.index.get(p.frontGate)
+ if(isReady(gate)&&military.length>11&&troops.filter(u=>u.post).length<5){
+  const free=military.find(u=>foot(u)&&!u.hero&&!c.ids.includes(u.id)&&u.range>4&&!u.enemy&&dist(u,home)<22)
+  if(free)manWall(s,[free],gate)
+ }
+ const ward=built(B[63])||built(B[34])
+ marshal(s,p,{troops,foe,home,target,ward,order,cry:teamWarcry,message})
+ recruit(s,p,{troops,foeArmy:fighters(s,foe),buildings,choices,produce,fee,bank,gate:isReady(s.index.get(foe.frontGate))})
+}
+function upkeep(s){
+ recount(s)
+ for(let p of s.players){
+ if(p.dead)continue
+ if(norse(p))norseTick(s,p,1,spawn)
+ supplyTick(s,p,1)
+ economy(s,p)
+ if(p.id&&s.tick%20===0){if(s.tick%40===0)advisor(s,p);rival(s,p)}
+ }
+ for(const clan of tribes(s))if(norse(clan)&&!clan.dead)norseTick(s,clan,1,spawn)
+ townMarkets(s,spawn)
+ allianceTick(s,{order,spawn,message,destroy})
+ let wards=s.things.filter(v=>v.hp>0&&!v.site&&items[v.def]===B[63])
+ const lights=s.things.filter(v=>v.hp>0&&!v.site&&v.kind==='b'&&v.def===B[55].id)
+ const fountains=s.things.filter(v=>v.hp>0&&!v.site&&v.kind==='b'&&v.def===B[70].id)
+ let hazards=s.things.filter(v=>v.kind==='corpse'&&!v.gone&&!v.sanitized&&s.time>v.diseaseAt&&s.time-v.at<92)
+ let auras=s.things.filter(v=>v.hp>0&&(!v.site)&&(['Medic','Priest / Imam / Monk','Infirmary','Temple','Burial ground','Stepwell','Burning pit','Cathedral','Apothecary'].includes(items[v.def].title)||rank(v)>1||items[v.def].role==='musician'))
+ for(let u of hazards)if(auras.some(b=>[B[36],B[37]].includes(items[b.def])&&dist(u,b)<11)){if(u.spoils?.length){u.sanitized=true;u.diseaseAt=u.at+166}else u.gone=true}
+ for(let u of s.things){
+ if(u.kind!=='u'||u.hp<=0)continue
+ if(hazards.some(v=>!v.gone&&dist(v,u)<(s.w.kind==='Drought'?4:2.7)))u.sick=s.time+6
+ for(let v of auras)if(v!==u&&v.team===u.team&&dist(v,u)<10){
+ if(['Medic','Infirmary','Stepwell','Apothecary'].includes(items[v.def].title)){
+  if(items[v.def].title==='Medic'&&(u.hp<u.max||u.sick>s.time||u.exposure))v.treatUntil=s.time+1.30
+  u.sick=0;u.exposure=null;u.hp=Math.min(u.max,u.hp+5*tradeBonus(s.players[v.team],v,'heal')*(1+bonus(s.players[v.team],'healing')))
+ }
+ else if(![B[36],B[37]].includes(items[v.def]))u.blessed=s.time+1.5
+ }
+ // Overlapping fountain squares do not stack. Unlike a hospital, a
+ // fountain needs an idle unit and never cures disease or repairs machines.
+ if(fountains.length&&u.hp<u.max&&!u.enemy&&!u.up&&!u.fall&&!u.post&&(!u.task||u.task==='idle')&&
+    (foot(u)||items[u.def].civ&&!items[u.def].ship)&&fountains.some(b=>b.team===u.team&&dist(b,u)<=12)){
+  u.hp=Math.min(u.max,u.hp+1);u.restingUntil=s.time+1
+ }
+ if(lights.length&&items[u.def].ship&&u.hp<u.max&&lights.some(b=>b.team===u.team&&dist(b,u)<=18))u.hp=Math.min(u.max,u.hp+1)
+ if(wards.some(v=>v.team===u.team&&dist(v,u)<=14)){
+ u.hp=Math.min(u.max,u.hp+(powered(s.players[u.team])?8:4));u.sick=0;u.exposure=null
+ }
+ if(u.sick>s.time){u.hp-=1.4;if(u.hp<=0)destroy(s,u)}
+ }
+ exposureTick(s,message)
+ vikingTick(s,spawn,order,message)
+ for(let u of s.things)if(u.team<=VIKINGS&&s.players[u.team]?.dead||u.dead&&(u.gone||s.time-u.at>(u.kind==='ruin'?38:165))){
+  if(u.kind==='ruin'&&s.time-u.at>38)uncoverSite(s,u)
+  s.index.delete(u.id)
+ }
+ s.things=s.things.filter(v=>s.index.has(v.id)&&!s.players[v.team].dead)
+ for(let p of s.players)if(!p.dead){
+ let vacant=owned(s,p,(u,i)=>i.civ&&!i.ship&&!u.up&&(!u.task||u.task==='idle'))
+ for(let t of owned(s,p,t=>t.kind==='b'&&(t.site||t.up)))if(vacant.length&&!s.things.some(v=>v.hp>0&&v.target===t.id)){order(s,[vacant.pop()],t)}
+ }
+ if(s.cfg.mode==='survive'&&s.time>=720)finish(s,s.players[0],'The city survived the siege')
+}
+export function step(s){
+ if(s.result||s.players[0].split)return
+ s.tick++;s.time=s.tick/10
+ let w=weather(s.time,s.cfg)
+ if(w.winter!==s.w.winter)s.nav=null
+ if(s.w.kind!==w.kind)message(s,w.kind+' · '+w.text)
+ s.w=w
+ advanceWild(s,.1)
+ horseTick(s,.1)
+ musterTick(s,.1,spawnViking,spawn)
+ if(s.raid&&s.tick%10===0&&!s.raid.some(id=>s.index.get(id)?.hp>0)){s.raid=null;message(s,'Siege repelled · The battle continues')}
+ if(!(s.tick%10))upkeep(s)
+ if(s.map.volcano)volcanicActivity(s)
+ advanceParties(s,task,message)
+ for(let u of s.things)if(u.hp>0&&!s.players[u.team].dead){
+  unitTick(s,u,s.players[u.team],items[u.def],.1)
+  if(u.kind==='u'&&u.hp>0)advanceSite(s,u,destroy,message)
+  if(u.windTarget&&u.action!=='attack')cancelSwing(u)
+  if(u.recoverUntil>s.time&&(u.action==='idle'||u.action==='watch'))u.action='attack'
+ }
+ resolveShots(s)
+ settleExtraction(s)
+ s.fx=s.fx.filter(v=>s.time-v.t<=v.duration)
+}

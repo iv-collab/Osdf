@@ -1,0 +1,20 @@
+{
+  "name": "empire-skirmish",
+  "version": "2.8.0",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "@fontsource/alegreya-sans": "5.3.1",
+    "@fontsource/cinzel": "5.3.1",
+    "esbuild": "0.28.2"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "private": true,
+  "scripts": {
+    "build": "node build.cjs"
+  }
+}

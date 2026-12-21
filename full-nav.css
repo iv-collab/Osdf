@@ -1,0 +1,113 @@
+.phone #hud .pLenses{position:absolute;display:flex;flex-direction:column;right:var(--r);top:calc(var(--ceiling) + var(--t) + 10px);box-shadow:0 2px 6px #0005;border:1px solid var(--stroke);border-radius:24px;overflow:hidden;background:var(--navy);color:var(--goldink)}
+.phone #hud .pLenses button{width:44px;height:44px;display:grid;place-items:center}
+.phone #hud .pLenses button+button{border-top:1px solid var(--stroke)}
+.phone #hud .pLenses svg{width:22px;height:22px;stroke-width:4}
+.phone #hud .pClear .ico{width:20px;height:20px}
+.phone #hud[data-zoom=left] .pLenses{right:auto;left:var(--l)}
+.phone #hud[data-zoom=left] .pSide{left:auto;right:var(--r)}
+.phone #hud[data-zoom=left] .missions{left:auto;right:calc(var(--r) + 51px)}
+.phone #hud[data-zoom=left] .cartography:not(.largeMap){left:var(--l);right:auto}
+.phone #hud[data-zoom=left] .unitTypes{left:105px;max-width:calc(100% - 112px)}
+.phone #hud[data-zoom=off] .pLenses,.phone #hud:has(.largeMap,.pPocket:not([hidden])) :is(.pLenses,.blueprint){display:none}
+.phone #hud:has(.blueprint:not([hidden])) :is(.pSide,.pFoot,.feed,.floating,.cartography:not(.largeMap)){display:none}
+.phone .blueprint{position:absolute;left:var(--l);right:var(--r);bottom:var(--b);display:flex;align-items:center;max-width:920px;margin:auto;gap:8px;min-height:var(--floor);padding:5px 6px;background:var(--navy);border:1px solid var(--stroke);box-shadow:0 3px 8px #0007;pointer-events:auto}
+.phone .siteCost{display:flex;align-items:center;flex:1;gap:10px;padding-left:4px;line-height:1.13}
+.phone .siteCost .pic{width:44px;height:44px;flex-shrink:0}
+.phone .siteCost b,.phone .siteCost small{display:block;color:var(--pale);font-size:15px}
+.phone .siteCost small{color:#ebc57e;font-size:14px}
+.phone .siteCost strong{flex:1;color:#e2d4ba;border-left:1px solid var(--stroke);padding-left:12px;font-weight:400}
+.phone .siteCost .ready{color:#a7e4bc}
+.phone .siteCost .blocked{color:#ffa392}
+.phone .siteActions{display:flex;gap:5px}
+.phone .siteActions button{font-size:16px;display:flex;align-items:center;justify-content:center;gap:5px;height:48px;min-width:48px;padding:4px 12px;border:1px solid var(--stroke);background:var(--front);font-weight:700}
+.phone .siteActions .ico{width:20px;height:20px}
+.phone .siteActions .discard{background:#562829}
+.phone .siteActions .commit{background:linear-gradient(#287355,#144334);border-color:#9fcb98;padding-inline:24px}
+.phone .siteActions button:disabled{opacity:.55;background:#323d4a;border-color:#acb3bc66}
+.phone .siteActions .discard span{display:none}
+.phone #hud .pSide .pClear{color:#f9e1aa;background:linear-gradient(145deg,#412c26f0,#191f2ff0)}
+.phone #hud .floating button{justify-content:center}
+.phone #toast:not([hidden]){pointer-events:none}
+.phone body:has(#toast:not([hidden])) .feed,.phone body:has(#drawer:not([hidden])) #toast:empty{display:none}
+@media(max-width:790px){.phone .siteActions button{padding-inline:8px}.phone .siteActions .commit{padding-inline:13px}.phone .siteActions span{display:none}.phone .siteCost strong{font-size:14px}.phone .siteCost .pic{display:none}}
+@media(max-width:600px){.phone .blueprint{flex-direction:column;gap:5px}.phone .siteCost{width:100%}.phone .siteActions{width:100%}.phone .siteActions button{flex:1;font-size:15px}.phone .siteActions .commit{flex:1.5}.phone .siteActions .discard{flex:.5}.phone .siteCost strong{max-width:52%}.phone .pLenses{top:calc(var(--ceiling) + var(--t) + 8px)}}
+@media(max-height:360px) and (orientation:landscape){.phone #hud .pLenses{top:calc(var(--ceiling) + var(--t) + 5px)}.phone #hud:has(.pRescue:not([hidden])) .pClear{display:none}}
+html[data-navigation=short] .modelButton,
+#hud[data-navigation=short] :is(.pLenses,.pSide .pClear,.blueprint,.fullOnly){display:none}
+#hud .sys button.navSwitch,.phone #hud .pTime button.navSwitch{
+ color:var(--gold);display:inline-flex;align-items:center;justify-content:center;gap:.38em;
+ background:var(--front);font-weight:700;min-width:4.7em
+}
+#hud .navSwitch svg{width:1.28em;height:1.14em}
+.phone #hud .pTime button.navSwitch{min-width:45px;padding:2px;gap:0;flex-direction:column;font-size:13px;border-left:1px solid var(--stroke)}
+.phone #hud .pTime button.navSwitch svg{width:20px;height:18px}
+#hud .toolbelt button[data-act=hero],.phone #hud .pTasks [data-act=hero]{background:linear-gradient(#385273,#182941);color:#ffe0a2}
+
+/* Keep both edges free for touch controls, on either zoom side. */
+.phone #hud[data-navigation=full]:not([data-zoom=off]) .lavaClock{
+ right:calc(var(--r) + 53px)
+}
+.phone #hud:has(.lavaClock){
+ --status-start:calc(var(--l) + 54px);
+ --status-end:calc(var(--r) + 172px)
+}
+.phone #hud[data-navigation=full]:not([data-zoom=off]):has(.lavaClock){--status-end:calc(var(--r) + 225px)}
+.phone #hud:has(.lavaClock) :is(.feed,.floating){
+ left:var(--status-start);right:var(--status-end);max-width:calc(100% - var(--status-start) - var(--status-end));
+ margin-inline:auto;transform:none
+}
+.phone body:has(#battle:not([hidden]) #hud) #toast:not([hidden]){
+ top:max(17%,calc(env(safe-area-inset-top) + 58px));max-width:calc(100vw - 130px)
+}
+.phone body:has(#battle:not([hidden]) #hud .floating:not([hidden])) #toast:not([hidden]){
+ top:max(17%,calc(env(safe-area-inset-top) + 111px))
+}
+@media(max-width:680px){
+ .phone #hud:has(.lavaClock){--status-end:calc(var(--r) + 135px)}
+ .phone #hud[data-navigation=full]:not([data-zoom=off]):has(.lavaClock){--status-end:calc(var(--r) + 188px)}
+}
+@media(max-width:540px) and (min-height:470px),(max-width:600px) and (orientation:portrait) and (min-height:470px){
+ .phone #hud:has(.lavaClock) :is(.feed,.floating){left:var(--l);right:var(--r);max-width:calc(100% - var(--l) - var(--r) - 106px)}
+ .phone #hud[data-navigation] .lavaClock,.phone #hud[data-navigation=full]:not([data-zoom=off]) .lavaClock{
+  top:calc(var(--ceiling) + var(--t) + 107px);right:var(--r)
+ }
+ .phone #hud[data-navigation=full][data-zoom=left] .lavaClock{left:var(--l);right:auto}
+}
+@media(max-width:540px),(max-width:600px) and (orientation:portrait){
+ .phone body:has(#battle:not([hidden]) #hud) #toast:not([hidden]){top:calc(env(safe-area-inset-top) + 102px)}
+ .phone body:has(#battle:not([hidden]) #hud .floating:not([hidden])) #toast:not([hidden]){top:calc(env(safe-area-inset-top) + 154px);font-size:14px;line-height:1.04;padding:4px 6px}
+}
+@media(max-width:450px){
+ .phone #hud .pTop #nameplate span{display:none}
+}
+@media(max-width:366px){
+ .phone #hud .pTop .pPop{flex-direction:column;gap:1px;font-size:13px}
+ .phone #hud .pTop .pPop .ico{height:16px}
+ .phone #hud .pTop #nameplate,.phone #hud .pTop .pAge,.phone #hud .pTop .pTime button:not(.navSwitch){min-width:38px}
+ .phone #hud .pTop .pTime #clock{font-size:12px;letter-spacing:0}
+ .phone #hud .pTop .pPop b{letter-spacing:-.3px}
+}
+@media(max-width:437px){
+ html:not(.phone) #hud .eraHUD #eraNo b{width:5.1em;background-size:auto 100%}
+ html:not(.phone) #hud .battleTop{width:calc(50vw - 4.4em)}
+ html:not(.phone) #hud .battleTop .missions{padding-inline:.65em}
+ html:not(.phone) #hud .reign{padding-left:.4em}
+ html:not(.phone) #hud .roster{max-width:calc(50vw - 2em);margin-top:1.65em;flex-wrap:wrap;justify-content:flex-end}
+}
+/* Stack resource symbols over their totals when the time controls
+   leave little space, including longer population and stock totals. */
+.phone #hud .pStock{container-type:inline-size}
+@container(max-width:375px){
+ .phone #hud .pTop .pStock button{flex-direction:column;gap:2px;line-height:1;font-size:13px}
+ .phone #hud .pTop .pStock button .token{width:16px;height:16px}
+}
+@media(max-width:540px) and (max-height:469px){
+ .phone #hud{--floor:58px}
+ .phone #hud .pFoot{display:flex}
+ .phone #hud .pFoot .pTasks button{width:43px}
+ .phone #hud .pFoot .info{width:clamp(100px,29vw,140px)}
+ .phone #hud .cartography:not(.largeMap){--diam:clamp(60px,100dvh - 260px,82px)}
+ .phone #hud .floating .boxGuide{font-size:12px}
+ .phone #hud:has(.lavaClock) .floating{padding-left:4px}
+ .phone body:has(#battle:not([hidden]) #hud) #toast:not([hidden]){top:calc(env(safe-area-inset-top) + 154px);font-size:14px;line-height:1.04;padding:4px 6px;max-width:calc(100vw - 170px)}
+}

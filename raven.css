@@ -1,0 +1,97 @@
+.ravenMark{width:1.55em;height:1.55em;flex:none}
+#hud .roster .ravenOpen{padding:.17em .64em;min-height:1.83em;color:#e4edf1;border-right:2px solid #b1dbeb;background:linear-gradient(90deg,#121f2fc9,#152837ed);font-variant-numeric:tabular-nums}
+#hud .roster .ravenOpen:hover{background:#324e60}
+#hud .roster .ravenOpen b{color:#c3dfeb;min-width:2.55em}
+#hud .roster .ravenOpen.soon{background:linear-gradient(110deg,#632323,#311318);border-color:#f8bc6f}
+#hud .roster .ravenOpen.soon b{color:#ffcb90}
+#hud .rFace{background:radial-gradient(ellipse at 58% 30%,#698089,#213649 60%,#0b1522)}
+#hud .rFace img{width:100%;height:100%;object-fit:contain;display:block}
+#drawer .rPanel{--edge:#98b8c143;--ice:#c3e3ed;width:min(58em,95vw);max-height:calc(100dvh - 40px);display:flex;flex-direction:column;position:relative;font-size:clamp(16px,1.14vw,23px);text-align:left;color:#f5eee2;background:radial-gradient(ellipse at 100% 20%,#2f4958,#182a39 66%,#101b25);border:1px solid #cda56a;outline:1px solid #bf9c655f;outline-offset:3px;box-shadow:0 12px 64px #010811c9;overflow:hidden}
+.rPanel header,.rPanel footer,.rRule,.rPanel .rAction,.rLead{display:flex;align-items:center}
+.rPanel header{background:linear-gradient(115deg,#112636,#1c3446,#0b1824);border-bottom:1px solid var(--edge);gap:1em;padding:.95em 1.4em}
+.rPanel .ravenMark{height:3.18em;width:3.18em;filter:drop-shadow(0 3px 4px #08121a)}
+.rPanel small,.rPanel .rRule{font-weight:bold;font-size:.81em;text-transform:uppercase;letter-spacing:.16em;color:var(--ice)}
+.rPanel h2,.rPanel h3{margin:0;color:#ffefcd;font:600 1.86em/1.16 var(--display)}
+.rPanel h3{font-size:1.09em}
+.rPanel .ico{width:1.25em;height:1.25em;color:#e8c68b}
+.rPanel .rClose{margin-left:auto;background:#0d1b25a1;padding:.58em;border:1px solid #edcd8c70;display:grid;place-items:center}
+.rPanel .rScroll{min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 1.42em 1em}
+.rPanel .rLead{gap:.7em}
+.rPanel .rLead>div{flex:1}
+.rPanel .rLead h3{font-size:1.24em}
+.rPanel .rLead p,.rPanel .rCard p{font-size:1em;line-height:1.25;margin:.4em 0;color:#e1e9ea}
+.rPanel .rLead>div>div{color:#f2ce90}
+.rPanel .rLead b{font-variant-numeric:tabular-nums}
+.rPanel .rFort{width:30%;height:10em;position:relative;background:radial-gradient(ellipse,#89c5dd31,transparent 70%)}
+.rPanel .rFort img{object-fit:contain;width:100%;height:110%;margin-top:-.55em;filter:drop-shadow(0 3px 7px #040d1769)}
+.rPanel .rFort span{display:block;position:absolute;bottom:.6em;left:50%;transform:translateX(-50%);white-space:nowrap;background:#061322d9;padding:.23em .7em;color:var(--ice);font-size:.87em}
+.rPanel .rRule{border-bottom:1px solid var(--edge);padding:.48em 0;justify-content:space-between}
+.rPanel .rRule span{text-transform:none;font-weight:400;letter-spacing:.02em;font-size:1.08em}
+.rCards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.5em;margin-top:.85em}
+.rPanel .rCard{min-width:0;overflow-wrap:anywhere;display:flex;align-items:stretch;flex-direction:column;text-align:left;background:#0a192440;border:1px solid var(--edge);padding:0 0 .45em}
+.rPanel .rCard h3{font-size:1em}
+.rPanel .rCard>div+div{padding:.6em .55em 0}
+.rPanel .rCard p{font-size:.94em;margin-bottom:.2em;color:#d4dfe2}
+.rPanel .rStats{display:block;color:#f4c578;font-weight:700;font-size:.91em;margin-top:.28em}
+.rPanel .rArt{height:clamp(95px,19vh,13.4em);display:grid;place-items:center;background:radial-gradient(ellipse at 47% 25%,#66858d,#263f52 57%,transparent);overflow:hidden}
+.rPanel .rArt img{width:100%;height:100%;min-height:0;object-fit:contain;transition:transform .26s;filter:drop-shadow(2px 6px 6px #0006)}
+.rPanel footer{justify-content:flex-end;gap:.65em;border-top:1px solid var(--edge);padding:.75em 1.42em;background:#070e163b}
+.rPanel .rAction{justify-content:center;gap:.45em;background:#233a4a;font-weight:700;padding:.68em 1.18em;min-height:2.55em;color:#f3e7d0;border:1px solid #90abbb70}
+.rPanel .rAction:first-child{margin-right:auto;background:none}
+.rPanel .rAction:last-child{background:linear-gradient(#943f31,#662c23);border-color:#d8aa6d}
+.rPanel button:hover,.rPanel button:focus-visible{border-color:#f4c78c;background-color:#3a5766;filter:brightness(1.13)}
+@media(hover:hover){.rPanel .rCard:hover img{transform:scale(1.09)}}
+@media(max-width:850px){
+.rCards{grid-template-columns:1fr 1fr}
+.rPanel .rCard{flex-direction:row;align-items:center;padding:0}
+.rPanel .rArt{height:100%;width:28%;flex:none;min-height:6.5em}
+.rPanel .rCard>div+div{padding:.55em}
+.rPanel .rArt img{height:7em}
+}
+@media(max-width:635px){
+#drawer .rPanel{font-size:15px;width:calc(100vw - 32px);max-height:calc(100dvh - 30px)}
+.rPanel header,.rPanel footer{padding:.64em .78em;gap:.53em}
+.rPanel h2{font-size:1.48em}
+.rPanel small{font-size:.73em;letter-spacing:.1em}
+.rPanel .ravenMark{height:2.63em;width:2.63em}
+.rPanel .rScroll{padding:.72em .78em}
+.rPanel .rFort{width:31%;height:7.8em}
+.rPanel .rFort span{display:none}
+.rPanel .rLead h3{font-size:1.08em}
+.rPanel .rLead{margin-bottom:.55em}
+.rCards{grid-template-columns:1fr;margin-top:.6em}
+.rPanel .rRule span{font-size:1em}
+.rPanel .rAction{padding:.56em .7em;min-height:42px}
+}
+@media(max-width:408px){
+.rPanel .rAction{flex:auto;padding:.45em .2em}
+.rPanel .rAction .ico{display:none}
+.rPanel .rClose{padding:.54em}
+.rPanel .rRule{letter-spacing:.08em}
+.rPanel .rRule span{letter-spacing:0}
+}
+@media(max-height:520px){
+#drawer .rPanel{font-size:14px;max-height:calc(100dvh - 30px)}
+.rPanel header,.rPanel footer{padding:.44em 1em}
+.rPanel .ravenMark{width:2.72em;height:2.72em}
+.rPanel h2{font-size:1.36em}
+.rPanel .rScroll{padding:.5em 1em}
+.rPanel .rClose{padding:.48em}
+.rPanel .rFort{height:7.55em}
+.rPanel .rAction{min-height:2.65em;padding:.48em 1em}
+.rPanel .rArt{height:7em}
+}
+html.phone #drawer.court.foreign:has(.rPanel){display:grid;place-items:center;overflow:hidden;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+html.phone #drawer .rPanel{max-width:100%;max-height:min(calc(100dvh - 30px),calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px))}
+html.phone #drawer .rScroll button{touch-action:pan-y}
+
+.rPanel .rCards+.rRule{margin-top:1.15em}
+.rPanel .rScroll{scrollbar-color:#ad9268 #0c1926;scrollbar-width:thin}
+.rPanel .rScroll:focus-visible{outline:2px solid #efcc8d;outline-offset:-2px}
+@media(min-width:851px){.rPanel .rCards:has(>:nth-child(4):last-child,>:nth-child(8):last-child){grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.rPanel .rClans{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:.45em;margin:.78em 0 .4em}
+.rPanel .rClans button{color:#d7e7ec;background:#0e202e;border:1px solid var(--edge);border-bottom:3px solid var(--ink);padding:.45em .2em;line-height:1.3}
+.rPanel .rClans strong,.rPanel .rClans span{display:block;font-size:.95em}
+.rPanel .rClans span{font-size:.84em;color:var(--ink);font-variant-numeric:tabular-nums}
+.rPanel .rClans button[aria-pressed=true],.rPanel .rClans button:hover{background:#2b485d;color:#ffefcd;border-color:var(--ink)}

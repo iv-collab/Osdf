@@ -1,0 +1,330 @@
+import {missionResult} from './victory.js'
+import {RADIUS} from './caldera.js'
+import {phone,phoneInput} from './phone.js'
+import {fieldGuide} from './phone-guide.js'
+import {items,eras,nations,roman,by,all,maps,modes,goal,passive} from './world.js'
+import {attach,start,saveData,lineage} from './sim.js'
+import {$,esc,button,round,field,options,crest,edges,ico,badge,timeStr} from './ui.js'
+import {sound,setMusicLevel,chooseMusic,clearMusic,musicInfo} from './sound.js'
+import {company,member} from './company.js'
+import {openGallery} from './gallery.js'
+import {openLibrary} from './library.js'
+import {battle} from './battle.js'
+const read=k=>{try{return localStorage.getItem('epoch-'+k)}catch{}},write=(k,v)=>{try{localStorage.setItem('epoch-'+k,v);return true}catch{return false}}
+let settings={music:'soft',architecture:'byzantine',navigation:'full',zoomSide:'right',tapMode:'direct',sound:true,quality:'auto',effects:true,speed:1,...JSON.parse(read('prefs')||'{}')}
+setMusicLevel(settings.music)
+import {openAtlas} from './atlas.js'
+import {rulerSetup} from './court.js'
+import {openHeraldry,shield} from './heraldry.js'
+let cfg={doctrine:'auto',vikingCount:'auto',volcanoCount:'auto',mapScale:1,defences:'citadel',realm:'city',front:'0',nation:'France',rival:'Random',foes:1,era:1,biome:'crag',level:1,mode:'conquest',seed:574,...JSON.parse(read('setup')||'{}')}
+let screen=$('#screen'),veil=$('#veil'),toast=$('#toast'),tip=$('#tip'),sky=$('#sky'),position='home',overlay='',game=null,timer,cleanup=null,lastTip,save=read('save'),started=false
+let optionsBack=''
+const prefs=()=>write('prefs',JSON.stringify(settings))
+function applyNavigation(){
+ const full=settings.navigation!=='short'
+ document.documentElement.dataset.navigation=full?'full':'short'
+ game?.syncNavigation()
+ for(const id of ['zoomSide','tapMode']){
+  const input=$('#'+id)
+  if(input)input.closest('.setting').hidden=!full
+ }
+}
+function toggleNavigation(){
+ settings.navigation=settings.navigation==='short'?'full':'short'
+ prefs();applyNavigation()
+ notify(settings.navigation==='full'?'Full navigation':'Short navigation')
+}
+applyNavigation()
+function notify(t){toast.textContent=t;toast.hidden=false;clearTimeout(timer);timer=setTimeout(()=>toast.hidden=true,2250)}
+function hideTip(){tip.hidden=true;lastTip=null}
+function tipAt(q,x,y){if(!q){hideTip();return}
+ if(lastTip!==q){tip.innerHTML=q;tip.hidden=false;lastTip=q}
+ let h=tip.offsetHeight,w=tip.offsetWidth
+ tip.style.left=Math.max(5,Math.min(innerWidth-w-7,x+15))+'px';tip.style.top=Math.max(6,y+h+24>innerHeight?y-h-14:y+19)+'px'
+}
+if(phone){
+ phoneInput(tipAt,hideTip)
+ if(navigator.userAgent.includes('EpochsAndroid/'))document.documentElement.classList.add('appView')
+ // The Android back gesture dismisses the active screen before leaving the game.
+ window.epochBack=()=>{
+  if(overlay)back()
+  else if(position==='lobby')home()
+  else if(game)game.escape()
+  else return false
+  return true
+ }
+}
+document.addEventListener('pointermove',e=>{if(phone&&e.pointerType!=='mouse')return;let b=e.target.closest('[data-tip]');if(!b&&e.target.id==='layer')return;tipAt(b?.dataset.tip,e.clientX,e.clientY)})
+document.addEventListener('pointerdown',()=>{hideTip();if(!started&&settings.sound){sound('on');started=true}},{capture:true})
+document.addEventListener('pointerleave',hideTip)
+$('#sparks').innerHTML=Array.from({length:42},(_,i)=>'<i style="left:'+Math.random()*91+'%;animation-delay:-'+Math.random()*22+'s;animation-duration:'+(7+Math.random()*12)+'s"></i>').join('')
+function home(){
+ if(phone&&game){write('checkpoint','');save=read('save')}
+ position='home';close();if(game){game.dispose();game=null}
+ $('#battle').hidden=true;sky.hidden=false;screen.hidden=false
+ screen.innerHTML=edges+'<main class="home">'+crest()+'<h1 class="masthead" aria-label="Empire Skirmish"><div class="shine">EMPIRE</div><div class="of">'+ico('battle')+'</div><div class="shine last">SKIRMISH</div></h1><nav class="menu">'+
+ (save?button('resumeSave',ico('play')+'Continue','primary')+button('lobby',ico('battle')+'New Skirmish','menulink'):button('lobby',ico('battle')+'New Skirmish','primary'))+
+ button('portrait',ico('shield')+'Ruler &amp; arms','menulink')+button('codex',ico('book')+'Element Codex','menulink')+button('help',ico('guide')+'How to Play','menulink')+button('settings',ico('setting')+'Settings','menulink')+'</nav></main>'+button('gallery',ico('shield')+'3D Gallery','modelButton','Inspect heroes, troops and buildings')+'<div class="utilities">'+(document.querySelector('#battleFilm')?round('film','play','Play the field film'):'')+round('music',settings.sound?'sound':'mute',settings.sound?'Mute sound':'Enable sound')+round('full','fullscreen','Toggle fullscreen')+'</div>'
+}
+const numbered=(arr,start=0)=>Object.fromEntries(arr.map((name,i)=>[i+start,name]))
+function lobby(){
+ cfg.seed=Math.floor(Math.random()*80000)+12;cfg.layout=2;cfg.volcanoLayout=2;cfg.waterLayout=1
+ position='lobby'
+ screen.innerHTML='<div class="cover"><main class="panel lobby"><div class="ornate">Epochs of Empire</div><h1>New skirmish</h1><div class="lobby-grid"><section><h2>Player nation</h2><div class="nation-grid">'+nations.map((n,j)=>button('nation-'+j,badge(n)+n,'nation')).join('')+'</div><div class="choice" id="choice"></div><div id="rulerSetup"></div></section><section class="setup"><h2>Match settings</h2>'+
+ '<div class="setting landscape"><label for="biome">Landscape</label><div><select id="biome">'+options(maps,cfg.biome)+'</select>'+button('atlas',ico('guide')+' Maps','','Browse all ten battlefields')+'</div></div>'+field('mapScale','Map size',{1:'1×  ·  144 × 144 m',2:'2×  ·  288 × 288 m',3:'3×  ·  432 × 432 m',5:'5×  ·  720 × 720 m',10:'10×  ·  1440 × 1440 m'},cfg.mapScale||1)+
+ field('volcanoCount','Volcanoes',{0:'None',1:'1 volcano',2:'2 volcanoes',3:'3 volcanoes',4:'4 volcanoes',auto:'Automatic'},cfg.volcanoCount)+'<div id="mapNote" hidden aria-live="polite"></div>'+
+ field('vikingCount','Viking tribes',{0:'None',1:'1 tribe',2:'2 tribes',3:'3 tribes',4:'4 tribes',auto:'Automatic · 1 tribe'},cfg.vikingCount)+field('mode','Game mode',modes,cfg.mode)+field('realm','Starting rank',{city:'City lord',kingdom:'Kingdom ruler'},cfg.realm||'city')+field('foes','Computer opponents',numbered(['1 opponent','2 opponents','3 opponents'],1),cfg.foes)+field('rival','First rival',{},cfg.rival)+field('doctrine','First commander',{auto:'Varied command',caesar:'Caesar · Flank',napoleon:'Napoleon · Siege'},cfg.doctrine)+field('level','AI skill',numbered(['Easy · Cadet','Standard · Captain','Hard · Marshal']),cfg.level)+field('defences','Opening scenario',{citadel:'Castle town',stone:'Stone ramparts',timber:'Timber stockade',siege:'Siege at the gate',fire:'Village fire',none:'Open settlement'},cfg.defences)+field('era','Starting era',numbered(eras.map((n,i)=>roman[i+1]+' · '+n),1),cfg.era)+field('front','Opening weather',{0:'Spring · Sun',60:'Spring · Rain',209:'Summer · Drought',276:'Autumn · Wind',324:'Autumn · Storm',365:'Autumn · Fog',412:'Winter · Snow',486:'Winter · Blizzard'},cfg.front)+
+ '<div class="goal" id="goal"></div></section></div><div class="bar">'+button('home',ico('back')+'Back')+button('start','Begin Battle '+ico('forward'),'primary')+'</div></main></div>'
+ fillSetup()
+}
+function fillSetup(){
+ if(!nations.includes(cfg.nation))cfg.nation=nations[0]
+ const n=cfg.nation,j=nations.indexOf(n);document.querySelectorAll('.nation').forEach((el,k)=>{el.classList.toggle('active',k===j);el.setAttribute('aria-pressed',j===k)})
+ $('#rulerSetup').innerHTML=rulerSetup(cfg)
+ $('#choice').innerHTML=shield(cfg.arms,n)+'<div><strong>'+all('unique')[j].n+' · '+all('ubuild')[j].n+'</strong><p>'+passive[j]+'</p></div>'
+ if(n===cfg.rival)cfg.rival='Random'
+ let l=['Random',...nations.filter(t=>t!==n)]
+ $('#rival').innerHTML=options(Object.fromEntries(l.map(k=>[k,k])),cfg.rival)
+ $('#biome').value=cfg.biome
+ const free=cfg.mode==='free'
+ for(const k of ['foes','rival','level','doctrine','vikingCount']){
+  const control=$('#'+k)
+  control.disabled=free
+  control.closest('.setting').classList.toggle('noRival',free)
+ }
+ $('#defences').querySelector('[value="siege"]').disabled=free
+ if(free&&cfg.defences==='siege')cfg.defences=$('#defences').value='stone'
+ $('[data-act="start"]').innerHTML=(free?'Build settlement ':'Begin Battle ')+ico('forward')
+ $('#vikingCount').value=free?'0':cfg.vikingCount
+ if(cfg.volcanoCount>0&&cfg.mapScale<3){
+  cfg.mapScale=3;$('#mapScale').value='3'
+  notify('Map expanded to 3× to fit volcanoes clear of the towns.')
+ }
+ const volcano=cfg.volcanoCount==='auto'?cfg.mapScale>=3:cfg.volcanoCount>0
+ $('#volcanoCount').querySelector('[value="auto"]').textContent='Automatic · '+(cfg.mapScale>=3?'1 volcano':'None')
+ $('#mapNote').hidden=!volcano
+ $('#mapNote').textContent=!volcano?'':cfg.mode==='survive'?'Last stand ends at 12:00, before the first eruption.':'Every 2 years (18 min), lava burns units and buildings within ' + RADIUS + ' m.'
+ $('#goal').innerHTML='<b>'+modes[cfg.mode]+'</b><br>'+(cfg.defences==='citadel'?'Protect your castle manor and its four gates. ':cfg.defences==='siege'?'Repel the opening raid. ':cfg.defences==='fire'?(phone?'Tap Douse fire to save your house. ':'Save the burning house with Shift + F. '):'')+goal[cfg.mode]
+}
+function close(){
+ if(cleanup){cleanup();cleanup=null}
+ veil.hidden=true;veil.innerHTML='';overlay='';hideTip()
+ if(game)game.lock(false)
+}
+function modal(name,label,title,html,wide=false,force=false){
+ overlay=name;game?.lock(true);veil.hidden=false
+ veil.innerHTML='<section role="dialog" aria-modal="true" class="modal panel '+(wide?'wide':'')+'">'+(force?'':button('close',ico('close'),'close','Close'))+'<div class="ornate">'+label+'</div><h1>'+title+'</h1>'+html+'</section>'
+}
+function help(){
+ optionsBack=overlay==='pause'?'pause':''
+ modal('help','Field manual','How to play','<div class="help">'+(phone?fieldGuide:[
+ ['The full panel','Choose Full to see objectives, resources and worker counts. Select the era seal to compare monuments and see their requirements. Open Battle statistics for the running totals.'],
+ ['People and upgrades','Press <kbd>Shift + T</kbd> to customize your villagers and preview their work. Open Upgrades for eight trades. Their three ranks unlock in Eras I, II and IV.'],
+ ['Group orders','Select units by dragging a box and press <kbd>Shift + X</kbd>. Open Attack guide for weapon reach, armour and counters. Attack an enemy to focus fire, or attack open ground to advance. Loot area covers a 16 m radius. Treat requires a medic and a wounded companion.'],
+ ['Recover fallen gear','Select a soldier or worker and right-click the fallen. Each unit carries its own bag. Workers bury the body once all items are collected. If a bag fills, send another unit for the rest.'],
+ ['Equip and trade','Press <kbd>U</kbd> or choose Bag. Equip items at your level, trade for gold or salvage spare gear for Veil crystals. Upgrades cost crystals, gold and iron. Share items through the Vault. Each Storehouse adds 24 slots.'],
+ ['Relic sites','Press <kbd>Shift + R</kbd> or click the temple by the map to find a ruin. On the expanded map, orange diamonds mark fire, blue mark ice and green mark poison. Select a soldier or worker, then use Send unit. Keep them within 5 m for 2–3 game minutes. Leaving resets progress. Each unit can awaken each site once, gaining a blessing or curse for another 2–3 minutes. The first to finish from your realm also earns an item. Use the book to inspect a site.'],
+ ['Arms Exchange','Select a hero, soldier or worker and press <kbd>F7</kbd>, click Shop or right-click your Arms Exchange. Trading and crafting open on arrival. Click the building to choose a visitor. Press <kbd>X</kbd> to stop a trip. In older battles use Build → Military to add the shop.'],
+ ['Use skills','Earn XP from kills, loot, construction and deliveries. Every level grants two skill points. In the Armoury, open Skills to learn and assign an active skill. Press <kbd>F6</kbd> or click its name to activate all ready skills in the selection.'],
+ ['Supply chains','In Build, open the Building guide for requirements and workshop links. Open Supplies for inventories, production controls and equipment. Shortcuts are <kbd>Shift + B</kbd> and <kbd>Shift + P</kbd>.'],
+ ['City guards','Use Brace with the Watch Halberdier, Aim with the Guild Arbalist, Spur with the Tourney Lancer and Mend with the Banner Knight. Select a group to call several skills. Disperse troops before leaving the protection of a wall.'],
+ ['Architecture','Byzantine courts are on by default for non-Viking realms. Choose Classic in Settings to switch back. Modernize your manor and barracks after advancing an era to see their new roofs, arcades and towers.'],
+ ['Game navigation','Full restores the Heroes button and 3D Gallery shortcuts. Select Short in the upper right for compact controls. Press <kbd>Shift + N</kbd> to switch back. Settings remembers the choice for future battles.'],
+ ['Choose your colors','Select a nation, then open <strong>Ruler &amp; arms</strong>. Choose a name and portrait, design a shield and confirm. Your colors appear on the battlefield.'],
+ ['Camera mode','Press <kbd>F8</kbd> or open Camera mode in the pause menu. In WebGL, this opens a perspective view of the valley. Select a unit first to follow it or a building to frame it. Scroll to zoom, drag to pan, or drag with the right button to orbit. Shift-scroll tilts toward the horizon. Press Space to freeze the action. Click or press F8 to return.'],
+ ['Ride a warhorse','Select Aveline with <kbd>F2</kbd> and choose Mount or press <kbd>Shift + M</kbd>. She starts with a free horse. Within 8 m of a completed Stable, warriors can buy a horse for 60 food. Riding adds 10% attack. The gold bar tracks the horse’s 100 HP. Dismount to leave a horse that any warrior within 5 m can take for free. Loose horses roam 30–45 m in open country. A warrior whose horse falls keeps fighting on foot.'],
+ ['Watch the volcano','Choose up to four volcanoes in Match settings. Volcanoes need at least a 3× map. Click the volcano clock or press <kbd>Shift + V</kbd> to locate a crater. Every 18 minutes (two years), lava burns troops and buildings for 18 seconds. Evacuate the ' + RADIUS + ' m ring when the clock turns orange.'],
+ ['Man the walls','Select a wall and choose <strong>Post troops</strong> or right-click it with foot soldiers. Right-click a connected section to move along the battlements. Ground orders send them down a ladder. <kbd>N</kbd> finds a gate.'],
+ ['Castle town','Choose Castle town in New Skirmish for a fortified manor, four gates and eight patrolling sentries. Gates open for your workers. Press <kbd>N</kbd> to inspect the front gate, <kbd>H</kbd> to return to the manor.'],
+ ['Build defences','Under Build, open Defence. Pick a wall and click two ends or drag a line. <kbd>R</kbd> flips the ladders. Hold Shift to continue. Gates and towers snap to wall ends. Lock a gate to stop friendly traffic. Enemies must breach it or go around.'],
+ ['Fight a fire','Press <kbd>Shift + F</kbd> to send two workers to a burning building. You can also select the building and choose Douse fire. The crew then repairs the structure with wood. Fire spreads in dry weather. Rain helps put it out.'],
+ ['Plan the harvest','A completed mill increases food from each friendly farm within 10 metres by 30%. Overlapping mills count once. Select a farm or mill to see its coverage. Winter stops farm production.'],
+ ['Read the battlefield','Click a gold building icon to place it or open a section heading to browse. Click a production order to visit the building. Use <kbd>I</kbd> for idle workers and <kbd>V</kbd> to expand the minimap.'],
+ ['Lead your heroes','Press <kbd>F1</kbd> for Heroes, Elites and Honours. Focus Aveline with <kbd>F2</kbd>, Ostap with <kbd>F3</kbd> or Mira with <kbd>F4</kbd>. Use their special orders in combat.'],
+ ['Train elite troops','Train Spartan swordsmen in the barracks. From Era II, train Crimson Guards in the barracks and Riders in the stable. The Hall of Champions trains all three and recalls fallen heroes for 180 gold.'],
+ ['Upgrade food production','Choose Modernize on older buildings after advancing an era. Each farm level adds 10% of its base yield, up to level 5. Granaries boost farm yields by 8% at level 1 and 12% at level 2.'],
+ ['Command the map','Use <kbd>W A S D</kbd> or drag the middle mouse button to pan. Scroll to zoom, hold <kbd>Q</kbd> or <kbd>E</kbd> to rotate. Click the minimap to travel. Press <kbd>Home</kbd> to fit the selection and <kbd>H</kbd> to frame your settlement. Shift-scroll changes the tilt. Press <kbd>O</kbd> to tour the bridges, <kbd>Shift + O</kbd> for a low riverbank view and <kbd>H</kbd> for home.'],
+ ['Issue orders','Click a unit or drag a box around a group. Hold <kbd>Shift</kbd> to add. Right-click land to move, an enemy to attack, or a resource to gather. On touchscreens, tap a destination after selecting.'],
+ ['Rule your city','Click your portrait or press <kbd>L</kbd> for court. Choose a per-resident tax for your purse. Keep loyalty above 50 and leave space for settlers. Use the Settlement tab to set rations and expand homes. <kbd>K</kbd> selects your ruler. Nearby soldiers gain 10% attack.'],
+ ['Supply a growing town','Direct workers to separate timber and mineral sources. Each supplies up to 0.5 per second, split between workers. A nearby storehouse shortens deliveries. Build a granary for winter turnips.'],
+ ['Arrange the army','Press <kbd>Z</kbd> for nine formations. Compare examples with your selection. Choose spacing and direction, then form here or move. Save a formation with the group using <kbd>Ctrl + 1–9</kbd>.'],
+ ['Command the Vikings','Start as Vikings and press <kbd>Shift + K</kbd>. Muster troops, attach a workshop to each Longhouse, research skills and complete seven sagas. To form a Sacred Grove, train a Völur and build a Sacred site.'],
+ ['Control the water','Press <kbd>Shift + L</kbd> to cycle through lakes. Train ships at a Dock. Bring foot soldiers within 6 m of a Longship to board and unload them near a clear bank. A Fishing Knarr can carry two.'],
+ ['Survive Viking raids','Choose up to four Viking tribes in Match settings. Each tribe sends its own raiding party every winter, beginning after three seasons. Press <kbd>Shift + J</kbd> to inspect the Vikings, locate their camp or find a raiding party. Break the shield wall by targeting the shield bearer. Destroy each tribe’s longhouse to end its raids. Free Build stays peaceful.'],
+ ['Read an opponent','Choose the first commander in New skirmish. Caesar uses a shield line and flanking cavalry. Napoleon masses ranged troops and siege engines. Select a rival banner to watch its current orders. Red stars mark enemy heroes.'],
+ ['Shelter warriors','Each rain spell, exposed warriors have a 15% chance of sickness and may lose 30% of full health. Winter raises those figures to 30% and 50%. Move within 12 m of a hero or 2.5 m of a friendly wall to stop the loss. Medics can cure it.'],
+ ['Lay roads','Press <kbd>R</kbd> and choose two points. Press it again to cycle earth, timber and paved roads. Roads increase land speed by 20%, or by 30% in winter.'],
+ ['Free cities','Press <kbd>Shift</kbd> + <kbd>I</kbd> to find the independent castles. Trade supplies or pay 10,000 city gold for one attack by 30 warriors. Each garrison retaliates against whoever attacks it.'],
+ ['Practice in peace','Choose Free build in Game mode to practice with normal resource costs, seasons and settlement ranks. No rival army will attack.'],
+ ['Found a kingdom','Start crowned or reach 10 buildings and 65% loyalty. Spend 18 influence and 60 personal gold under Kingdom. Choose a policy and charter bridges for income. Outnumber rival soldiers at a crossing to capture its charter.'],
+ ['Hunt and fish','Press <kbd>Shift</kbd> + <kbd>G</kbd> to cycle through sheep, deer and fish shoals. Choose Gather, Hunt or Fish to send a worker. Fishing boats can target a shoal in open water. Ice fishing needs a worker.'],
+ ['Grow a settlement','Five workers gather automatically. Press <kbd>C</kbd> to reassign them and check the forecast. Select the manor to train more. Select Build or press <kbd>B</kbd>, choose a structure and click open land. <kbd>R</kbd> turns the plan. Add houses for population.'],
+ ['Build an industrial district','Select Build and open Industry. A coal yard supplies steamworks, which speed up training and enable rail freight. Power doubles hospital healing and telegraph influence. Press <kbd>Shift + H</kbd> to inspect the district.'],
+ ['Raise an army','Select your barracks to recruit. Press <kbd>F</kbd> to select field troops, then use Attack and click a target. Troops defend nearby allies. <kbd>Ctrl</kbd> + <kbd>1–9</kbd> saves a group. Press the number to recall it. Open <kbd>U</kbd> to inspect and outfit a selection.'],
+ ['Advance the era','Choose a monument under Advance. The two Baroque monuments lead to Steam, then the Great Exhibition or Royal Foundry leads to Electricity. In Era race, complete either Era VIII monument to win. New eras unlock stronger units. Modernize your manor and barracks before they fall three eras behind. The forge tempers gear and the gem cutter sets stones.'],
+ ['Control the field','Rain feeds farms but shortens bow range. Wind affects shots and winter freezes the river. Send soldiers to loot fallen enemies or workers to clear bodies before disease spreads.'],
+ ['Win the battle','In Conquest, destroy all rival manors. Use rams and siege weapons against towers. Select a rival banner to scout their capital. In Regicide, press <kbd>K</kbd> to find your sovereign.'],
+ ['Save and pause','Press <kbd>Space</kbd> to pause or <kbd>Esc</kbd> to cancel an order or open the menu. Save there to continue in this browser. The codex lists original design stats. Match costs and times are tuned for skirmishes.']
+ ]).map(([h,t])=>'<section><h3>'+h+'</h3><p>'+t+'</p></section>').join('')+'</div><div class="bar">'+button('close',ico('back')+'Back')+button('codex',ico('book')+'Element Codex')+button('gallery',ico('shield')+'3D Gallery')+'</div>',true)
+}
+function refreshTrack(){
+ const box=$('#trackInfo')
+ if(!box)return
+ const track=musicInfo()
+ box.textContent=track.custom||track.bundled?track.name+(track.custom&&!track.persistent?' · Session only':''):'Instrumental score'
+ $('#discardSong').hidden=!track.custom
+}
+document.addEventListener('musicchange',refreshTrack)
+function showFilm(){
+ optionsBack=''
+ modal('film','Empire Skirmish','On the battlefield','<video playsinline controls muted autoplay class="fieldFilm" aria-label="Battle, destruction, city streets and Byzantine architecture"></video>',true)
+ const film=veil.querySelector('video')
+ film.src=$('#battleFilm').textContent
+ cleanup=()=>{film.pause();film.removeAttribute('src');film.load()}
+}
+function preferences(){
+ optionsBack=overlay==='pause'?'pause':''
+ modal('settings','Preferences','Settings',
+  field('navigation','Game navigation',{full:'Full',short:'Short'},settings.navigation)+
+  (phone?field('zoomSide','Zoom controls',{right:'Right hand',left:'Left hand',off:'Pinch only'},settings.zoomSide)+field('tapMode','Ground orders',{direct:'Tap to move',safe:'Use Move first'},settings.tapMode):'')+
+  field('architecture','Architecture',{byzantine:'Byzantine courts',classic:'Classic'},settings.architecture)+field('quality','Rendering',{auto:phone?'Mobile · Balanced':'Automatic',low:'Performance',high:'High detail',ultra:'Native · up to 4K',cinematic:'4K · Ray shadows',canvas:'Compatibility'},settings.quality)+field('speed','Game speed',{'0.5':'0.5×','1':'1×','1.5':'1.5×','2':'2×','3':'3×'},settings.speed)+field('effects','Weather, particles and light',{true:'On',false:'Off'},settings.effects)+field('sound','Master sound',{true:'On',false:'Off'},settings.sound)+field('music','Background music',{'0':'Off',soft:'Soft',normal:'Normal'},settings.music)+'<div class="trackSet"><span id="trackInfo"></span><label for="trackFile">'+ico('sound')+' Choose MP3<input id="trackFile" type="file" accept="audio/mpeg,.mp3"></label><button type="button" id="discardSong" data-act="clearSong">Reset</button></div>'+'<p class="note">'+(phone?'Full adds touch selection, zoom buttons and a building preview. Short builds with one tap. ':'Full adds Heroes and a 3D Gallery shortcut. ')+'1× runs 30% slower than before. Other speeds run 50% slower. Rendering changes apply next battle. For 4K ray shadows, turn on effects and use a supported WebGL 2 device.</p><div class="stack">'+button('full',ico('fullscreen')+'Toggle fullscreen')+button('close','Done','primary')+'</div>')
+ refreshTrack()
+ if(phone&&settings.navigation==='short')for(const el of [$('#zoomSide'),$('#tapMode')])el.closest('.setting').hidden=true
+}
+function pause(){
+ modal('pause',game.s.players[0].nation+' · '+timeStr(game.s.time),'Battle paused','<div class="stack">'+button('close','Resume Battle','primary')+button('cinema',phone?'Camera mode':'Camera mode  ·  F8')+button('save','Save game')+(settings.navigation==='short'?'':button('gallery','3D Gallery'))+button('help','How to Play')+button('codex','Element Codex')+button('settings','Settings')+button('end','Return to main menu')+'</div>')
+}
+function showHeroes(tab=0){
+ optionsBack='';overlay='company';game.lock(true);veil.hidden=false
+ veil.innerHTML=company(game.s,tab)
+}
+function showGallery(def,era,riding,report=false){
+ optionsBack=report?'ravens':overlay==='pause'||game&&overlay==='help'?'pause':''
+ overlay='gallery';game?.lock(true);veil.innerHTML='';veil.hidden=false;cleanup=openGallery(veil,back,def,era,riding)
+}
+function showCodex(){
+ optionsBack=overlay==='pause'||game&&overlay==='help'?'pause':''
+ overlay='codex';game?.lock(true);veil.innerHTML='';veil.hidden=false;cleanup=openLibrary(veil,back)
+}
+function back(){
+ if(['result','split','loading'].includes(overlay))return
+ if(overlay==='gallery'&&optionsBack==='ravens'){close();game.act('ravens-back');return}
+ if(overlay==='gallery'&&optionsBack.startsWith('company')){const tab=+optionsBack.slice(-1);close();showHeroes(tab);return}
+ const menu=optionsBack==='pause'&&['gallery','codex','settings','help','confirm'].includes(overlay)
+ close();if(menu&&game)pause()
+}
+function ending(){
+ const s=game.s,r=s.result
+ sound(r.win?'win':'loss')
+ overlay='result';game.lock(true);hideTip();veil.hidden=false
+ veil.innerHTML=missionResult(s)
+ $('#battle').inert=true
+ cleanup=()=>{$('#battle').inert=false}
+ veil.querySelector('.victorContinue')?.focus({preventScroll:true})
+}
+function split(){
+ const p=game.s.players[0];modal('split','Era IV','Choose your future','<div class="stack">'+p.split.map((n,i)=>button('path-'+i,badge(n)+n,'soft')+'<p class="note">'+(n==='Vikings'?'Sea kings gain 25% naval attack and keep the Norse realm and Jylland Knights.':passive[nations.indexOf(n)])+'</p>').join('')+'</div>',false,true)
+}
+function storeGame(){
+ if(!game||game.s.result)return
+ save=saveData(game.s);if(phone)write('checkpoint','');notify(write('save',save)?(phone?'Battle saved on this device':'Battle saved in this browser'):'Stored for this session only')
+}
+async function launch(saved=false,again=false){
+
+ if(phone&&!saved)write('checkpoint','')
+ if(again)cfg={vikingCount:'auto',volcanoCount:'auto',mapScale:1,doctrine:'auto',...game.s.cfg,foes:game.s.cfg.foes||1}
+ write('setup',JSON.stringify(cfg))
+ modal('loading','Empire Skirmish','Mustering armies','<div class="ornate">◆</div>',false,true)
+ await new Promise(resolve=>setTimeout(resolve,70))
+ try{
+ if(game){game.dispose();game=null}
+ const s=saved?attach(JSON.parse(save)):start({...cfg})
+ sky.hidden=true;screen.hidden=true;screen.innerHTML='';$('#battle').hidden=false
+ position='battle'
+ game=battle(s,settings,{pause,notify,tipAt,hideTip,split,ending,storeGame,help,showCodex,showGallery,showHeroes})
+ sound('start');close()
+ }catch(err){
+ console.error(err);home();modal('error','Battle','Unable to start','<p>'+esc(err.message)+'</p><div class="stack">'+button('settings','Change rendering quality')+'</div>')
+ }
+}
+async function fullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notify('Fullscreen is unavailable in this window')}}
+document.addEventListener('change',e=>{
+ let k=e.target.id,v=e.target.value
+ if(overlay==='settings'&&k==='trackFile'){
+  const file=e.target.files?.[0];e.target.value=''
+  if(file)chooseMusic(file).then(msg=>{notify(msg);refreshTrack()})
+  return
+ }
+ if(overlay==='settings'&&k in settings){settings[k]=k==='speed'?+v:['sound','effects'].includes(k)?v==='true':v;prefs();if(k==='navigation')applyNavigation();if(k==='music')setMusicLevel(v);if(k==='sound'){sound(settings.sound?'on':'off');started=settings.sound}}
+ else if(!overlay&&position==='lobby'&&k in cfg){cfg[k]=v!=='auto'&&['foes','era','level','mapScale','vikingCount','volcanoCount'].includes(k)?+v:v
+  if(k==='mapScale'&&cfg.mapScale<3&&cfg.volcanoCount>0){
+   cfg.volcanoCount=0;$('#volcanoCount').value='0'
+   notify('Volcanoes disabled. They need a 3× map or larger.')
+  }
+  fillSetup();write('setup',JSON.stringify(cfg))}
+})
+document.addEventListener('click',e=>{
+ let action=e.target.closest('[data-act]')?.dataset.act;if(!action)return
+ hideTip();if(settings.sound)sound('click')
+ const [k,v]=action.split('-')
+ if(k==='navigation'&&game&&!overlay)toggleNavigation()
+ else if(k==='clearSong'&&overlay==='settings')clearMusic().then(msg=>{notify(msg);refreshTrack()})
+ else if(k==='film')showFilm()
+ else if(k==='lobby')lobby()
+ else if(k==='home')home()
+ else if(k==='nation'){cfg.nation=nations[+v];fillSetup()}
+ else if(k==='atlas'&&position==='lobby'&&!overlay){
+ overlay='atlas';veil.hidden=false
+ cleanup=openAtlas(veil,cfg.mode==='free'?{...cfg,foes:0}:cfg,key=>{cfg.biome=key;close();fillSetup()},close)
+ }
+ else if(k==='portrait'&&['home','lobby'].includes(position)&&!overlay){
+ overlay='heraldry';veil.hidden=false
+ cleanup=openHeraldry(veil,cfg,draft=>{Object.assign(cfg,draft);write('setup',JSON.stringify(cfg));close();if(position==='home')lobby();else fillSetup()},close)
+ }
+ else if(k==='company'&&overlay==='company')showHeroes(+v)
+ else if(k==='portraitUnit'&&overlay==='company'){
+  const tab=+$('.company').dataset.page
+  showGallery(member(tab,+v));optionsBack='company'+tab
+ }
+ else if(['focus','revive','muster'].includes(k)&&overlay==='company'){close();game.act(action,e)}
+ else if(k==='gallery')showGallery()
+ else if(k==='codex')showCodex()
+ else if(k==='settings')preferences()
+ else if(k==='help')help()
+ else if(k==='close')back()
+ else if(k==='start')launch()
+ else if(k==='endless'&&overlay==='result'&&game?.s.result?.win&&!game.s.players[0].dead){
+  const s=game.s
+  s.endless=true;s.result=null
+  close();sound('start');notify('Endless Mode · Your reign continues')
+ }
+ else if(k==='again')launch(false,true)
+ else if(k==='resumeSave')launch(true)
+ else if(k==='full')fullscreen()
+ else if(k==='music'){settings.sound=!settings.sound;prefs();sound(settings.sound?'on':'off');started=settings.sound;let b=e.target.closest('button');b.innerHTML=ico(settings.sound?'sound':'mute');b.dataset.tip=settings.sound?'Mute sound':'Enable sound';b.setAttribute('aria-label',b.dataset.tip)}
+ else if(k==='path'){lineage(game.s,game.s.players[0],game.s.players[0].split[v]);close()}
+ else if(k==='end'){optionsBack='pause';modal('confirm','Leave battle','Return to menu?','<p>Save your current position to continue later on this device.</p><div class="stack">'+button('storeExit','Save and return','primary')+button('home','Leave without saving')+button('close','Cancel')+'</div>')}
+ else if(k==='cinema'&&overlay==='pause'){close();game.act('cinema',e)}
+ else if(k==='save')storeGame()
+ else if(k==='storeExit'){storeGame();home()}
+ else if(game&&!overlay)game.act(action,e)
+})
+window.addEventListener('keydown',e=>{
+ if(e.defaultPrevented||overlay==='heraldry')return
+ if(e.key==='Escape'){e.preventDefault();if(overlay)back();else if(position==='lobby')home();else if(game)game.escape()}
+ else if(game&&!overlay&&e.shiftKey&&e.key.toLowerCase()==='n'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target?.closest?.('input,select,textarea,[contenteditable]')&&!$('#hud').style.visibility){
+  e.preventDefault();if(!e.repeat)toggleNavigation()
+ }else if(game&&!overlay)game.key(e)
+})
+window.addEventListener('blur',()=>game?.blur())
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden&&game&&!game.s.result){
+  if(!overlay)pause()
+  if(phone)write('checkpoint',saveData(game.s))
+ }
+})
+if(phone){
+ const checkpoint=read('checkpoint')
+ if(checkpoint)save=checkpoint
+}
+home()

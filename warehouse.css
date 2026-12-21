@@ -1,0 +1,114 @@
+#drawer .tile .pic.rFace img,.prodLink .rFace img{width:100%;height:100%;object-fit:contain;display:block}
+html:not(.phone) #hud .orders:has(>.cmd:nth-child(9)){align-content:start;overflow-y:auto}
+#hud .cmd[data-act^=drill-].on{color:#fff3cb;background:linear-gradient(180deg,#8a6c38,#413420);box-shadow:inset 0 0 0 1px #ffdc8d}
+#drawer .stockJump{display:flex;gap:.45em;flex-wrap:wrap;margin-bottom:.6em}
+#drawer .stockJump button{display:flex;gap:.44em;align-items:center;font-size:.95em}
+.envoy .eStatus>div{flex:1}
+.envoy .eStatus .eLocate{white-space:nowrap;gap:.3em}
+#drawer .rPanel.wPanel,#drawer .rPanel.accounts{width:min(54em,96vw);height:min(45em,94dvh);max-height:calc(100dvh - 16px);font-size:clamp(16px,1.22vw,23px)}
+#drawer .rPanel.accounts{width:min(45em,96vw);height:auto}
+.wPanel .wGuide,.wPanel button,.wPanel .wTabs,.wPanel .wFilters,.accounts .rAction,.wLine,.wRecipe,.wGoodHead,.wSites{display:flex;align-items:center;gap:.52em}
+.wPanel .wGuide,.wPanel .wToggle,.wPanel .wSite,.wPanel .wNotice,.wPanel .wChip{padding:.44em .76em;background:linear-gradient(#2c465c,#182d40);border:1px solid #9dbac05e;color:#ffe4ae;min-height:2.1em}
+.wPanel .wGuide{margin-left:auto}
+.wPanel .wGuide+.rClose{margin:0}
+.wPanel .wTabs,.wPanel .wFilters{gap:0;flex:none;white-space:nowrap;border-bottom:1px solid var(--edge);overflow-x:auto;scrollbar-width:thin;touch-action:pan-x;background:#101d29}
+.wPanel .wTab{padding:.63em .7em;justify-content:center;flex:1;color:#d4dde1;border-bottom:2px solid transparent;letter-spacing:.025em}
+.wPanel .wFilters{background:#1e303e}
+.wPanel .wFilters .wTab{font-size:.92em;padding:.6em .44em;gap:.3em}
+.wPanel .wTab.chosen{color:#ffe8b6;border-bottom-color:#ffd886;background:linear-gradient(transparent,#bf8d3c3b)}
+.wPanel .wTab .goodIcon{width:1.75em;height:1.75em}
+.wPanel .goodIcon{width:2.7em;height:2.7em;filter:drop-shadow(0 2px 2px #0007);flex:none}
+.wPanel .wMain,.accounts .rScroll{padding-bottom:1.25em;scrollbar-width:thin;scrollbar-color:#bca16f #121d28}
+.wPanel p,.accounts p{color:#c6d4de;margin:.66em 0;line-height:1.32}
+.wPanel .wLine{justify-content:space-between;margin:.86em 0 .69em}
+.wPanel h3{margin:1em 0 .6em}
+.wLine h3,.wGoodHead h3{margin:0}
+.wPanel h3 b{color:#a5bed0;font:700 .88em/1 sans-serif;margin-left:.2em}
+.wStats,.wGoods{display:grid;gap:.58em;margin:1.1em 0;grid-template-columns:repeat(4,1fr)}
+.wStats>div,.wStock,.wBatch,.dispatch{background:linear-gradient(116deg,#213646cc,#1524309e);border:1px solid #8eabb742;color:#e0e6e9}
+.wStats>div{display:grid;grid-template-columns:auto 1fr;align-items:center;padding:.74em .5em;gap:.08em .48em}
+.wStats .ico{grid-row:1/3;width:1.65em;height:1.65em}
+.wStats strong,.wStock strong{font-variant-numeric:tabular-nums;color:#ffe7b0;font-size:1.22em;line-height:1.1}
+.wStats span,.wCaption{color:#b4cad7;font-size:.9em}
+.wPanel .wGoods{grid-template-columns:repeat(3,minmax(0,1fr));margin:.75em 0}
+.wPanel .wStock{text-align:left;padding:.64em;min-height:4.7em;line-height:1.03}
+.wPanel .wStock strong{margin-left:auto}
+.wPanel .wStock small{display:block;font:inherit;font-size:.88em;font-variant-numeric:tabular-nums;letter-spacing:.02em;text-transform:none;margin-top:.34em}
+.wPanel .wBatch{padding:.75em 1em;margin:.68em 0}
+.wPanel .wBatch .wLine{margin:0;flex-wrap:wrap}
+.wPanel .wBatch b{display:flex;align-items:center;color:#fff4d8;font-size:1.1em;gap:.48em}
+.wPanel .wBatch strong{margin-left:auto;font-size:.96em}
+.wPanel .wSites,.wPanel .wRecipe{flex-wrap:wrap;gap:.33em}
+.wPanel .wSite{border:0;background:transparent;padding:.1em 0;font-size:.94em;color:#b1d6ed;gap:.38em}
+.wPanel .wRecipe{margin:.65em 0}
+.wRecipe i{font-style:normal;color:#bccad7}
+.wPanel .wChip{font-size:.96em;padding:.21em .75em .21em .26em;color:white;background:#091723b0}
+.wChip .goodIcon{width:1.86em;height:1.86em}
+.wPanel .wGoodHead{margin:1em 0;font-variant-numeric:tabular-nums}
+.wGoodHead .wSite{margin-right:.9em}
+.wPanel .wToggle.off{color:#aae6b8;border-color:#76b5929c}
+.wPanel .wNotice{width:100%;margin-bottom:.55em;text-align:left}
+.wPanel .wBar{height:3px;margin-top:.48em;background:#081018}
+.wBar i{display:block;background:#d6b77c;height:100%}
+.wPanel .needs,.accounts .needs,.wPanel .wStock .needs{color:#ffb88d}
+.wPanel .gain,.accounts .gain,.wPanel .wStock .gain{color:#a6e2c2}
+.wPanel button:hover,.wPanel button:focus-visible{background-color:#405663;background-image:linear-gradient(#c0d0e01c,#1739483d);border-color:#e4bd7a}
+.accounts table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;text-align:right}
+.accounts table th,.accounts table td{border-bottom:1px solid var(--edge);padding:.55em .42em}
+.accounts table th:first-child{text-align:left;color:#ffefcd}
+.accounts table .ico{vertical-align:middle;margin-right:.55em}
+.accounts .dispatch{padding:.9em 1em;margin-top:.65em}
+.accounts .dispatch p,.wPanel .wBatch p{margin-bottom:0}
+@media(max-width:770px),(max-height:540px){
+ #drawer .rPanel.wPanel,#drawer .rPanel.accounts{font-size:15px;width:calc(100vw - 18px);height:calc(100dvh - 18px)}
+ .wPanel header small{display:none}
+ .wPanel .wTab{padding:.53em .42em;letter-spacing:0}
+ .wPanel .wFilters .wTab{font-size:1em;padding:.32em .48em}
+ .wPanel .wMain,.accounts .rScroll{padding:0 .78em 1em}
+ .wPanel .wStock{padding:.48em;gap:.35em}
+ .wStock .goodIcon{width:2em;height:2em}
+ .wStats{gap:.4em;margin:.62em 0}
+ .wStats>div{padding:.6em .3em}
+ .wStats .ico{width:1.25em;height:1.25em}
+ .wPanel .wBatch{padding:.63em}
+}
+@media(max-width:620px){
+ .wPanel .wGoods,.wStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:.38em}
+ .wPanel header>.ico,.wTabs .ico,.wPanel .wGuide .ico{display:none}
+ .wPanel header h2,.accounts header h2{font-size:1.32em}
+ .wPanel .wGuide{font-size:.94em;padding:.38em}
+ .wPanel .wTab{font-size:.91em;padding:.74em .36em}
+ .wPanel .wBatch .wLine>div{width:100%}
+ .wPanel .wBatch .wLine strong{margin-left:0}
+ .wPanel .wBatch .wLine .wToggle{margin-left:auto}
+ .wPanel .wToggle{padding:.4em .5em}
+ .wPanel .wGoodHead{flex-wrap:wrap}
+ .envoy .eStatus{flex-wrap:wrap;justify-content:flex-start}
+ .envoy .eStatus>div{flex:0 0 100%}
+ .accounts table{font-size:.93em}
+ .accounts table th,.accounts table td{padding:.6em .15em}
+ .accounts table .ico{margin-right:.25em}
+ .accounts .rAction{gap:.24em;padding:.48em}
+}
+@media(max-width:370px){
+ .wStock .goodIcon{width:1.7em;height:1.7em}
+ .wPanel .wStock{font-size:.94em}
+ .wPanel .wTab{font-size:.84em}
+ .accounts table .ico{display:none}
+ .accounts footer{gap:.3em}
+}
+.trackSet{background:#091623a6;display:flex;align-items:center;gap:.55em;border:1px solid #d5b67359;padding:.55em .68em}
+.trackSet label,.trackSet button{position:relative;cursor:pointer;white-space:nowrap;display:flex;align-items:center;gap:.4em;font-size:.95em;color:#ffdd9b;min-height:2.16em}
+.trackSet #trackFile{position:absolute;width:100%;height:100%;inset:0;opacity:0;cursor:pointer}
+.trackSet #trackInfo{text-overflow:ellipsis;white-space:nowrap;overflow:hidden;flex:1}
+.trackSet button[hidden]{display:none}
+.trackSet label:focus-within{outline:2px solid #eecc76}
+.fieldFilm{width:100%;height:auto;max-height:68dvh;display:block;background:#090e16;aspect-ratio:16/9}
+#veil .modal:has(.fieldFilm){width:min(80em,96vw);padding:1em}
+#veil .modal:has(#quality){overflow:auto;max-height:95dvh}
+@media(max-height:600px){
+ #veil .modal:has(.fieldFilm) .ornate{display:none}
+ #veil .modal:has(.fieldFilm) h1{font-size:1.24em}
+ .fieldFilm{height:calc(100dvh - 105px)}
+}
+@media(max-width:425px){html.phone .utilities{gap:4px}html.phone .utilities .round{width:39px;height:39px}}

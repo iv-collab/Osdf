@@ -1,0 +1,36 @@
+.phone #hud .boxHold{
+ position:absolute;z-index:1;pointer-events:none;
+ width:72px;height:72px;transform:translate(-50%,-50%);
+ color:#ffdf91;filter:drop-shadow(0 1px 3px #000b)
+}
+.phone #hud .boxHold *{pointer-events:none}
+.boxHold svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.7}
+.boxHold circle{opacity:0;animation:holdVisible var(--hold-time) linear both}
+.boxHold circle:first-child{stroke:#151d26;stroke-width:4.7}
+.boxHold circle:nth-child(2){
+ stroke-dasharray:1;transform-origin:center;transform:rotate(-90deg);
+ animation-name:holdVisible,holdSweep
+}
+.boxHold path{opacity:0}
+.boxHold.ready circle{animation:none}
+.boxHold.ready path{opacity:1;transform-origin:center;animation:holdArm .2s ease-out}
+@keyframes holdVisible{0%,22%{opacity:0}35%,100%{opacity:1}}
+@keyframes holdSweep{0%,22%{stroke-dashoffset:1}100%{stroke-dashoffset:0}}
+@keyframes holdArm{from{transform:scale(.8);opacity:.2}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.boxHold.ready path,.boxHold circle:nth-child(2){animation-name:holdVisible}}
+.phone #hud .floating .boxAdd,.phone #hud .floating .boxDone{
+ justify-content:center;font-size:15px;line-height:1;font-weight:700;flex:none
+}
+.phone #hud .floating .boxAdd{
+ background:var(--front);color:#f5d69c;gap:3px;border-right:1px solid var(--stroke)
+}
+.phone #hud .floating .boxAdd .ico{width:17px;height:17px;stroke-width:5}
+.phone #hud .floating .boxAdd[aria-pressed=true]{
+ color:#201507;background:linear-gradient(#ffe7ac,#cda461);box-shadow:inset 0 0 0 2px #986630
+}
+.phone #hud .floating .boxAdd[aria-pressed=true]+.boxDone{background:var(--front);color:#ffe7b3}
+.phone #hud .floating .boxDone{margin-left:0}
+@media(max-width:480px){
+ .phone #hud .floating .boxGuide{font-size:13px;line-height:1.04;max-width:97px}
+ .phone #hud .floating .boxAdd,.phone #hud .floating .boxDone{padding-inline:6px}
+}

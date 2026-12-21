@@ -1,0 +1,47 @@
+#hud .roster .eOpen{color:#f4d293;border-right:2px solid #d5ac6d;min-height:1.75em;gap:.45em;padding-inline:.7em}
+#hud .roster .eOpen .ico{width:1.24em;height:1.24em}
+#drawer.court.foreign{display:grid;place-items:center;inset:0;padding:10px;width:100%;height:100%;overflow:hidden;box-sizing:border-box}
+#drawer.court.foreign[hidden]{display:none}
+.envoy{display:flex;flex-direction:column;position:relative;width:min(51em,94vw);max-height:calc(100dvh - 40px);padding:1.23em 1.6em;background:linear-gradient(120deg,#263546,#171f29 64%,#172827);border:1px solid #97774c;outline:1px solid #dfb86e66;outline-offset:3px;box-shadow:0 12px 55px #000b;font-size:clamp(15px,1.08vw,21px);text-align:left;color:#eee6d4}
+.envoy header,.envoy nav,.envoy button,.eStatus,.eMoney,.eDeal,.ePrice,.eWarning,.eMission,.envoy h3{display:flex;gap:.52em;align-items:center}
+.envoy header,.eStatus,.ePrice{justify-content:space-between}
+.envoy h2,.envoy h3{font:600 1.66em var(--display);margin:0;color:#ffefce;letter-spacing:.02em}
+.envoy header small{font-weight:bold;letter-spacing:.18em;color:#eac78b;text-transform:uppercase}
+.envoy header>b{margin-left:auto;color:#f8cf85;font-size:1.13em}
+.envoy .eClose,.envoy .eLocate{background:#0d1923a1;border:1px solid #ac925b99;padding:.4em .6em;min-height:2em}
+.envoy .eClose{padding:.45em;margin-left:.5em}
+.eMoney{gap:.35em;white-space:nowrap;line-height:1.2}
+.envoy .ico{display:inline-block;width:1.25em;height:1.25em;color:#e6bf7d;flex-shrink:0}
+.envoy nav{gap:0;margin:.82em 0 .58em}
+.envoy .eSeat{flex:1;background:#0d1620aa;color:#cec8b6;justify-content:center;border:1px solid #907a554a;font:600 1.05em var(--display);padding:.52em .2em}
+.envoy .eSeat.selected{background:linear-gradient(120deg,#743028,#50251e);color:#fff3ce;border-color:#dea962}
+.eStatus{font-size:.98em;border-bottom:1px solid #d5ae6a55;padding-bottom:.62em;color:#cfd8d9}
+.eStatus b{color:#addab6}
+.eStatus b.eEnemy{color:#ffaf98}
+.envoy .eScroll{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#91826c #14212d}
+.envoy .eBody{display:grid;grid-template-columns:1fr 1fr;gap:1.35em;margin-top:1em}
+.envoy .eBody section+section{padding-left:1.3em;border-left:1px solid #c9ab7140}
+.envoy h3{font-size:1.1em;color:#ebc687}
+.envoy p{color:#d5d9d9;margin:.55em 0 .8em;line-height:1.26}
+.envoy .eMarket{display:grid;gap:.21em}
+.envoy .eMarket button,.envoy .eDeal{width:100%;justify-content:space-between;padding:.37em .55em;background:#0a141daa;border:1px solid #9a8b673f;gap:.22em;min-height:2.28em}
+.envoy .eMarket button:nth-child(odd){background:#39433866}
+.envoy .eMarket i{color:#dfba76}
+.envoy button,.envoy .eDeal b{color:#fcf1d7}
+.envoy button:disabled{opacity:.52}
+.envoy button:not(:disabled):hover,.envoy button:focus-visible{background:#655036;border-color:#e4bb75}
+.eDeal{margin-bottom:.36em;flex-wrap:wrap}
+.eDeal small{color:#cfbf9f;flex-basis:100%;order:4}
+.eDeal .badge{height:1.75em}
+.eDeal button{margin-left:auto;border:1px solid #aa874d;padding:.28em .62em;background:#604220}
+.ePrice,.eMission{padding:.66em .75em;margin-top:.7em;background:#302a22;color:#eecd86;border:1px solid #9a824455}
+.eMission{flex-wrap:wrap;justify-content:space-between}
+.envoy .eNote{color:#ccb58f;font-size:.95em}
+.eClosed{padding:2em;text-align:center}
+.envoy .eClosed h3,.envoy .eWarning{justify-content:center}
+.eClosed>.ico{font-size:2em;margin-bottom:.3em}
+@media(max-height:550px){#drawer.court.foreign .envoy{max-height:calc(100dvh - 30px);padding:.6em 1em;font-size:14px}.envoy header h2{font-size:1.26em}.envoy header small{display:none}.envoy nav{margin:.33em 0}.envoy .eSeat{padding:.25em}.envoy .eStatus{padding-bottom:.28em}}
+@media(max-width:670px){#drawer.court.foreign .envoy{width:calc(100vw - 32px);padding:.85em;font-size:15px}.envoy .eBody{grid-template-columns:1fr}.envoy .eBody section+section{padding-left:0;border-left:none}.envoy .eSeat{font-size:.9em}.envoy header h2{font-size:1.25em}.envoy .eStatus{font-size:.92em}.envoy .eMarket button{min-height:2.75em}}
+.eGuards{height:clamp(105px,15vh,210px);background:#192838 url(FREELANCES) center 22%/cover;border:1px solid #a68b57;margin:.62em 0;box-shadow:inset 0 0 1.4em #080c139c}
+.eGuards+.ePrice{margin:0}
+.envoy .eMarket button{min-height:2.68em}

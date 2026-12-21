@@ -1,0 +1,133 @@
+.portrait{background-image:url(ROYALS);background-size:300% 300%;display:block;aspect-ratio:1;flex:none}
+.rulerSetup{display:flex;align-items:center;width:100%;margin-top:.65em;gap:.78em;text-align:left;background:linear-gradient(100deg,#a269353a,#242526);border:1px solid #c2965873;padding:.36em .74em .36em .43em}
+.rulerSetup .portrait{width:3.72em;box-shadow:0 0 0 1px #e6c68888}
+.rulerSetup b,.sealText b{display:block;color:var(--pale);font:600 1.03em var(--display);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rulerSetup div,.sealText{min-width:0}
+.rulerSetup small{display:block;font-size:.95em;color:var(--soft)}
+.rulerSetup em{margin-left:auto;color:var(--gold);font-style:normal;white-space:nowrap}
+#veil:has(.faces) .modal{font-size:min(1rem,2.1vh);width:29em;max-width:95vw}
+.faces{display:grid;grid-template-columns:repeat(3,1fr);gap:.5em}
+.portraitPick{border:2px solid #bba27357;position:relative}
+.portraitPick.chosen{border-color:#ffdc91;box-shadow:0 0 0 1px #f4cb83,0 0 1em #d7ad6844}
+.portraitPick.chosen:after{content:'✓';position:absolute;bottom:.22em;right:.22em;border-radius:50%;background:#c9a05f;color:#151c21;padding:.06em .35em;font-weight:700}
+.rulerField{margin:1em 0;display:flex;align-items:center;justify-content:space-between;gap:.6em}
+.rulerField input{width:65%}
+#hud .lordSeal{display:flex;align-items:center;text-align:left;gap:.75em;color:#e5c992;border:1px solid #b18f59ac;background:linear-gradient(100deg,#362417f5,#111b22ef);box-shadow:var(--rim);padding:.38em .7em .38em .42em;position:absolute;left:1.2em;top:5.15em;width:16em}
+.signet{position:relative;width:3.6em;flex:none}
+.signet .portrait{border-radius:50%;border:1px solid #f4c583;box-shadow:0 0 0 2px #68472e}
+.signet .diadem{position:absolute;bottom:-.15em;right:-.17em;filter:drop-shadow(0 1px 2px #000)}
+.sealText span{font-size:.92em;white-space:nowrap}
+.lordSeal kbd{margin-left:auto}
+#hud .objectives{top:10.45em}
+#hud .feed{top:16.55em}
+#drawer.court{inset:0;width:100%;height:100%;display:grid;place-items:center;background:rgba(4,8,11,.62);backdrop-filter:blur(4px);border:none;overflow:auto;box-shadow:none;font-size:clamp(13px,min(1.18vw,2.02vh),43px)}
+.courtSheet{width:min(72em,96vw);display:grid;grid-template-columns:21em minmax(0,1fr);box-shadow:0 0 0 4px #0e1316,0 0 0 5px #b08b5f80,0 1em 4em #0103059c;position:relative;border:1px solid #d5b479;background:radial-gradient(ellipse at 38% 0%,#263842,#111c23 75%);margin:1.3em 0}
+.royalProfile{border-right:1px solid #b39661a1;background:linear-gradient(#2c211c,#18191a 85%);align-self:stretch}
+.effigy{position:relative;border-bottom:1px solid var(--border)}
+.effigy .badge{position:absolute;right:1em;bottom:-1.6em;width:3.3em;height:3.9em;filter:drop-shadow(0 .25em .35em #0009)}
+.effigy .portrait{box-shadow:inset 0 0 2em #120a04b0}
+.personal{padding:1.1em 1.46em 1.45em}
+.royalRank{color:#edd399;display:flex;align-items:center;gap:.42em;font-variant:small-caps;letter-spacing:.045em}
+.personal h2{margin:.46em 0 .76em;overflow-wrap:anywhere;font-size:1.56em}
+.personal .soft{width:100%;margin-top:1.04em}
+.personal .health{margin-bottom:.45em}
+.houseLine{display:flex;gap:.4em;justify-content:space-between;color:#c9c4b8;padding:.27em 0}
+.houseLine strong,.statBox b{color:#fff1cf}
+.govern{padding:1.64em 2em 1.3em}
+.govern h2{font-size:1.88em;letter-spacing:.025em}
+.govern header .courtHeading{padding-right:2.1em;margin-top:0}
+.courtHeading{display:flex;align-items:baseline;justify-content:space-between;gap:.6em;flex-wrap:wrap;margin:1.23em 0 .73em}
+.courtHeading h3{font-size:1.13em}
+.courtHeading>span{color:#d7c6a9;font-size:.98em}
+.metrics{display:flex;justify-content:space-between;gap:.7em;margin:.92em 0 1.3em}
+.statBox{display:flex;align-items:center;gap:.54em;color:#dbcbac}
+.statBox .ico{color:var(--gold);font-size:1.4em}
+.statBox b{display:block;font-size:1.26em;font-variant-numeric:tabular-nums}
+.govern nav{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid #b7975a9e;gap:.24em}
+.govern nav button{padding:.75em .2em;color:#d4c6a8;font:600 .94em var(--display);background:#101a209e;display:flex;align-items:center;justify-content:center;gap:.63em}
+.govern nav button.current{background:linear-gradient(#8f3629,#5f211c);box-shadow:inset 0 0 0 1px #d5ac69ad;color:#ffedc5}
+.courtGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.64em}
+.decree{display:flex;flex-direction:column;align-items:flex-start;gap:.39em;text-align:left;border:1px solid #b195655e;padding:.84em;background:linear-gradient(125deg,#d2b5790e,#0b121888);color:#e6d9c1}
+.decree:not(:disabled):hover,.goBridge:hover{border-color:var(--gold);background:#d9ad6514}
+.decree.current,.decree:disabled.current{border-color:#d6b77d;background:linear-gradient(130deg,#a6824249,#79502f25);opacity:1}
+.decree:disabled{opacity:.79}
+.decHead{display:flex;align-items:center;gap:.45em;color:var(--pale);font-size:1.12em;font-weight:700}
+.decHead .ico{color:var(--gold)}
+.decDesc,.royalNote p,.courtFoot,.coronation p{line-height:1.24;color:#c7c7bd;font-size:1em}
+.decPrice{color:#efc888;margin-top:auto;padding-top:.12em;font-weight:700}
+.decPrice.blocked,.vacant{color:#eab39a}
+.current .decPrice,.met{color:#bdd49a}
+.royalNote{display:flex;align-items:center;gap:.82em;margin:1.15em 0;background:#07111969;border-left:2px solid #b49257;padding:.72em .95em}
+.royalNote .ico{color:var(--gold);font-size:1.42em}
+.royalNote strong{color:#f6dfa8}
+.royalNote p{margin-top:.19em}
+.courtEnd{display:flex;justify-content:flex-end;gap:.48em;margin-top:1.03em}
+.coronation{display:grid;grid-template-columns:2fr 1fr;gap:1em}
+.coronation section>div{display:grid;grid-template-columns:1fr 1fr;margin-top:.7em;gap:.36em;color:#ffcca3}
+.province{display:flex;flex-direction:column}
+.province .decree{flex:1}
+.goBridge{border:1px solid var(--border);border-top:none;padding:.46em;color:#ebc98c}
+.courtFoot{margin-top:.85em}
+.moneyRows{padding:0 1em;background:#0002}
+@media(max-height:650px){#hud .feed{display:none}.courtSheet{margin:1em 0}#hud .lordSeal{top:4.7em}}
+@media(max-width:850px){.courtSheet{grid-template-columns:16em 1fr}.govern{padding:1em}.personal{padding:1em}.decHead{font-size:1em}.metrics{flex-wrap:wrap}.decree{padding:.52em}}
+@media(max-width:690px){.courtSheet{display:block}.royalProfile{display:flex;align-items:center;gap:.7em}.effigy{width:7em;margin:.66em}.personal .health,.personal .houseLine,.royalRank{display:none}.personal h2{margin:0;font-size:1.16em}.personal .soft{margin-top:.46em}.courtGrid,.coronation{grid-template-columns:1fr}.metrics{display:grid;grid-template-columns:1fr 1fr}.govern nav button{font-size:.85em}.decPrice{padding:0}.govern header .courtHeading{padding:0}.effigy .badge{font-size:.6em}#hud .lordSeal{width:13.6em}#hud .objectives{top:10.4em;max-width:15em}.rulerSetup em{display:none}.rulerSetup small{white-space:normal}}
+.infohead>.portrait{width:3.74em;border:1px solid var(--border)}
+body:has(#drawer.court:not([hidden])) #toast{top:auto;bottom:2.6%;height:fit-content;background:#10231efb;border-color:#ceaf70}
+.courtSheet .close{top:1.55em}
+@media(min-width:900px){.courtSheet{min-height:42.5em}}
+
+/* Keep the court tabs visible while a governor reviews settlement orders. */
+.courtSheet .govern nav[aria-label]{grid-template-columns:.73fr 1.15fr 1fr 1.16fr}
+.courtSheet .govern nav[aria-label] button{gap:.44em}
+.courtSheet .decree:disabled:not(.current){opacity:.93}
+.courtSheet .decree:focus-visible{outline-offset:-3px}
+.taxReturn{color:#ebd5a5;font-variant-numeric:tabular-nums}
+.civic{font-variant-numeric:tabular-nums}
+.civicSummary{display:grid;grid-template-columns:1fr 1fr;gap:1.75em;padding:1.17em 0 .76em}
+.civicSummary section{min-width:0}
+.civicSummary h3{display:flex;align-items:center;gap:.45em;font-size:1.12em}
+.civicSummary h3 .ico,.civicEvent .ico,.civicFood .ico{color:var(--gold);flex:none}
+.civicSummary b{margin-left:auto;font:700 1.03em var(--body);color:var(--pale)}
+.civicSummary .civicRisk{color:#ffb08d}
+.civicSummary strong,.civicFood strong{color:#f4dfb1}
+.civicSummary p,.civicAdvice,.civicFood{color:#d5d3c9}
+.civicMeter{height:.42em;margin:.75em 0;background:#0a131a;box-shadow:0 0 0 1px #b9975b57;position:relative}
+.civicMeter i{display:block;height:100%;background:linear-gradient(to right,#af743b,#f0c46c)}
+.civicPeople .civicMeter i{background:linear-gradient(to right,#3d7570,#9ecf9e)}
+.civicMeter span{position:absolute;background:var(--pale);width:1px;left:50%;top:-.19em;bottom:-.19em}
+.civicMeter em{position:absolute;top:50%;width:.62em;height:.62em;background:var(--pale);transform:translate(-50%,-50%) rotate(45deg);box-shadow:0 0 0 1px #533e20}
+.civicEvent,.civicFood{display:flex;align-items:center;gap:.56em;padding:.54em .7em;background:#07111973;border-left:2px solid #bc975b}
+.civicEvent b{color:#ffe8b4;margin-right:.25em}
+.civicEvent span:last-child{margin-left:auto;color:#e3ddcf}
+.civicAdvice{margin-top:.55em}
+.civic .courtHeading{margin:1em 0 .56em}
+.civic .decree{padding:.69em .76em;gap:.28em}
+.civicFood{margin-top:.65em;flex-wrap:wrap}
+.civicFood>span{margin-left:auto;white-space:nowrap;color:#c5dc9a}
+.civicFood strong{margin-right:.48em}
+@media(min-width:691px){
+ html:not(.phone) .withSettlement{height:min(45em,94dvh);min-height:0;grid-template-rows:minmax(0,1fr)}
+ html:not(.phone) .withSettlement .govern{min-height:0;display:flex;flex-direction:column}
+ html:not(.phone) .withSettlement .courtBody{min-height:0;overflow:auto;overscroll-behavior:contain;padding-right:.6em;margin-right:-.96em}
+ html:not(.phone) .withSettlement .royalProfile{overflow:auto}
+}
+@media(max-width:960px){
+ .courtSheet .govern nav[aria-label] button .ico{display:none}
+}
+@media(max-width:810px){
+ .civicSummary{gap:1em}
+ .civicSummary h3{font-size:1em;gap:.35em}
+}
+@media(max-width:690px){
+ .courtSheet .govern nav[aria-label] button{font-size:clamp(10px,2.96vw,.95em);padding-inline:0;min-height:42px}
+ .courtSheet .govern nav[aria-label]{grid-template-columns:.57fr 1.15fr .96fr 1.16fr}
+ .civicSummary{padding:.9em .2em .65em;gap:1.04em}
+ .civicSummary h3{display:block}
+ .civicSummary h3 .ico{vertical-align:middle;margin-right:.34em}
+ .civicSummary h3 b{display:block;margin-top:.18em;font-size:1.14em}
+ .civicEvent{gap:.33em .5em;flex-wrap:wrap}
+ .civicEvent span:last-child{margin-left:1.8em}
+ .civic .decree .decHead{font-size:1.08em}
+ .civic .decree .decPrice{font-size:1em}
+}

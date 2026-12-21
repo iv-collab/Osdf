@@ -1,0 +1,13 @@
+node_modules/
+public/
+windows/bin/
+windows/obj/
+android/build/
+*.apk
+*.p12
+*.jks
+*.keystore
+*.pfx
+*.pem
+.env*
+.DS_Store

@@ -1,0 +1,351 @@
+/* Touch layouts keep live previews, primary actions and close controls visible. */
+html.phone :is(.hrStudio,.library,#drawer.armory,#drawer.court) {
+ --pL:max(.65rem,env(safe-area-inset-left,0px));
+ --pR:max(.65rem,env(safe-area-inset-right,0px));
+ --pT:env(safe-area-inset-top,0px);
+ --pB:env(safe-area-inset-bottom,0px);
+ font-size:clamp(14px,1.63vw,18px);
+ overscroll-behavior:contain;
+ -webkit-text-size-adjust:100%;
+}
+html.phone :is(.hrStudio,.library,#drawer.armory,#drawer.court) :is(button,select,summary) {
+ touch-action:manipulation;
+ -webkit-tap-highlight-color:transparent;
+}
+html.phone :is(.hrStudio,.library,#drawer.armory,#drawer.court) button:active:not(:disabled) {
+ filter:brightness(1.48)
+}
+html.phone :is(.hrStudio,.library,#drawer.armory,#drawer.court) input[type=text] {
+ font-size:max(16px,1em);min-height:42px
+}
+html.phone #veil:has(.hrStudio,.library){display:block;padding:0;overflow:hidden}
+
+/* Ruler and heraldry */
+html.phone .hrStudio {height:100%;padding:var(--pT) var(--pR) var(--pB) var(--pL);overflow:hidden}
+html.phone .hrStudio::before {opacity:.09}
+html.phone .hrCanvas {
+ width:100%;height:100%;max-width:84em;margin:auto;padding:0;
+ grid-template-rows:auto minmax(0,1fr) auto;gap:0
+}
+html.phone .hrHead {min-height:0;padding:6px 0}
+html.phone .hrHead h1{font-size:clamp(17px,5dvh,26px)}
+html.phone .hrFoot{padding:5px 0;gap:6px}
+html.phone .hrFoot :is(.primary,.soft){height:44px;min-height:44px;min-width:0;width:min(11.5em,47%);font-size:1em;padding:.1em 1em}
+html.phone .hrMain {
+ display:grid;grid-template-columns:22% minmax(0,1fr) 42%;min-height:0;margin:0;
+ grid-template-rows:minmax(0,1fr);gap:0;align-items:stretch;overflow:hidden
+}
+html.phone .hrMain>section {
+ display:block;position:relative;overflow-y:auto;overflow-x:hidden;
+ overscroll-behavior:contain;scrollbar-width:thin;padding:.42em .77em
+}
+html.phone .hrMain .hrBio{padding-left:0;border-right:1px solid var(--hr-rule)}
+html.phone .hrMain .hrBio::after,html.phone .hrMain .hrEditor::before{display:none}
+html.phone .hrStudio .hrRow{padding-bottom:.37em}
+html.phone .hrName{margin:.36em 0 .65em}
+html.phone .hrHero{width:min(100%,14dvh);margin:.5em auto 1em}
+html.phone .hrGallery{width:100%;gap:.32em;max-width:17em;margin:auto}
+html.phone .hrPick .portrait{width:100%}
+html.phone .hrMain .hrCenter{display:flex;justify-content:safe center;padding:.24em .44em}
+html.phone .hrCenter>* {flex:none}
+html.phone .hrCrown{width:1.9em;margin:0 auto .16em}
+html.phone .hrCore h2{line-height:1.05;font-size:clamp(16px,4.6dvh,23px)}
+html.phone .hrCountry{font-size:.84em;margin-top:.18em}
+html.phone .hrInsignia{width:min(85%,calc(100dvh - 242px));min-width:78px;margin:.2em 0}
+html.phone .hrShaper{width:100%;max-width:18em;font-size:.96em;gap:0}
+html.phone .hrShaper span{min-width:0;flex:1}
+html.phone :is(.hrShaper,.hrCount) button{width:42px;height:42px;flex:none;background:#d6bb860b}
+html.phone .hrActions{margin:0;padding:0;gap:0}
+html.phone .hrActions button{font-size:.96em;min-height:42px;flex:1;gap:.22em;padding:.24em .31em}
+html.phone .hrMain .hrEditor {grid-column:auto;border:0;border-left:1px solid var(--hr-rule);padding-right:0}
+html.phone .hrCoat h2{font-size:1.3em}
+html.phone .hrGroup{padding:.75em 0}
+html.phone .hrTiles{gap:4px;grid-template-columns:repeat(8,minmax(0,1fr))}
+html.phone .hrChoice{height:clamp(40px,4.6vw,58px)}
+html.phone .hrChoice svg{height:min(78%,2.65em);max-height:37px;width:95%}
+html.phone .hrColors{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+html.phone .hrColors span{grid-column:1/-1}
+html.phone .hrColors+.hrColors{margin-top:.7em}
+html.phone :is(.hrDye,.hrMix){height:39px}
+html.phone .hrMix .hrIcon{width:1.25em;height:1.25em}
+html.phone .hrTuning{padding-top:.75em;gap:1em;grid-template-columns:minmax(0,1fr) minmax(116px,38%)}
+html.phone .hrTuning input[type=range]{height:42px;padding-inline:5px;touch-action:pan-y}
+html.phone .hrTuning input[type=range]::-webkit-slider-thumb{height:18px;width:18px;margin-top:-7px}
+@media (max-height:519px) {
+ html.phone .hrHero,html.phone .hrCrown{display:none}
+ html.phone .hrInsignia{width:min(83%,calc(100dvh - 222px))}
+}
+@media (max-width:860px) {
+ html.phone .hrMain{grid-template-columns:24% minmax(0,1fr) 42%}
+ html.phone .hrActions button{flex-direction:column;font-size:.9em}
+ html.phone .hrTiles{grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+@media (max-width:680px) {
+ html.phone #veil .hrStudio{font-size:clamp(14px,3.8vw,16px)}
+ html.phone .hrHead{padding-block:.56em}
+ html.phone .hrHead h1{font-size:1.39em}
+ html.phone .hrMain{display:flex;flex-flow:column;overflow:auto;gap:.76em;scroll-padding-top:12.4em}
+ html.phone .hrMain>section{overflow:visible;flex:none}
+ html.phone .hrMain .hrBio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.55em .9em;align-items:center;padding:0 2px;border:none}
+ html.phone .hrBio .hrLabel,html.phone .hrName{grid-column:1/-1}
+ html.phone .hrBio .hrRow,html.phone .hrCrown{display:none}
+ html.phone .hrName{margin:0}
+ html.phone .hrHero{display:block;width:97%;margin:auto}
+ html.phone .hrMain .hrCenter{
+  position:sticky;top:0;z-index:2;display:grid;grid-template-columns:32% minmax(0,1fr);
+  gap:.21em .45em;justify-items:center;padding:.5em 0;background:linear-gradient(112deg,#302c23,#14191d);
+  border-block:1px solid var(--hr-rule);box-shadow:0 .4em .8em #05060855
+ }
+ html.phone .hrCore h2{font-size:1.16em}
+ html.phone .hrInsignia{grid-column:1;grid-row:1/4;width:100%;max-width:8em;margin:0}
+ html.phone .hrShaper{font-size:.9em}
+ html.phone .hrActions button{font-size:.82em;gap:.19em}
+ html.phone .hrMain .hrEditor{padding:0 2px;border-left:none}
+ html.phone .hrTiles{grid-template-columns:repeat(8,minmax(0,1fr))}
+ html.phone .hrChoice{height:44px}
+}
+@media(max-width:370px){
+ html.phone .hrTiles{grid-template-columns:repeat(5,minmax(0,1fr))}
+ html.phone .hrActions .hrIcon{display:none}
+}
+@media(max-width:680px) and (max-height:510px) {
+ html.phone .hrMain .hrCenter{position:relative}
+}
+
+/* Codex index and reading pane */
+html.phone .library {
+ inset:var(--pT) var(--pR) var(--pB) var(--pL);width:auto;height:auto;
+ max-width:91em;max-height:58em
+}
+html.phone .library .lc-header{padding:0 .55em;min-height:0;gap:.4em;flex:none}
+html.phone .library .lc-title{font-size:clamp(15px,2.1vw,22px);padding:.35em 0}
+html.phone .library .lc-tabs button{min-height:46px;padding-inline:.6em}
+html.phone .library .lc-tabs b,html.phone .library .lc-query kbd{display:none}
+html.phone .library .lc-close{width:40px;height:40px;flex:none;align-items:center;justify-content:center}
+html.phone .library .lc-panels{grid-template-columns:clamp(232px,31%,23em) minmax(0,1fr)}
+html.phone .library .lc-search{gap:5px;padding:7px 8px 0}
+html.phone .library :is(.lc-query,select){height:40px}
+html.phone .library .lc-query{padding-inline:7px 0}
+html.phone .library .lc-query input{font-size:16px}
+html.phone .library .lc-query button{width:40px;height:40px}
+html.phone .library .lc-count{min-height:34px;padding:0 .8em;letter-spacing:0;font-size:.9em}
+html.phone .library .lc-count button{min-height:33px;padding:0}
+html.phone .library .lc-list button[data-lrow]{padding:.56em .7em;min-height:48px}
+html.phone .library .lc-toolbar{padding:4px .68em;gap:.53em}
+html.phone .library .lc-toolbar button:not(.lc-back),html.phone .library .lc-tools button{
+ width:40px;height:40px;font-size:1em;flex:none
+}
+html.phone .library .lc-tools{gap:5px;font-size:.95em}
+html.phone .library .lc-tools button{font-size:1.2em}
+html.phone .library .lc-back,html.phone .library .lc-ref,html.phone .library .lc-return,html.phone .library summary{min-height:40px}
+html.phone .library .lc-detail{padding:.85em}
+html.phone .library .lc-article{gap:.69em .9em}
+html.phone .library h2 {font-size:1.5em;overflow-wrap:anywhere}
+html.phone .library .lc-model canvas{touch-action:pan-y}
+html.phone .library .lc-3d .lc-selectors select{flex:1}
+html.phone .library .lc-preview{padding-top:.7em}
+html.phone .library .lc-copy>p{font-size:1em}
+html.phone .library dl>div{gap:.4em}
+@media(min-width:681px) {
+ html.phone .library .lc-3d{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'art name' 'art copy'}
+ html.phone .library .lc-3d .lc-visual{position:static}
+ html.phone .library .lc-3d .lc-model{height:clamp(135px,45dvh,23em)}
+}
+@media(max-height:350px) {
+ html.phone .library .lc-index{overflow:auto}
+ html.phone .library .lc-list{min-height:120px}
+}
+@media(max-width:800px) {
+ html.phone .library .lc-tabs button{padding-inline:.43em}
+ html.phone .library .lc-tabs svg{display:none}
+ html.phone .library .lc-toolbar{gap:.36em}
+ html.phone .library .lc-rule{margin:0}
+}
+@media(max-width:680px) {
+ html.phone #veil .library{font-size:16px;inset:var(--pT) 0 var(--pB)}
+ html.phone .library .lc-title{font-size:1.1em}
+ html.phone .library .lc-tabs button{letter-spacing:0;white-space:normal;flex-direction:column;font-size:.92em;line-height:1.08;gap:.14em;padding:3px 1px 5px}
+ html.phone .library .lc-tabs svg{display:block}
+ html.phone .library .lc-selectors select,html.phone .library .lc-query{height:44px}
+ html.phone .library .lc-3d .lc-model{height:min(36dvh,73vw)}
+ html.phone .library .lc-count button{min-height:39px}
+}
+
+/* Council orders scroll below persistent government tabs. */
+html.phone #drawer.court{
+ position:fixed;inset:0;display:block;padding:var(--pT) var(--pR) var(--pB) var(--pL);
+ overflow:hidden;background:#0a131aef
+}
+html.phone .courtSheet{
+ width:100%;height:100%;min-height:0;max-width:76em;
+ display:grid;grid-template-columns:24% minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+ margin:auto;overflow:hidden
+}
+html.phone .courtSheet .close{
+ z-index:3;top:3px;right:5px;width:42px;height:42px;border:1px solid var(--border);
+ background:#0b141a8a
+}
+html.phone .courtSheet .close .ico{width:1.55em;height:1.55em}
+html.phone .courtSheet .royalProfile{min-height:0;overflow:auto;overscroll-behavior:contain}
+html.phone .courtSheet .effigy{width:min(100%,44dvh);margin:auto}
+html.phone .courtSheet .effigy .badge{bottom:-.48em;right:.12em;width:2.86em;height:3.34em}
+html.phone .courtSheet .personal{padding:.75em}
+html.phone .courtSheet .personal h2{margin:.14em 0 .45em;font-size:1.22em}
+html.phone .courtSheet .houseLine{font-size:.96em;gap:.22em;flex-wrap:wrap}
+html.phone .courtSheet .personal .soft{min-height:43px;padding:.2em .5em;margin-top:.7em}
+html.phone .courtSheet .govern{min-height:0;display:flex;flex-direction:column;padding:0 .88em}
+html.phone .govern header .courtHeading{min-height:48px;margin:0;padding-right:48px;align-items:center}
+html.phone .courtHeading h2{font-size:1.42em}
+html.phone .govern .metrics{display:flex;flex-wrap:nowrap;gap:.5em;margin:0 0 .59em}
+html.phone .govern .statBox .ico{font-size:1.19em}
+html.phone .govern .statBox{gap:.43em;font-size:.95em}
+html.phone .govern .statBox b{font-size:1.16em}
+html.phone .govern nav {grid-template-columns:.87fr 1fr 1.1fr}
+html.phone .govern nav button{
+ min-height:43px;padding:.3em .16em;font-size:.98em;gap:.4em
+}
+html.phone .govern .courtBody{min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:.9em}
+html.phone .courtBody .courtHeading{margin:.8em 0 .56em}
+html.phone .courtGrid{gap:.47em}
+html.phone .courtSheet .decree{padding:.69em;gap:.25em}
+html.phone .courtSheet .decHead{font-size:1.03em;gap:.33em}
+html.phone .courtSheet .royalNote{margin:.85em 0;padding:.6em}
+html.phone .courtSheet .courtEnd button,html.phone .courtSheet .goBridge{min-height:43px;padding:.4em .8em}
+@media(min-width:681px) and (max-width:800px){
+ html.phone .courtSheet{grid-template-columns:23.5% minmax(0,1fr)}
+ html.phone .courtSheet .personal .soft{padding:.24em}
+ html.phone .govern .statBox .ico{display:none}
+ html.phone .courtSheet .govern{padding-inline:.56em}
+ html.phone .courtSheet .decree{padding:.57em}
+}
+@media(max-width:680px){
+ html.phone #drawer.court{font-size:clamp(14px,3.8vw,17px)}
+ html.phone .courtSheet{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+ html.phone .courtSheet .royalProfile{display:flex;align-items:center;border:0;border-bottom:1px solid var(--border);padding-right:44px}
+ html.phone .courtSheet .effigy{width:6.5em;margin:.45em;flex:none}
+ html.phone .courtSheet .personal{padding:.45em 0;flex:1}
+ html.phone .courtSheet .personal h2{font-size:1.12em;margin:0}
+ html.phone .courtSheet .personal .soft{width:auto;margin-top:.36em;padding-inline:.79em}
+ html.phone .courtSheet .govern{padding-inline:.56em}
+ html.phone .govern header .courtHeading{padding:0;gap:.19em}
+ html.phone .courtHeading h2{font-size:1.19em}
+ html.phone .govern .metrics{display:grid;grid-template-columns:1fr 1fr;margin:.2em 0 .68em}
+ html.phone .govern .statBox .ico{font-size:1em}
+ html.phone .govern .statBox>span{display:flex;justify-content:space-between;align-items:center;gap:.38em;flex:1}
+ html.phone .govern nav button{font-size:.9em;gap:.25em}
+ html.phone .govern nav button .ico{display:none}
+ html.phone .courtSheet .courtGrid,html.phone .courtSheet .coronation{grid-template-columns:1fr}
+ html.phone .courtBody .courtHeading{gap:.12em}
+ html.phone .courtSheet .courtEnd button{padding-inline:.42em}
+}
+@media (max-width:680px) and (max-height:540px){
+ html.phone .courtSheet .effigy{width:3.5em}
+ html.phone .courtSheet .personal{display:flex;align-items:center;gap:.5em;justify-content:space-between}
+ html.phone .courtSheet .personal .soft{font-size:.8em;white-space:nowrap;margin:0}
+ html.phone .courtSheet .personal h2{font-size:1em}
+ html.phone .govern header .courtHeading{display:none}
+ html.phone .govern .metrics{margin:.46em 0}
+}
+
+/* Armoury */
+html.phone #drawer.armory{
+ padding:var(--pT) var(--pR) var(--pB) var(--pL);
+ display:flex;overflow:hidden
+}
+html.phone #drawer.armory .ar-head{min-height:50px;padding:4px 3px;gap:.56em}
+html.phone #drawer.armory .ar-head h1{font-size:1.3em}
+html.phone .armory .ar-purse{gap:.67em}
+html.phone .armory .ar-x{width:42px;height:42px;margin-left:0}
+html.phone .armory .ar-layout{
+ display:grid;padding:0;grid-template-columns:32% minmax(0,1fr) 33%;grid-template-rows:minmax(0,1fr)
+}
+html.phone .armory :is(.ar-left,.ar-right){
+ min-height:0;max-height:100%;align-self:stretch;overflow:auto;overscroll-behavior:contain;
+ padding:.8em .35em
+}
+html.phone .armory .ar-right{padding-top:.18em}
+html.phone #drawer.armory .ar-name{padding:0;gap:.3em;justify-content:space-between}
+html.phone #drawer.armory .ar-name h2{font-size:clamp(19px,2.4vw,25px)}
+html.phone #drawer.armory .ar-name input{font-size:16px;min-height:42px}
+html.phone .armory .ar-health{margin-top:.7em}
+html.phone .armory .ar-stats{grid-template-columns:1fr 1fr;margin:.75em 0 .45em;gap:.45em .82em}
+html.phone .armory .ar-stats>div{gap:.28em}
+html.phone .armory .ar-rule{margin:.92em 0 .53em;padding-bottom:.41em;gap:.33em}
+html.phone #drawer.armory .ar-rule h3{letter-spacing:.04em}
+html.phone .armory .ar-rule>span{white-space:normal;text-align:right}
+html.phone .armory .ar-icon{
+ flex-basis:40px;height:42px;border:1px solid var(--ar-hair);background:#241c1580
+}
+html.phone .armory .ar-stage{height:auto;order:0}
+html.phone .armory .ar-model{inset:0 0 84px}
+html.phone .armory .ar-ring{bottom:83px}
+html.phone .armory .ar-stage:after{bottom:65px}
+html.phone .armory .ar-nav{width:100%;max-width:19em;gap:3px;padding:3px;justify-content:center}
+html.phone .armory .ar-nav .ar-icon{flex:1 1 40px;max-width:48px;border:0;font-size:1.22em}
+html.phone .armory .ar-nav button[data-do=spin]{max-width:42px;aspect-ratio:1;border:1px solid #deb87972}
+html.phone .armory .ar-reset{width:100%;min-height:37px;margin:0;font-size:.97em}
+html.phone .armory .ar-ranks{margin-inline:8px;gap:.65em}
+html.phone .armory .ar-ranks>span{width:min(2em,2.85vw);height:min(2em,2.85vw)}
+html.phone .armory .ar-ranks .ico{font-size:.85em}
+html.phone .armory .ar-lineup{margin:0;gap:.34em}
+html.phone .armory .ar-livery .ar-rule{margin:0 0 .48em;padding:0}
+html.phone .armory .ar-livery button[data-do=original]{min-height:39px;padding-inline:.51em}
+html.phone .armory .ar-apply{min-height:42px;margin:0;border-bottom:1px solid var(--ar-hair)}
+html.phone .armory .ar-cloth{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;padding:3px 4px}
+html.phone .armory .ar-cloth button{width:auto;max-width:none;aspect-ratio:auto;height:39px}
+html.phone .armory .ar-tier{margin:.65em 0}
+html.phone .armory .ar-order{min-height:48px;gap:.46em;flex-wrap:wrap}
+html.phone .armory .ar-order>i{margin-left:auto}
+html.phone .armory .ar-orders{grid-template-columns:minmax(0,1fr)}
+html.phone .armory .ar-orders .ar-order>span{grid-row:1;grid-column:2}
+html.phone .armory .ar-orders .ar-order>i{grid-row:2;grid-column:2}
+@media(min-width:681px) and (max-width:935px) {
+ html.phone .armory .ar-head .ar-nation{display:flex;font-size:1em}
+ html.phone .armory .ar-head .ar-nation span,html.phone .armory .ar-head .ar-purse{display:flex}
+ html.phone .armory .ar-head .ar-faith,html.phone .armory .ar-head .ar-influence{display:none}
+ html.phone .armory .ar-ranks>span{width:2.85vw;height:2.85vw}
+ html.phone .armory .ar-stats{grid-template-columns:minmax(0,1fr)}
+ html.phone .armory .ar-gems small{font-size:.84em}
+}
+@media(max-width:680px){
+ html.phone #drawer.armory{font-size:clamp(14px,4vw,16px);display:block;overflow:auto}
+ html.phone #drawer.armory .ar-head{position:sticky;top:0;z-index:4;background:#100e0b}
+ html.phone .armory .ar-layout{display:flex;flex-direction:column;padding:0 0 1.9em}
+ html.phone .armory .ar-purse,html.phone .armory .ar-nation span{display:none}
+ html.phone .armory .ar-stage{order:-1;height:clamp(310px,46dvh,530px);overflow:clip}
+ html.phone .armory :is(.ar-left,.ar-right){max-height:none;overflow:visible}
+ html.phone .armory .ar-model{touch-action:pan-y}
+ html.phone .armory .ar-ranks>span{width:1.89em;height:1.89em}
+ html.phone .armory .ar-livery .ar-rule{margin-top:1em}
+ html.phone .armory .ar-orders{grid-template-columns:1fr 1fr}
+ html.phone .armory .ar-orders .ar-order>span{grid-row:2;grid-column:1/-1}
+ html.phone .armory .ar-orders .ar-order>i{grid-row:1;grid-column:2}
+}
+/* Keep the soldier in view while changing colours and gear on tall displays. */
+@media(max-width:680px) and (min-height:640px) {
+ html.phone #drawer.armory{
+  --portrait-stage:clamp(240px,38dvh,410px);
+  scroll-padding-top:calc(58px + var(--portrait-stage) + var(--pT))
+ }
+ html.phone #drawer.armory .ar-stage{
+  position:sticky;z-index:3;top:50px;height:var(--portrait-stage);flex:none;
+  background:radial-gradient(ellipse at 50% 38%,#463122,#14100c 73%);
+  border-bottom:1px solid var(--ar-hair)
+ }
+ html.phone .armory .ar-nav{width:73%;align-self:flex-start;border:0;padding:0 2px}
+ html.phone .armory .ar-reset{position:absolute;width:27%;bottom:0;right:0;height:42px}
+ html.phone .armory .ar-model{bottom:42px}
+ html.phone .armory .ar-ring{bottom:44px}
+ html.phone .armory .ar-stage:after{bottom:25px}
+}
+@media(min-width:681px) and (max-width:690px) {
+ html.phone .courtSheet .royalProfile{display:block}
+ html.phone .courtGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ html.phone .personal .houseLine,html.phone .personal .royalRank{display:flex}
+ html.phone .personal .health{display:block}
+}
+@media(max-height:360px) and (min-width:681px) {
+ html.phone .hrGallery{max-width:max(142px,calc(100dvh - 196px))}
+ html.phone .hrName{margin:.16em 0 .36em}
+ html.phone .hrBio .hrRow{padding-bottom:.21em}
+}

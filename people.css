@@ -1,0 +1,150 @@
+#peopleDialog{--fkEdge:#b5965b70;--fkPaper:#f5e4bd;--fkBlue:#80bebe;--fkShade:#101922;padding:0;position:fixed;inset:0;margin:auto;overflow:hidden;color:#ede9dd;font:clamp(16px,1.22vw,21px)/1.16 var(--body);width:min(1340px,96vw);height:min(880px,94dvh);max-width:100vw;max-height:100dvh;border:1px solid #d5b277;background:linear-gradient(115deg,#182731,#0c131d 50%,#16222c);box-shadow:0 12px 100px #000b,0 0 0 4px #0e171c,0 0 0 5px #b69965a0}
+#peopleDialog::backdrop{background:#020a10ba;backdrop-filter:blur(4px)}
+.fkWindow{display:grid;grid-template-areas:"head head head" "list model edit" "foot foot foot";grid-template-columns:22% 1fr 37%;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
+#peopleDialog :where(input,select,button){border:1px solid var(--fkEdge);background-color:#0d1922;border-radius:1px;color:#eee0c2;padding:.39em .62em;min-width:0}
+#peopleDialog :is(button,input,select):focus-visible{outline:2px solid #f4cb82;outline-offset:-2px}
+#peopleDialog button:not(:disabled):hover{color:#fff3cb;background-color:#314652}
+#peopleDialog button.chosen,#peopleDialog button.fkPrimary{background:linear-gradient(#2c6470,#16414e);color:#fff3cf;border-color:#ecc781;box-shadow:inset 0 0 0 2px #12262e}
+#peopleDialog button:disabled{opacity:.52}
+#peopleDialog .ico{width:1.26em;height:1.26em;flex:none;vertical-align:middle}
+.fkBar,.fkFoot,.fkTabs,.fkNav,.fkAnimator,.fkSection,.fkAll,.fkSummary,.fkRow,.fkRow button,.fkName,.fkNav button,.fkTrade,.fkColors div,.fkRotation{display:flex;align-items:center}
+.fkBar,.fkFoot{padding:.75em 1.15em;gap:.88em;background:linear-gradient(90deg,#20333d,#121d25 60%,#1d303b);position:relative}
+.fkBar{grid-area:head;border-bottom:1px solid var(--fkEdge)}
+.fkBar h2{color:var(--fkPaper);font-size:1.64em;letter-spacing:.055em}
+.fkBar p,.fkRow small,.fkSummary span,.fkHint{color:#b4c0bf}
+.fkBar p{font-size:.92em}
+.fkSeal{font-size:1.58em;padding:.35em;color:#e3c28d;clip-path:polygon(0 0,100% 0,100% 80%,50% 100%,0 80%);background:linear-gradient(90deg,#7f3a29 50%,#954833 50%)}
+.fkTabs{margin-left:auto;gap:.4em}
+.fkTabs button,#peopleDialog .fkPrimary{font:600 .96em var(--display);letter-spacing:.035em;padding:.55em 1em}
+#peopleDialog button.fkExit{border-color:transparent;padding:.43em;background-color:#0002}
+.fkFoot{grid-area:foot;justify-content:space-between;border-top:1px solid var(--fkEdge)}
+.fkNav{gap:.65em}.fkNav button{gap:.38em}
+.fkSummary{gap:1em}.fkSummary strong{font:600 1em var(--display);color:var(--gold)}
+.fkRoster{grid-area:list;display:flex;flex-direction:column;border-right:1px solid var(--fkEdge);background:#0b141daa;min-height:0}
+.fkFilter,.fkAll{padding:.65em}
+.fkAll{gap:.43em}
+.fkAll button{flex:auto}
+.fkFilter select{width:100%}
+.fkList,.fkEditor{overflow-y:auto;overscroll-behavior:contain}
+.fkList{flex:1}
+.fkRow{padding:.38em .66em;gap:.35em;border:1px solid transparent;border-bottom-color:#b5965b30}
+.fkRow.current{background:linear-gradient(95deg,#214757,#162e3e);border-color:#d6af688c;box-shadow:inset 3px 0 #f6ce8b}
+#peopleDialog .fkRow button{flex:1;text-align:left;background:transparent;padding:0;border:0;gap:.69em}
+.fkRow span{flex:1;min-width:0}
+.fkRow b,.fkRow small,.fkName h3{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.fkRow b{font-size:1.12em;color:var(--fkPaper);font-weight:700}
+.fkRow i{display:block;height:3px;margin-top:.35em;max-width:6em;background:linear-gradient(to right,#71b898 var(--pct),#372b2c var(--pct))}
+.fkRow input{width:1em;height:1em;margin:0;cursor:pointer}
+.fkRow canvas{width:3.34em;height:3.34em;border:1px solid #b8945f8a;background:radial-gradient(ellipse at 38% 30%,#56626a,#1e2b38 64%,#101417)}
+.fkStage{grid-area:model;position:relative;isolation:isolate;overflow:hidden;min-height:0;background:#16242b}
+.fkSky,.fkGround,.fkCompass,.fkPortrait,.fkName,.fkRotation,.fkAnimator{position:absolute}
+.fkSky{inset:0;background:radial-gradient(ellipse at center 42%,#68878b,#38515a 40%,#14242c 72%,#0b151d 95%)}
+.fkCompass{width:94%;aspect-ratio:1;top:43%;left:50%;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #dfc78655;box-shadow:0 0 0 6px #b1a67610,0 0 0 7px #dfc78633,inset 0 0 0 13px #b1a67610,inset 0 0 0 14px #dfc78644;background:repeating-conic-gradient(#ebd4a547 0deg .4deg,transparent .4deg 5deg);mask-image:radial-gradient(transparent 65.8%,black 65.9%)}
+.fkCompass:before,.fkCompass:after{content:'';position:absolute;inset:15%;border:1px solid #ffe6ae80;transform:rotate(45deg)}
+.fkCompass:after{transform:rotate(0)}
+.fkGround{bottom:11%;width:73%;left:13.5%;height:8%;background:radial-gradient(ellipse, #02080dc9, #070b0e88 40%,transparent 73%);border-radius:50%;border:1px solid #ebc88a50;box-shadow:0 0 0 3px #162429,0 0 0 4px #ffdc9133}
+.fkPortrait{inset:10% 0 10%;cursor:grab;touch-action:none}
+.fkPortrait canvas{width:100%;height:100%;display:block}
+.fkPortrait:active{cursor:grabbing}
+.fkName{top:3%;left:4%;right:4%;flex-direction:column;pointer-events:none;text-shadow:0 2px 6px #0e191f}
+.fkName h3{font-size:1.82em;letter-spacing:.04em}
+.fkName span{margin-top:.21em;color:#ecdfc3}
+.fkRotation{justify-content:space-between;pointer-events:none;left:4%;right:4%;top:46%}
+#peopleDialog .fkRotation button{pointer-events:auto;font:1.9em/.98 Georgia,serif;width:1.16em;height:1.23em;padding:0;background-color:#06131d69;border-color:#ac95558a}
+.fkAnimator{bottom:2.5%;left:5%;right:5%;gap:.48em;justify-content:center}
+.fkAnimator select{width:52%;text-align:center}
+.fkStage.closeup .fkGround{display:none}
+.fkEditor{grid-area:edit;padding:1.05em 1.25em 1.3em;border-left:1px solid var(--fkEdge);background:linear-gradient(165deg,#21323c8c,transparent)}
+.fkSection{justify-content:space-between;margin-bottom:.62em;border-bottom:1px solid var(--fkEdge);padding-bottom:.55em}
+.fkSection:not(:first-child){margin-top:1.1em}
+.fkSection h3{font-size:1.1em;color:var(--gold);letter-spacing:.06em}
+#peopleDialog .fkSection button{font-size:.9em;padding:.25em .6em}
+.fkPair,.fkMeasure,.fkMatrix{display:grid}
+.fkPair,.fkMeasure{grid-template-columns:1fr 1fr;gap:.57em .78em}
+.fkMeasure{margin:.78em 0;align-items:end}
+.fkMatrix{grid-template-columns:repeat(3,1fr);gap:3px;margin-top:.32em}
+#peopleDialog .fkMatrix button{padding:1px;height:2.03em;color:#b9c9c7}
+#peopleDialog .fkMatrix .chosen{color:#ffe8b5}
+.fkMatrix svg{height:100%}
+.fkMeasure>div+div{align-self:stretch;display:flex;flex-direction:column;justify-content:space-between}
+.fkField>span,.fkMeasure label,.fkMeasure p,.fkColors legend{font-weight:700;color:#c5d0cf}
+.fkMeasure output{float:right;color:#ffd595}
+#peopleDialog input[type=range]{width:100%;display:block;padding:0;margin:6px 0 0;cursor:pointer}
+.fkField{min-width:0}
+.fkField>span{display:block;margin-bottom:.19em}
+.fkField select,.fkField input{width:100%;font-weight:400}
+.fkColors{border:0;padding:0;margin:.73em 0 0;min-width:0}
+.fkColors legend{margin-bottom:.28em;padding:0}
+.fkColors div{gap:5px}
+#peopleDialog .fkColors button{flex:1;max-width:2.48em;padding:2px;border-color:#cdb48061;background:#091017}
+#peopleDialog .fkColors button.chosen{border-color:#fff1b1;box-shadow:0 0 0 1px #b9965b}
+.fkColors i{display:block;height:1.33em;box-shadow:inset 0 0 0 1px #ffebc32b}
+.fkHint{margin-top:.95em;font-size:.94em;line-height:1.27}
+.fkStock{color:#f5d399;padding:.68em 0;font-size:.89em}
+.fkStock .cost,.fkTrade .cost{white-space:nowrap}
+.fkTrade{border-top:1px solid #b5965b40;padding:.74em 0;gap:.7em}
+.fkTrade>svg{color:var(--gold);font-size:1.75em}
+.fkTrade>section{min-width:0;flex:auto}
+.fkTrade b{color:#fbe2b8;font-size:1.09em}
+.fkTrade em{color:var(--fkBlue);margin-left:.5em;font-style:normal}
+.fkTrade p{color:#b4c3c6;font-size:.95em;margin:.2em 0}
+.fkTrade small{color:#dcbd89}
+.fkTrade button{flex:none;width:5.2em;line-height:1.05}
+@keyframes fkGold{0%{background:#c999464d}100%{background:transparent}}
+.fkTrade.paid{animation:fkGold 1.25s}
+@media(max-width:1100px),(max-height:710px){
+ #peopleDialog{font-size:15px;width:99vw;height:99dvh}
+ .fkWindow{grid-template-columns:24% 1fr 38%}
+ .fkEditor{padding:.75em}.fkBar,.fkFoot{padding:.5em .75em}
+ .fkRow canvas{width:2.88em;height:2.88em}
+}
+@media(max-width:920px){
+ .fkWindow{grid-template-columns:23% 1fr 40%}
+ .fkSummary{gap:.5em}.fkRow{padding:.44em .5em}
+ #peopleDialog .fkRow button{gap:.35em}
+ .fkBar h2{font-size:1.25em}
+ .fkColors div{gap:3px}
+ .fkTrade>svg{display:none}
+}
+@media(max-width:720px){
+ #peopleDialog{width:100vw;height:100dvh;font-size:15px}
+ .fkWindow{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "list" "model" "edit" "foot";grid-template-rows:auto auto 35% minmax(0,1fr) auto}
+ .fkSeal,.fkBar p,.fkSummary span,.fkFilter{display:none}
+ .fkBar,.fkFoot{gap:.32em;padding:.48em .5em}
+ .fkTabs button,#peopleDialog .fkPrimary{padding:.46em .58em;font-size:.87em}
+ .fkRoster,.fkList,.fkAll{flex-direction:row;display:flex}
+ .fkList{overflow-x:auto;overflow-y:hidden}
+ .fkRow{flex:none;min-width:10.4em}
+ .fkAll{flex-direction:column;justify-content:center;gap:3px;padding:.18em}
+ #peopleDialog .fkAll button{padding:.25em .5em;font-size:.82em}
+ .fkName{top:12%;align-items:flex-start;left:3%;right:64%}
+ .fkName h3{font-size:1.08em}.fkName span{font-size:.86em;line-height:1.45}
+ .fkPortrait{inset:0 0 14%}
+ .fkGround{bottom:14%;left:28%;width:44%}
+ .fkAnimator{bottom:1.4%}
+ .fkCompass{width:62%}
+ .fkEditor{padding:.55em .9em;border-top:1px solid var(--fkEdge)}
+ .fkNav{gap:.33em}
+ .fkSummary strong{font-size:.81em}
+ .fkNav button{font-size:.93em}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #peopleDialog{font-size:14px;width:100vw;height:100dvh}
+ .fkWindow{grid-template-columns:23% minmax(0,1fr) 40%;grid-template-areas:"head head head" "list model edit" "foot foot foot";grid-template-rows:auto minmax(0,1fr) auto}
+ .fkBar p,.fkSeal,.fkSummary span,.fkName span{display:none}
+ .fkBar,.fkFoot{padding:.25em .64em}
+ .fkName h3{font-size:1.25em}
+ .fkAnimator{bottom:.35em;gap:4px}
+ #peopleDialog .fkAnimator>*{padding:.28em .41em}
+ .fkRoster,.fkList{display:flex;flex-direction:column}
+ .fkFilter{display:block;padding:.36em}
+ .fkAll{flex-direction:row;padding:.3em}
+ .fkList{overflow-y:auto}
+ .fkRow{padding:.32em;min-width:0}
+ .fkGround{bottom:13%}
+ .fkPortrait{inset:8% 0 11%}
+ .fkName{inset:1% 0 auto;align-items:center}
+ .fkRow canvas{width:2.4em;height:2.4em}
+ #peopleDialog .fkAll button{padding:.35em}
+}
+@media(max-width:380px){.fkBar h2,.fkNav button>.ico{display:none}.fkTabs{margin:0 auto 0 0}}

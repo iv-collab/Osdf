@@ -1,0 +1,54 @@
+/* Forged brass edges over translucent enamel. Keep the opaque building art. */
+.sealFrame,.researchPic{--metal:#f7d593;--enamel:#445674;--rim:#a08556}
+:is(.sealFrame,.researchPic).jade{--metal:#ffdd97;--enamel:#326955;--rim:#83b79b}
+:is(.sealFrame,.researchPic).crimson{--metal:#ffda8b;--enamel:#883e35;--rim:#dd9972}
+:is(.sealFrame,.researchPic).iron{--metal:#f6e1ba;--enamel:#405467;--rim:#a1bbd2}
+:is(.sealFrame,.researchPic).royal{--metal:#ffe1a0;--enamel:#694e79;--rim:#d2a872}
+.sealFrame{display:inline-flex;position:relative;flex:none;box-shadow:0 0 0 1px var(--rim),0 .13em .22em #0009}
+#drawer .tile .sealFrame>.pic,#hud .orders .cmd>.pic.researchPic,.researchPic{background:radial-gradient(ellipse at 42% 28%,var(--enamel),#101b25 85%);box-shadow:inset 0 0 0 1px #000b,inset 0 0 0 2px #f4d29635}
+.researchPic:before{content:'';position:absolute;inset:9%;border:1px solid #ffd0853d;border-radius:50%;box-shadow:0 .06em .12em #0007,inset 0 .04em .08em #0008}
+:is(#hud,#drawer) .researchPic>svg.ico{color:var(--metal);filter:drop-shadow(0 1px 1px #100e0cd9);stroke-width:3}
+#hud .cmd>.researchPic{border-radius:50%;box-shadow:0 0 0 1px var(--rim)}
+#hud .orders>.cmd[data-act=modern]{border-color:#e3c677;background:linear-gradient(155deg,#245752,#142f35 55%,#0b1928);color:#ffdc89}
+#hud .orders>.cmd[data-act=modern]>.ico{color:#f8cc6f;filter:drop-shadow(0 2px 2px #0009)}
+.stamp{display:grid;place-items:center;position:absolute;right:-.29em;bottom:-.29em;width:1.55em;height:1.55em;background:#142731;border:1px solid var(--rim);border-radius:50%;box-shadow:0 0 0 1px #0f141f,0 1px 3px #000f}
+.stamp.gain{background:#174d46;border-color:#f6d281}
+.stamp.shut{background:#2b292a;border-color:#d4be9e}
+#hud .sealFrame .stamp>.ico,#drawer .sealFrame .stamp>.ico{position:relative;display:block;width:89%;height:89%;color:#ffe0a2;stroke-width:3.5}
+.stamp.inProgress{background:conic-gradient(#ffce5f var(--done),#27313e var(--done));border:none}
+.stamp.inProgress:before{content:'';position:absolute;inset:2px;background:#1a2934;border-radius:50%}
+.sealFrame .pic i{transform:scale(.92)}
+#drawer .tile>div{min-width:0;overflow-wrap:anywhere}
+#drawer .tile .materials{display:flex;flex-wrap:wrap;column-gap:.57em;align-items:center;margin-top:.18em}
+#drawer .tile .levy{display:inline-flex;align-items:center;gap:.12em;font-variant-numeric:tabular-nums;color:#f8dfa7;white-space:nowrap;line-height:1.25}
+#drawer .tile .levy .ico{width:1.28em;height:1.28em;stroke-width:3.4;filter:drop-shadow(0 .08em .08em #040609)}
+#drawer .tile .levy.food .ico{color:#ffdb78}
+#drawer .tile .levy.wood .ico{color:#eeaa76}
+#drawer .tile .levy.stone .ico{color:#d8e1e2}
+#drawer .tile .levy.iron .ico{color:#adcae6}
+#drawer .tile .levy.gold .ico{color:#ffd35d}
+#drawer .tile .levy.influence .ico{color:#f9b9ba}
+#drawer .tile .levy.faith .ico{color:#cbbee7}
+#drawer .tile .study,#drawer .tile .study>.ico{color:#8eeec8}
+#drawer .tile.locked{opacity:.7}
+#drawer .tile.locked:hover,#drawer .tile.locked:focus-visible{opacity:1}
+#drawer .tile.science b{color:#ffdc97}
+#drawer .tile .visuallyHidden{position:absolute;width:1px;height:1px;overflow:hidden;white-space:nowrap;clip-path:inset(50%)}
+#drawer .dhead #tabs .tab{flex-direction:column;gap:.12em;font-size:.88em;padding:.35em .16em;min-width:max-content}
+#drawer .dhead #tabs .tab .ico{width:1.44em;height:1.44em;stroke-width:3}
+.phone #drawer .dhead #tabs .tab{flex-direction:row;gap:.2em;padding:0 7px;font-size:14px}
+.phone #drawer .dhead #tabs .tab .ico{width:1.3em;height:1.3em}
+.phone #drawer .sealFrame .stamp{width:20px;height:20px;right:-3px;bottom:-3px}
+@media(max-width:550px){
+ .phone #drawer:not(.widecards) .tile .materials{justify-content:center}
+ .phone #drawer .dhead #tabs .tab{flex-direction:column;height:43px;gap:0}
+}
+/* A constrained grid must scroll instead of squeezing descriptions below
+   their row. Mobile tap targets keep their full height as text wraps. */
+#drawer .dlist:has(>.tile){grid-auto-rows:max-content}
+#drawer .dlist .tile{min-height:max-content}
+@media(max-width:550px){
+ .phone #drawer:not(.widecards) .tile{row-gap:6px;padding:8px 4px}
+ .phone #drawer .dhead #tabs .tab{font-size:clamp(11px,3vw,13px);padding:0 2px;letter-spacing:0}
+ .phone #drawer .dhead #tabs{gap:2px}
+}

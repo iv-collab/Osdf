@@ -1,0 +1,143 @@
+# Empire Skirmish
+
+**Folk · 2.8.0** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
+
+## Download and play
+
+Get the ready-to-play files from [the latest release](https://github.com/iv-collab/Osdf/releases/latest). Choose Browser for a single offline HTML game, Windows for the WebView2 desktop version or Android for the signed APK. The complete package includes all three editions and the source. Extract ZIP files before playing.
+
+For maximum visual detail on a capable computer, choose **Settings → Rendering → 4K · Ray shadows** before the match. The high-resolution materials and in-game film are included in every edition. If performance drops, choose **High detail** or **Automatic**.
+
+![Castle town with the full battle panel](docs/battle.jpg)
+
+[Field controls](docs/field-guide.txt) · [Villagers](docs/people.jpg) · [Group orders](docs/orders.jpg) · [Era progression](docs/progression.jpg) · [Volcanoes](docs/volcano.jpg)
+
+## Build and play
+
+Use Node.js 22 or 24 LTS with npm. From this directory run
+
+```sh
+npm ci
+npm run build
+```
+
+Open **public/empire.html** in a modern desktop browser. WebGL 2 gives the best visual quality. The game also includes a software renderer. You can move the finished HTML to another device. Its fonts, film, images, textures, scripts and styles travel with it.
+
+The first install downloads the exact npm packages in the lockfile. Subsequent builds work offline with those packages installed. Keep the generated HTML outside Git. For a web release, upload the built file separately or serve it over HTTP. Each individual source file fits within GitHub’s standard file size limit.
+
+## Viking tribes and volcanoes
+
+Choose up to four Viking tribes for a new skirmish. Each tribe sends
+a separate winter raid. The first raid starts after three seasons and
+the others follow at 25-second intervals. Open Vikings under More or
+press Shift + J, then select a tribe. Find camp locates its longhouse.
+Destroy that longhouse to stop that tribe's raids. Free Build stays
+peaceful even when your saved settings include Viking tribes.
+
+You can also choose up to four volcanoes. Selecting a volcano on a small
+map expands the map to 3x. Choosing a smaller map turns volcanoes off.
+Tap the volcano clock or press Shift + V repeatedly to visit each crater.
+Lava burns everything within 30 metres for 18 seconds every two game
+years. Move troops outside the rings when the warning appears.
+
+## People and group orders
+
+Open People to inspect your villagers. You can also use Shift + T on
+a keyboard or choose People under More on a phone.
+
+In Appearance, select a villager and rotate the model. Choose Face to
+zoom in or use the motion list to preview a task. Adjust the build,
+height, clothing, colours, hair or facial details. Save the match to
+keep your changes.
+
+Upgrades lists eight village trades. Their three ranks unlock in Eras
+I, II and IV. Each purchase improves all eligible villagers, including
+future recruits. In Full navigation, select the era numeral to compare
+monuments and bonuses. Battle statistics opens the field report.
+
+After a victory, choose End Mission to return to the menu, Play again
+to start over or Endless Mode to keep your army and continue on the
+same map. Your realm can still fall in Endless Mode.
+
+Select a group by dragging a box around your units. On a touch screen,
+tap the dashed square before dragging. Press G to select workers or F
+to select the army. Open Orders or press Shift + X.
+
+Choose Attack and point at a target. To recover equipment after a
+battle, choose Loot area and point at the ground near the fallen soldiers.
+The group searches a 16 m radius. Hold ground keeps the group in place
+while it fights. Treat sends medics to wounded members of your selection.
+Assist sends builders and workers to a construction site, a damaged
+building or a fire. Gather sends them to a resource, fish or livestock.
+Each command shows how many of your units can carry it out. Open the
+Attack guide in Orders to compare reach, armour and counter bonuses.
+
+## Exploring relic sites
+
+Open Relics on the map, tap More > Relics or press Shift + R. Open
+the book on the site panel to inspect all nine illustrated entries.
+Choose a hero, soldier or worker and use Send unit to visit a site.
+Keep them within 5 metres for 120 to 180 game seconds. Leaving the area
+resets their progress. Pausing the battle also pauses the countdown.
+
+Each site has one treasure for your side. Check your shared vault or
+the unit’s bag. Each unit can activate that site once. Fire, frost or
+poison may help or harm the visitor for another 120 to 180 game seconds.
+Saving the battle preserves the timers.
+
+## Visiting the Arms Exchange
+
+Select a worker, soldier or hero and use Shop or press F7. A new match starts with an Arms Exchange. In an older save, build one from the Military list. Check the visiting unit’s level and price, then buy or sell gear. Choose Craft to modify a piece you own. Open Bag to equip items.
+
+## Source guide
+
+- `main.js` starts the game. `world.js`, `data.json`, `sim.js` and `battle.js` define the world, rules, simulation and battle controls.
+- `treasure.js` defines personal equipment, dropped items and the vault. `worn.js` attaches equipment to the rigs. `talents.js` holds the skill rules.
+- `smith.js` handles equipment trading and crafting. `exchange.js` and `relic-view.js` show the shop and animated items. `elements.js` describes elemental combat effects.
+- `relic-plates.js` imports the PNG artwork from `plates/`. The standalone build embeds these images for offline play.
+- `vikings.js` schedules the raids and places the camps. `raven.js` shows the tribe reports. `caldera.js` controls eruptions.
+- `trades.js` defines the village upgrades. `full-panel.js` shows era requirements and battle statistics.
+- `people.js` controls the roster. `folk-body.js`, `folk-head.js` and `folk-motion.js` build and animate villagers.
+- `squad-panel.js` displays the orders for the current selection. `squad-orders.js` coordinates healing, looting and other assignments.
+- `view.js` and `fallback.js` provide the hardware and software renderers. Character and building models are constructed in code.
+- `shell.html`, `build.cjs` and `scans.cjs` make the standalone page. The build reads the CSS files in order, bundles the game and embeds game art and media. The stills modules contain pre-rendered artwork.
+- `chronicle.mp4` contains gameplay footage. The game can play music selected locally. A personal soundtrack is never required for building.
+- `refs.json` contains the in-game reading list. The build does not fetch these sites.
+
+## Optional native builds
+
+Both hosts load **public/empire.html**. Run the browser build first and repeat it after editing the game.
+
+### Windows x64
+
+Install a current .NET SDK on Windows, the .NET Framework 4.7.2 targeting pack and the Microsoft Edge WebView2 Runtime. From the repository root run
+
+```powershell
+dotnet build windows/Empire.csproj -c Release
+```
+
+The project restores the Microsoft.Web.WebView2 package from NuGet. Keep the executable, configuration file, WebView2 dependencies, Data folder and Notices folder together under `windows/bin/Release/net472/`. The end user needs the WebView2 Runtime and .NET Framework 4.7.2 or newer.
+
+### Android
+
+Use Linux with Bash, zip, JDK 17 or 21, Android SDK Platform 35 and Build Tools 35.0.0. Set `ANDROID_HOME` to the SDK root and put the JDK on PATH. Run
+
+```sh
+bash android/build.sh
+```
+
+This produces **android/build/empire-unsigned.apk** for Android 12 and newer. Sign a copy with your own Android signing identity before installation. Android requires the same signer to update an existing installation. Keep your private key outside this repository. See the [Android signing guide](https://developer.android.com/studio/publish/app-signing).
+
+## Licences and attribution
+
+This source package grants no blanket licence to redistribute the game or its artwork. The project owner can choose a licence separately. The following components have their own terms.
+
+| Component | Terms | Included notice |
+| --- | --- | --- |
+| Three.js | MIT | [Three.js](notices/three.txt) |
+| esbuild | MIT | [esbuild](notices/esbuild.txt) |
+| Alegreya Sans | SIL Open Font License 1.1 | [Alegreya Sans](notices/alegreya-sans.txt) |
+| Cinzel | SIL Open Font License 1.1 | [Cinzel](notices/cinzel.txt) |
+| Poly Haven material scans | [CC0 1.0](https://polyhaven.com/license) | [Texture artists and source pages](hdtextures/credits.txt) |
+
+The generated HTML includes its font and renderer notices and texture credits. The optional Windows build restores Microsoft’s WebView2 SDK under its own licence and copies the package’s licence and notice files to the build output.

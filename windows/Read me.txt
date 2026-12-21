@@ -1,0 +1,235 @@
+EMPIRE SKIRMISH
+Windows x64   /   Version 2.8.0   /   Folk
+
+PLAY
+1. Right-click the downloaded ZIP file and choose Extract All.
+2. Open the extracted Empire Skirmish folder.
+3. Double-click Empire Skirmish.exe. Leave the Data folder and DLLs beside it.
+
+Choose New Skirmish to set up a match or Continue to load your save.
+How to Play explains the controls and objectives. Select a hero or an
+elite unit and choose Inspect to open the 3D gallery. Rotate the models,
+watch combat animations or compare farm and granary levels.
+
+NAVIGATION
+Full navigation is the default. Choose Heroes to open the roster.
+Choose Short on the battlefield for more map space, then Full to restore
+the extra controls. You can also choose Full or Short under Settings >
+Navigation. Both layouts use the same saves and keyboard shortcuts.
+
+VIKING TRIBES AND VOLCANOES
+
+Choose up to four Viking tribes for a new skirmish. Each tribe sends
+a separate winter raid. The first raid starts after three seasons and
+the others follow at 25-second intervals. Open Vikings under More or
+press Shift + J, then select a tribe. Find camp locates its longhouse.
+Destroy that longhouse to stop that tribe's raids. Free Build stays
+peaceful even when your saved settings include Viking tribes.
+
+You can also choose up to four volcanoes. Selecting a volcano on a small
+map expands the map to 3x. Choosing a smaller map turns volcanoes off.
+Tap the volcano clock or press Shift + V repeatedly to visit each crater.
+Lava burns everything within 30 metres for 18 seconds every two game
+years. Move troops outside the rings when the warning appears.
+
+PEOPLE AND GROUP ORDERS
+Open People to inspect your villagers. You can also use Shift + T on
+a keyboard or choose People under More on a phone.
+
+In Appearance, select a villager and rotate the model. Choose Face to
+zoom in or use the motion list to preview a task. Adjust the build,
+height, clothing, colours, hair or facial details. Save the match to
+keep your changes.
+
+Upgrades lists eight village trades. Their three ranks unlock in Eras
+I, II and IV. Each purchase improves all eligible villagers, including
+future recruits. In Full navigation, select the era numeral to compare
+monuments and bonuses. Battle statistics opens the field report.
+
+After a victory, choose End Mission to return to the menu, Play again
+to start over or Endless Mode to keep your army and continue on the
+same map. Your realm can still fall in Endless Mode.
+
+Select a group by dragging a box around your units. On a touch screen,
+tap the dashed square before dragging. Press G to select workers or F
+to select the army. Open Orders or press Shift + X.
+
+Choose Attack and point at a target. To recover equipment after a
+battle, choose Loot area and point at the ground near the fallen soldiers.
+The group searches a 16 m radius. Hold ground keeps the group in place
+while it fights. Treat sends medics to wounded members of your selection.
+Assist sends builders and workers to a construction site, a damaged
+building or a fire. Gather sends them to a resource, fish or livestock.
+Each command shows how many of your units can carry it out. Open the
+Attack guide in Orders to compare reach, armour and counter bonuses.
+
+RELICS
+Open Relics on the map, tap More > Relics or press Shift + R. Open
+the book on the site panel to inspect all nine illustrated entries.
+Choose a hero, soldier or worker and use Send unit to visit a site.
+Keep them within 5 metres for 120 to 180 game seconds. Leaving the area
+resets their progress. Pausing the battle also pauses the countdown.
+
+Each site has one treasure for your side. Check your shared vault or
+the unit’s bag. Each unit can activate that site once. Fire, frost or
+poison may help or harm the visitor for another 120 to 180 game seconds.
+Saving the battle preserves the timers.
+
+ARMS EXCHANGE
+A new match starts with an Arms Exchange near your base. On older
+saves, open Build and search for Arms Exchange. Select a hero, soldier
+or worker. Click Shop or press F7 to send that unit to the shop.
+Check the visitor’s price before buying. Open Craft to improve items
+you own. Use Bag to equip gear once the unit meets its level.
+
+GEAR AND INVENTORY
+Select one of your workers or soldiers and press U. Open Gear to inspect
+the unit’s equipment or Bag to see what the unit carries. Vault opens
+storage, Trade opens the field trader and Skills lists abilities.
+To check another unit, return to the field, select it and press U again.
+
+SETTLEMENT
+Press L or click the ruler portrait to open Court. Choose City to set
+taxes. Your people pay into your personal purse. In Settlement, adjust
+rations, check food variety and see whether settlers will move in.
+Keep loyalty above 50% and leave beds open. Expand a House before
+adding another when space is tight. Stock food ahead of winter.
+Use a Granary to preserve turnips. Apples lift loyalty in autumn.
+
+To earn honor, expand homes and hold banquets. Reach Village for dairy
+and Town for veterans. Build a Bakery and a Sheep Farm for dairy, and
+a Barracks and an Armoury for veterans. Free build lets you practice
+settlement growth without raids. A deposit yields up to 0.5 units per
+second, shared by every worker there. Spread miners across deposits.
+An era advance costs three times what it cost in version 2.3.0.
+
+COMMANDERS
+Caesar keeps infantry in reserve and sends cavalry around the flanks.
+Napoleon concentrates fire and sends cavalry in after the first volley.
+Keep a reserve at home. Scout before chasing an army in retreat. Its
+heroes may be leading the survivors back to regroup.
+
+ROADS AND FREE CITIES
+Press R to choose a road. Press it again to cycle through earth, timber
+and paving. Click two points on clear ground. Travel on a road is 20%
+faster, or 30% faster in winter.
+
+Start a new match for Alderwatch and Stonehaven. Shift + I opens Free
+cities. Trade with the town or hire 30 warriors with randomized skills
+for one attack against a rival for 10,000 city gold. Attacking the town
+makes it hostile. The local market charges 240 gold per 100 goods on
+maps with free cities to prevent unlimited resale profits.
+
+SHELTER
+In each rain spell there is a 15% risk of sickness for exposed warriors,
+with a loss of up to 30% of maximum health. In winter the risk is 30%
+and the loss is up to 50%. Shelter within 12 m of a friendly hero or
+2.5 m of a friendly wall or tower. Seek a medic for treatment.
+
+VIEW THE LANDSCAPE
+Press F8 to hide the controls and open Camera mode. Select a unit first
+to follow it past the trees and buildings. Scroll for a closer view.
+Drag with the right mouse button to orbit. Press Space to freeze the
+action and F8 to return to the battle.
+
+HD GRAPHICS
+Open Settings and choose a Rendering option before starting or resuming
+a battle. Try High detail on a desktop. For Ultra HD, choose Native to
+match your display resolution up to 4K. Press F11 to fill the screen.
+For a higher rendering cost, choose 4K and Ray shadows with effects on.
+This option traces contact shadows in screen space on supported WebGL 2
+devices. It works independently of NVIDIA RTX and DLSS.
+
+High detail and Native use 2K materials. Turn on Weather, particles and
+light for ambient occlusion and bloom on supported graphics cards.
+Ambient occlusion adds shadow where objects meet. Bloom gives bright
+objects a soft glow.
+
+If motion stutters during a siege, try Performance. On a phone, start
+with Balanced or use Performance to reduce battery use. Rendering changes
+take effect the next time you start a battle or load a save.
+
+MAP SIZE
+In New Skirmish, choose 1x for the original 144 by 144 metre battlefield.
+Choose 2x, 3x, 5x or 10x to increase both dimensions. The 10x battlefield
+measures 1,440 by 1,440 metres. Click the minimap to travel quickly.
+Press H to return home.
+
+FORESTS
+Scroll toward a grove to see the bark, lit leaves and shadows beneath
+the branches. Watch the crowns sway as the wind changes. To gather wood,
+select a worker and right-click a tree. On touchscreens, tap the worker
+and then the tree.
+
+SKIRMISH
+Press F1 for Heroes, Elites and Honours.
+Press F2 to select Aveline, the spear captain. Press F3 for Ostap,
+the veteran sabre fighter, or F4 for Mira, the archer. On touchscreens,
+open More > Heroes and choose a hero from the roster.
+Aveline's Rally gives troops within 12 metres an 18% attack boost
+for 15 seconds. Ostap's Bulwark protects nearby troops. Mira fires
+a Volley at up to five enemies. Train Spartans in the barracks.
+From Era II, train Crimson Guards in the barracks and Crimson Riders
+in the stable. The Hall of Champions trains all three and can recall
+a fallen hero for 180 gold.
+
+In a new match, Aveline starts on foot with a free warhorse. Press F2
+to select her, then choose Mount or press Shift + M to ride. Use
+Dismount or press Shift + M again to fight on foot. A recalled Aveline
+needs a new horse.
+
+Within 8 m of a completed Stable, select Mount to buy a warhorse for
+60 food. Dismount to leave a horse that any warrior within 5 m can take
+for free. Loose horses roam 30 to 45 m at a time where space allows.
+Use Send rider to approach one, then choose Mount when in range.
+Mounted warriors gain 10% attack. Each warhorse has its own
+100 HP and takes damage first. If it falls, the warrior keeps fighting
+on foot.
+
+Choose Build, then Common for the Granary, Sun Oracle and Hall.
+After advancing an era, choose Modernize on an existing farm or granary.
+Farm output rises by 10% of its base per level through level five.
+A granary boosts farm yields by 8% at level one and 12% at level two.
+
+MOUSE AND KEYBOARD
+Click a unit or drag a selection box. Right-click a destination, resource
+or opponent to give an order. Hold Shift to select more units.
+Use WASD or drag with the middle button to pan. Scroll to zoom.
+Q and E rotate the camera. Shift plus scroll changes the tilt.
+Space pauses the clock. Escape cancels an order or opens the game menu.
+F11 toggles full screen. Alt+F4 closes the window.
+
+TOUCH
+Tap to select. With troops selected, tap a destination or an opponent.
+Drag with one finger to pan. Pinch to zoom. Turn two fingers to rotate.
+Tap the dashed square and drag a box around troops to select a group.
+Choose Build, select a building and tap a valid spot to place it directly.
+For a wall, tap its two endpoints or drag from start to finish.
+
+SAVES
+Use Save game in the battle menu before quitting. To upgrade from 2.7.0,
+2.6.0, 2.5.0, 2.4.2, 2.4.1 or 2.4.0, close the game and extract this version
+to a new folder. Choose Continue under the same Windows account. This
+edition shares a local save with earlier Windows editions of Epochs of Empire.
+You can move the game folder without moving the save.
+
+%LOCALAPPDATA%\Epochs of Empire\WebView
+
+SYSTEM
+64-bit Windows 10 version 1809 or newer, or Windows 11
+.NET Framework 4.7.2 or newer and an up-to-date Microsoft Edge WebView2 Runtime
+A WebGL 2 graphics driver is recommended for the 3D view. If graphics fail,
+choose Compatibility under Settings before starting the next match.
+
+The app plays offline. If the WebView2 Runtime is missing, download
+Microsoft's Evergreen Standalone Installer for x64 from
+
+https://developer.microsoft.com/microsoft-edge/webview2/#download
+
+This is an unsigned independent build. Only run software from sources you
+trust. For a managed PC, follow your organization's software policies.
+
+CREDITS
+The distribution includes Microsoft's WebView2 SDK components. License and
+third-party notices are in the Notices folder. Game library and font credits
+are included in the game data.

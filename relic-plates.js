@@ -1,0 +1,10 @@
+import wing from './plates/wing.png'
+import urn from './plates/urn.png'
+import war from './plates/war.png'
+import harvest from './plates/harvest.png'
+import gate from './plates/gate.png'
+import columns from './plates/columns.png'
+import bones from './plates/bones.png'
+import cache from './plates/cache.png'
+import wreck from './plates/wreck.png'
+export const plates={wing,urn,war,harvest,gate,columns,bones,cache,wreck}

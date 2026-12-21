@@ -1,0 +1,58 @@
+/* Relic dial lives above the existing order tray. Only its buttons capture
+   pointer input, so it leaves box selection and battlefield orders intact. */
+.relicKey{background:linear-gradient(90deg,#ff9853 0 34%,#8fe7ff 34% 67%,#b2e969 67%)}
+#hud .mapButton[data-act=relics]{color:#ffdc95;background:#c8923514}
+#hud .relicWatch{
+ position:absolute;bottom:calc(100% + .68em);left:0;width:100%;isolation:isolate;
+ display:flex;align-items:center;gap:.45em;padding:.57em .6em;
+ border:1px solid var(--trim);box-shadow:0 0 0 2px #0e1621,0 .22em .55em #0007;
+ color:#f8e6bf;background:linear-gradient(112deg,#253343f8,#101c2bf8 62%,#091423f7);
+ pointer-events:none;font-size:max(13px,1em);line-height:1.13;
+}
+#hud .relicWatch:before{
+ content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+ background:radial-gradient(ellipse at 0% 50%,var(--relic),transparent 65%);opacity:.14
+}
+#hud .relicCore{display:flex;align-items:center;flex:1;gap:.68em;min-width:0}
+#hud .relicCore>i{color:var(--relic);display:grid;place-items:center;position:relative;width:2em;aspect-ratio:1;flex:none;margin-inline:.25em}
+#hud .relicCore>i:before{content:"";position:absolute;inset:2%;transform:rotate(45deg);border:1px solid var(--relic);background:#091422a8;box-shadow:0 0 .45em #0004}
+#hud .relicCore svg{position:relative;width:1.55em;height:1.55em;filter:drop-shadow(0 0 .12em currentColor)}
+#hud .relicReadout{flex:1;min-width:0}
+#hud .relicBar{display:flex;align-items:flex-start;justify-content:space-between;gap:.5em}
+#hud .relicBar b{font-size:1.05em;line-height:1.08}
+#hud .relicBar time{font-weight:700;color:var(--relic);font-variant-numeric:tabular-nums}
+#hud .relicMeta{color:var(--relic);font-size:.92em;font-weight:700;margin:.16em 0}
+#hud :is(.relicMeaning,.relicEffect,.relicOther){font-size:.9em;color:#e8e0cb}
+#hud .relicEffect{padding-top:.22em;margin-top:.18em;border-top:1px solid #ad93665c}
+#hud .relicActions{display:flex;gap:.2em;flex-wrap:wrap;width:6.7em;justify-content:end;align-items:center}
+#hud .relicActions button{
+ display:grid;place-items:center;min-height:2.06em;min-width:2.06em;pointer-events:auto;
+ background:#08142485;border:1px solid #dbb97785;color:#e8c890;
+}
+#hud .relicActions button:is(:hover,:focus-visible){color:#fff2d6;background:#604d30;border-color:#ffc85f}
+#hud .relicActions .relicVisit{width:100%;font-weight:700;background:linear-gradient(#52412d,#33291e);border-color:#e1b870;color:#ffe8b5}
+#hud .relicActions .ico{width:1.3em;height:1.3em;stroke-width:3}
+#hud .relicProgress{position:absolute;height:3px;inset:auto 0 0 0;background:#01060b}
+#hud .relicProgress i{display:block;height:100%;background:var(--relic);box-shadow:0 0 6px var(--relic)}
+#hud .commandline:has(.production:not(:empty),.unitTypes) .relicWatch{bottom:calc(100% + 4.65em)}
+#hud:has(.largeMap,.pPocket:not([hidden])) .relicWatch{display:none}
+.phone #hud .relicWatch{width:min(360px,calc(100% - 122px));font-size:14px;gap:6px;bottom:calc(100% + 9px);padding:6px;border-color:#c09f60a6}
+.phone #hud[data-zoom=left] .relicWatch{left:auto;right:0}
+.phone #hud .relicActions{gap:3px;width:117px}
+.phone #hud .relicActions button{min-width:37px;min-height:36px}
+.phone #hud .relicActions .ico{width:21px;height:21px}
+.phone #hud .relicCore>i{display:none}
+.phone #hud .pFoot:has(.unitTypes) .relicWatch{bottom:calc(100% + 54px)}
+@media(max-width:1100px){
+ #hud .relicCore>i{display:none}
+}
+@media(max-width:620px) and (orientation:portrait){
+ .phone #hud .relicWatch{width:calc(100% - 104px);flex-direction:column;align-items:stretch}
+ .phone #hud .relicActions{width:auto;gap:2px}
+ .phone #hud .relicActions button{min-width:34px}
+ .phone #hud .relicActions .relicVisit{flex:1}
+}
+@media(orientation:landscape) and (max-height:510px){
+ .phone #hud .relicWatch{left:52px;width:min(357px,43vw);font-size:13px}
+ .phone #hud[data-zoom=left] .relicWatch{left:auto;right:52px}
+}

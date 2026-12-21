@@ -1,0 +1,87 @@
+.company{position:absolute;inset:0;isolation:isolate;display:grid;grid-template-rows:auto minmax(0,1fr) auto;--brass:#cea0678f;--trim:clamp(16px,2.4vmin,58px);background:radial-gradient(ellipse at top,#23405b 0%,#142336 50%,#081624 90%);padding:max(var(--trim),env(safe-area-inset-top)) max(var(--trim),env(safe-area-inset-right)) max(var(--trim),env(safe-area-inset-bottom)) max(var(--trim),env(safe-area-inset-left));color:#dae2eb;font:400 clamp(15px,min(2.17vh,1.58vw),36px)/1.16 var(--body);gap:.8em}
+.company:before{content:'';position:absolute;inset:calc(var(--trim)*.47);border:1px solid var(--brass);outline:1px solid #dcb07442;outline-offset:3px;box-shadow:inset 0 0 7em #070e1980;z-index:-1}
+.company header,.company h1,.company nav,.company footer,.company .lead,.unitArt span,.company .vital{display:flex;align-items:center;justify-content:center}
+.company header{justify-content:space-between;padding:0 1.2em;position:relative;min-height:max(2.7em,44px)}
+.company h1{font-size:1.26em;gap:.48em;letter-spacing:.06em;color:#eac484}
+.company h1 .ico{width:1.3em;height:1.3em}
+.company header>button{width:max(2.7em,44px);height:max(2.7em,44px);border:1px solid var(--brass);display:grid;place-items:center}
+.company nav{position:absolute;left:50%;transform:translateX(-50%)}
+.company nav button{border:1px solid var(--brass);margin-left:-1px;min-height:max(2.38em,44px);min-width:7.7em;font:600 1em var(--display);color:#c3cdd6;background:#07101f99;padding:.4em .8em}
+.company nav button[aria-pressed=true]{background:linear-gradient(#72512eaa,#35281cda);color:#ffe0a6;border-color:#ffc878;z-index:1;box-shadow:inset 0 0 14px #e8ad4c33}
+.company footer{gap:1em;font-size:.95em;color:#c5c6cb;text-align:center}
+.company footer:before,.company footer:after{content:'';width:6vw;height:1px;background:var(--brass)}
+.company .roll{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2em;justify-self:center;width:min(100%,69em);min-height:0;overflow:auto;overscroll-behavior:contain}
+.warriorCard{--aura:#4a7197;position:relative;display:grid;grid-template-rows:minmax(8em,1fr) auto auto;text-align:center;background:linear-gradient(167deg,#1d3046,#0b1725 70%);border:1px solid var(--brass);padding:.32em;box-shadow:inset 0 0 2em #080e1b;min-width:0}
+.warriorCard.veteran{--aura:#9c6541}.warriorCard.ranger{--aura:#32715d}.warriorCard.spartan{--aura:#526981}.warriorCard.guardelite{--aura:#943c3a}.warriorCard.riderelite{--aura:#82542d}
+.unitArt{position:relative;background:radial-gradient(ellipse at center,var(--aura),#0d1d2c 80%);overflow:hidden;border:1px solid #e6ba6536;isolation:isolate;container-type:size}
+.unitArt:before{content:'';position:absolute;width:85%;aspect-ratio:1;top:43%;left:50%;transform:translate(-50%,-50%);border:1px solid #f4c38570;border-radius:100%;outline:1px dashed #ffd49350;outline-offset:5px}
+.unitArt:after{content:'';position:absolute;inset:0;background:linear-gradient(transparent 65%,#0d1d2cde);box-shadow:inset 0 0 35px #0e12236e;pointer-events:none}
+.unitArt img{display:block;position:absolute;left:50%;top:-1%;height:100%;width:100%;object-fit:contain;transform:translateX(-50%) scale(1.48);transform-origin:center top;filter:drop-shadow(0 .3em .35em #09111b8a);transition:transform .35s ease}
+.warriorCard.hero img{top:-30%;transform:translateX(-50%) scale(1.76)}
+.warriorCard.riderelite img{top:-1%;transform:translateX(-50%) scale(1.1)}
+.unitArt span{font-weight:700;position:absolute;right:.54em;bottom:.5em;gap:.35em;color:#f6d69d;z-index:1;font-size:.87em;text-shadow:0 2px 3px #000;background:#07121cb3;padding:.32em .7em;border:1px solid #efcc854d}
+.unitArt .ico{height:1em;width:1em}
+.warriorCard section{padding:1em 1.2em .72em}
+.warriorCard small{display:block;text-transform:uppercase;letter-spacing:.18em;color:#e5b97c;font-size:.82em;font-weight:700}
+.warriorCard h2{margin:.16em 0;font-size:1.64em;letter-spacing:.025em}
+.warriorCard h3{margin:.94em 0 .28em;font-size:1.01em;color:var(--gold)}
+.warriorCard p{min-height:2.33em;text-wrap:balance}
+.company .vital{color:#c0d1da;gap:.58em;font-size:.9em;font-variant-numeric:tabular-nums}
+.company .vital i{width:4em;height:5px;background:linear-gradient(to right,#89cca5 var(--pct),#27343d var(--pct))}
+.company .lead{margin:0 .73em .74em;font:600 1em var(--display);gap:.8em;min-height:max(44px,2.68em);background:linear-gradient(#925539,#632b21);border:1px solid #e0ad6b;color:#ffefc8;box-shadow:inset 0 0 0 3px #49251891;text-shadow:0 2px 2px #351511}
+.company .lead:disabled{background:#121d2a;box-shadow:none;border-color:#746b57;color:#e8d0ae;opacity:.85}
+.phone .company kbd{display:none}
+.company .roll.awards{grid-template-columns:1fr;grid-template-rows:repeat(2,minmax(9em,1fr));width:min(100%,77em)}
+.service{display:grid;grid-template-columns:28% minmax(0,1fr);align-items:center;padding:1em;border:1px solid var(--brass);background:radial-gradient(ellipse at left,#253b53,#08142380);gap:1em;min-height:0}
+.service h2{font-size:1.42em;margin-bottom:.3em}
+.service p{color:#e6bf82}
+.service ol{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin:0;padding:0;gap:.3em;list-style:none;height:100%;min-height:0}
+.service li{display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0;text-align:center;color:#ddd4be;padding:.64em .25em;font-size:.96em;gap:.22em}
+.service li div{min-height:0;min-width:0}
+.service strong{font:600 1.08em var(--display)}
+.service .earned{border:1px solid #dfb6799c;background:linear-gradient(#d390452b,#eec25f0c);color:#ffe098}
+.service .unearned img{filter:saturate(.6);opacity:.73}
+@media(min-aspect-ratio:1/1) and (max-height:620px){
+ .company{--trim:12px;gap:.4em;font-size:clamp(13px,min(3.66vh,1.94vw),18px)}
+ .company header{padding:0 .6em}
+ .company nav button{min-width:6.4em}
+ .company .roll{gap:.65em;width:min(100%,66em)}
+ .warriorCard{grid-template-rows:minmax(6em,1fr) auto auto}
+ .warriorCard section{padding:.32em .35em}
+ .warriorCard h2{font-size:1.2em;margin:.07em 0}
+ .warriorCard h3{margin:.28em 0 .1em;font-size:.9em}
+ .warriorCard small{display:none}
+ .warriorCard .unitArt img{height:178%;transform:translateX(-50%);top:-2%}
+ .warriorCard.hero img{top:-51%;height:245%}
+ .warriorCard.riderelite img{height:144%}
+ .company .lead{font-size:.98em;margin:0 .2em .18em;min-height:41px}
+ .company .roll.awards{gap:.48em;grid-template-rows:repeat(2,minmax(8em,1fr))}
+ .service{padding:.26em .8em}
+ .service h2{font-size:1.18em}
+ .service li{padding:.14em;gap:0}
+}
+@media(max-aspect-ratio:1/1){
+ .company{font-size:clamp(14px,3.55vw,21px);--trim:14px;gap:.5em}
+ .company header{padding:0}
+ .company h1{display:none}
+ .company nav{position:static;transform:none;width:calc(100% - 52px)}
+ .company nav button{min-width:0;flex:1;padding:.28em .18em;font-size:.92em}
+ .company .roll{grid-template-columns:1fr;gap:.55em;grid-template-rows:repeat(3,minmax(13.2em,1fr))}
+ .warriorCard{grid-template-columns:40% 1fr;grid-template-rows:1fr auto;align-items:center}
+ .unitArt{grid-row:span 2;align-self:stretch}
+ .warriorCard section{padding:.42em .4em}
+ .warriorCard h2{font-size:1.18em;margin:.16em 0}
+ .warriorCard h3{margin:.4em 0 .12em;font-size:.9em}
+ .warriorCard p{font-size:.96em;min-height:0}
+ .company .lead{margin:0 .44em .12em}
+ .warriorCard .unitArt img{height:100%;width:auto;top:1%;transform:translateX(-50%)}
+ .warriorCard.hero img{height:125%;top:-20%}
+ .warriorCard.riderelite img{height:83%;top:6%}
+ .service{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);padding:.7em .25em;gap:.55em;text-align:center}
+ .service ol{gap:0}
+ .service li{padding:.5em 0}
+ .service h2{font-size:1.24em}
+ .company footer:before,.company footer:after{display:none}
+}
+@media(max-height:360px) and (orientation:landscape){.company footer{display:none}.warriorCard h3{margin:.1em 0}.warriorCard p{font-size:.94em}}
+@media(max-width:700px) and (orientation:landscape){.company h1{font-size:.84em}.company nav button{min-width:5.1em}.company .lead{font-size:.92em}}

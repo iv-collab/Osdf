@@ -1,0 +1,42 @@
+#view{display:block}
+#layer{touch-action:none;cursor:default}
+#hud{position:absolute;inset:0;pointer-events:none;--glass:linear-gradient(110deg,#182028f5,#0d151af5);--rim:0 0 0 2px #0e1316,0 0 0 3px #ad8a536b,0 4px 14px #0005;font-size:clamp(13px,min(1.16vw,1.93vh),41px)}
+#hud button,#hud canvas,#hud [data-tip],#hud .rail,#hud .dock,#hud .minibox,#hud .quick{pointer-events:auto}
+.pic{display:inline-block;background:radial-gradient(ellipse at center,#594f39,#252622 85%);box-shadow:inset 0 0 0 1px var(--border);color:#e9c78e;flex:none;width:3.74em;height:3.74em;position:relative;overflow:hidden}
+.pic i{display:block;width:100%;height:100%;background-image:url(ATLAS);background-size:2000% 3000%;background-repeat:no-repeat;filter:drop-shadow(0 2px 3px #0009)}
+.pic .ico{position:absolute;left:12%;top:12%;width:76%;height:76%}
+#drawer{position:absolute;right:1em;top:5.25em;bottom:1em;width:min(36em,92vw);display:flex;flex-direction:column;z-index:5;overflow:hidden;background:var(--panel);box-shadow:var(--shadow);border:1px solid #bb935f;color:#f2e7d6;font-size:clamp(14px,1.08vw,38px)}
+.dhead{padding:1em 1.2em .8em;border-bottom:1px solid var(--border)}
+.dhead h2{font-size:1.47em;margin-bottom:.54em}
+.dhead .bar{justify-content:flex-start;gap:.26em}
+.dhead input{width:100%;margin-bottom:.55em}
+.dhead p{font-size:1em;color:#d4c6a9}
+.dhead .tab{font-size:.81em;padding:.4em .58em}
+.dlist{overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:.45em;padding:.9em 1em 2em}
+.tile{padding:.52em;display:flex;gap:.7em;text-align:left;align-items:center;border:1px solid #ba965455;background:#ffffff03;position:relative;min-width:0}
+.tile:hover{border-color:#cca770;background:#c298511a}
+.tile.locked{opacity:.57}
+.tile b{color:#ffe7b5;font-size:1.05em;line-height:1;display:block}
+.tile small{font-size:.91em;line-height:1.18;color:#ccbea4;display:block;margin-top:.26em}
+.tile .pic{font-size:1.04em}
+.tile em{font-size:.92em;font-style:normal;color:#e3c180;display:block}
+.tile .ico{color:#ecbf75}
+.widecards .tile,.dlist p{grid-column:1/-1}
+.widecards .tile{padding:.85em}
+.widecards .pic{font-size:1.4em}
+.dlist h3{font-size:1em;color:var(--gold);grid-column:1/-1;padding:.55em .25em .25em}
+.dlist p{color:#d5c9b4}
+.cost{white-space:nowrap}
+.council{grid-column:1/-1;font-variant-numeric:tabular-nums}
+.outlook,.facility{display:flex;align-items:center;text-align:left;gap:.8em;width:100%;padding:.55em;background:#7797aa17;border:1px solid #b4985745}
+.outlook>.ico{font-size:2.4em;color:#ffdc95;flex:none}
+.outlook p{margin:.3em 0}
+.outlook small,.ledger strong{color:#f9d18c}
+.ledger{display:grid;grid-template-columns:2em 1fr .75fr .99fr 6.7em;align-items:center;border-bottom:1px solid #bc995032;padding:.26em .4em}
+.ledger .token{width:1.56em;height:1.56em}
+.ledger div{display:flex;align-items:center;justify-content:space-between}
+.ledger button{background:#e8c17911;color:#ffda8b;width:2em;height:1.85em;border:1px solid #dcb96f6b}
+.labels,.facility span:last-child{color:#d1be99}
+.facility span:last-child{margin-left:auto}
+.facility .pic{width:2.35em;height:2.35em}
+.council h3{margin:.45em 0}

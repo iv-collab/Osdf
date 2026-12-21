@@ -1,0 +1,171 @@
+/* Character equipment and the quartermaster */
+html #drawer.armory.hoard,html.phone #drawer.armory.hoard{
+ display:flex;flex-flow:column nowrap;overflow:hidden;
+ font-size:clamp(14px,min(1.33vw,2.1vh),38px);--edge:#ae936253;--bright:#efcf90;--dull:#b9b4a6;
+ background:radial-gradient(ellipse at 30% 35%,#283436ba,transparent 58%),linear-gradient(112deg,#101415fa,#0a0e10f7 57%,#141619fd);
+}
+.ho-banner,.ho-value,.ho-who,.ho-purse,.ho-title,.ho-rotate,.ho-tabs,.ho-tabs button,.ho-actions,.ho-confirm,.ho-op,.ho-intro{display:flex;align-items:center}
+.ho-banner{flex:none;padding:.68em 4.5vw;gap:1em;background:linear-gradient(180deg,#0b0c0dbc,#0b0b0b50);position:relative}
+.ho-banner .badge{height:3.2em;width:2.9em;flex:none;filter:drop-shadow(0 2px 6px #000)}
+.ho-banner .ar-x,.ho-banner .ar-icon{flex:none}
+.ho-who{flex-direction:column;align-items:flex-start;min-width:0}
+.ho-who h2{max-width:100%;font-size:1.35em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.03em}
+.ho-who small,.ho-intro small{font-weight:bold;text-transform:uppercase;letter-spacing:.13em;font-size:.74em;color:#d7b87c;margin-top:.25em}
+.ho-level{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:.32em 1em;margin:0 auto;width:min(17vw,17em);flex:none;font-variant-numeric:tabular-nums}
+.ho-level b{font:600 .94em var(--display);color:var(--bright);white-space:nowrap}
+.ho-level span,.ho-title span{font-size:.92em;color:#d2c7af}
+.ho-level i,.ho-level em{display:block;height:.27em;grid-column:span 2;background:#423a2b}
+.ho-level em{background:linear-gradient(90deg,#ac6920,#ffd78a);box-shadow:0 0 .45em #de9b3666}
+.ho-purse{gap:1.2em}
+.ho-value{display:inline-flex;gap:.26em;color:#f5e6bf;font-weight:700;font-variant-numeric:tabular-nums}
+.ho-value .treasure-art,.ho-purse .ho-value .ico,.ho-actions .ho-value .ico,.ho-confirm .ho-value .ico{width:1.52em;height:1.52em;color:#c4cbd0}
+.ho-tabs{justify-content:center;flex:none;gap:.2em;border-block:1px solid #a68b5752;background:#0c0e0fc4}
+.ho-tabs button{font:600 .95em var(--display);height:3em;min-width:10em;padding:0 1.3em;justify-content:center;gap:.65em;letter-spacing:.055em;color:#cec1a8;position:relative;border-inline:1px solid transparent}
+.ho-tabs .treasure-art,.ho-tabs button .ico{height:1.62em;width:1.62em;color:#d7ae6e}
+.ho-tabs button[aria-pressed=true]{color:#ffeac1;border-color:#c4955747;background:linear-gradient(180deg,#77382663,#9336299c);box-shadow:inset 0 -2px #e4be7a}
+.ho-tabs button[aria-pressed=true]:after{content:'';position:absolute;bottom:-.2em;width:.47em;height:.47em;transform:rotate(45deg);background:#f8df98;box-shadow:0 0 .6em #d9a763;z-index:2}
+.ho-points{display:inline-grid;place-items:center;min-width:1.5em;height:1.5em;padding:0 .28em;background:#deb872;color:#221c14;font:700 .88em var(--body);border-radius:1em}
+.ho-content{position:relative;flex:1;min-height:0;overflow:hidden}
+.ho-layout{display:grid;grid-template-columns:minmax(0,47fr) minmax(0,53fr);height:100%;width:100%;max-width:95em;margin:auto;padding:3.7vh 4.5vw;gap:3.5vw}
+.ho-person,.ho-stock{display:flex;flex-direction:column;min-height:0;position:relative}
+.ho-person{background:radial-gradient(ellipse at 50% 45%,#9752241a,transparent 67%);isolation:isolate}
+.ho-cap{display:flex;align-items:center;gap:1em;color:var(--bright);font:600 1.07em var(--display);letter-spacing:.17em;text-transform:uppercase}
+.ho-cap:before,.ho-cap:after{content:'';flex:1;height:1px;background:linear-gradient(90deg,#b38a50a8,#cfa86522)}
+.ho-cap:before{transform:rotate(180deg)}
+.ho-frame{flex:1;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);align-items:stretch;padding:1.4vh .6em}
+.ho-rack{display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;z-index:2;gap:.45em}
+.ho-rack .ho-cell{height:auto;width:clamp(2.4em,min(5.1vw,9.2vh),5.4em);min-height:0;flex-shrink:1}
+html #drawer.armory.hoard .ar-stage{height:auto;min-height:0;overflow:visible;order:0}
+html #drawer.armory.hoard .ar-model{inset:0 -4% 2.45em}
+html #drawer.armory.hoard .ar-ring{bottom:calc(2.45em + 2%);width:92%;opacity:.73}
+.ho-frame .ar-stage:after{bottom:calc(2.4em - 2%);opacity:.69}
+.ho-rotate{gap:.65em;justify-content:center}
+.ho-rotate .ar-icon{background:#100e0b87}
+.ho-stats{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr 1fr;gap:.27em;border-block:1px solid var(--edge);text-align:center;background:linear-gradient(90deg,transparent,#100d0b77,transparent);padding:.85em 0}
+.ho-stats span{display:grid;gap:.22em;align-items:center;justify-content:center;grid-template-columns:auto auto}
+.ho-stats span+span{border-left:1px solid var(--edge)}
+.ho-stats span .ico{color:#d7b277;width:1.13em;height:1.13em}
+.ho-stats span:first-child .ico{color:#ef8561}
+.ho-stats b{font-size:1.12em;white-space:nowrap}
+.ho-stats small{grid-column:span 2;font-size:.86em;color:var(--dull)}
+.ho-stock{align-self:center;max-height:100%;padding:1.25em 1.55em;background:linear-gradient(160deg,#242727d9,#14191bdd 60%,#111618dc);border:1px solid #ae92605e;box-shadow:0 .7em 2em #0005,inset 0 0 0 3px #101418,inset 0 0 0 4px #a88a533a,inset 0 0 2.5em #0005;overflow:auto;gap:.9em}
+.ho-title{gap:.68em;flex:none}
+.ho-title .treasure-art{height:2.4em;width:2.4em}
+.ho-title h2{font-size:1.32em;letter-spacing:.045em}
+.ho-title span{margin-left:auto;font-size:1.07em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ho-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));align-content:start;gap:.42em;overflow:auto;min-height:min(7.7em,22vh);max-height:36vh;padding:.22em;overscroll-behavior:contain}
+.ho-cell,.ho-sigil{--ore:#b6a281;aspect-ratio:1;position:relative;display:grid;place-items:center;padding:0;isolation:isolate;min-width:0;overflow:hidden;background:radial-gradient(ellipse at 50% 107%,#574735,#261f18 70%,#181716);border:1px solid var(--ore);box-shadow:inset 0 0 0 2px #100f10c7,0 1px 3px #090808}
+.ho-cell .treasure-art,.ho-sigil .treasure-art{position:absolute;width:87%;height:87%;left:6.5%;top:6.5%;filter:drop-shadow(1px 3px 2px #070506a8);pointer-events:none}
+.ho-cell b,.ho-cell small{position:absolute;background:#110d0ce0;color:var(--ore);bottom:0;right:0;font:700 .83em var(--body);padding:0 .25em}
+.ho-cell small{color:#ffb991;top:0;bottom:auto;left:0;right:auto}
+.ho-cell.grade1,.ho-sigil.grade1{--ore:#4eb5c0;background:radial-gradient(ellipse at 50% 107%,#196773,#10303d 70%,#0b151b)}
+.ho-cell.grade2,.ho-sigil.grade2{--ore:#9d6bc8;background:radial-gradient(ellipse at 50% 107%,#64358a,#311e47 70%,#17101c)}
+.ho-cell.grade3,.ho-sigil.grade3{--ore:#f4ae44;background:radial-gradient(ellipse at 50% 107%,#b86c19,#5d3012 70%,#23180f)}
+.ho-cell.vacant{background:linear-gradient(160deg,#090b0e,#161b1b);border:1px solid #9a8b6a56;box-shadow:inset 0 0 .84em #0006}
+.ho-rack .ho-cell.vacant{border-color:#a88b5d87}
+.ho-cell.vacant svg{filter:grayscale(1) sepia(.5);opacity:.32;width:75%;height:75%;left:12.5%;top:12.5%}
+.ho-cell:is(:hover,[aria-pressed=true]){border-color:#f9dd94}
+.ho-cell[aria-pressed=true]{box-shadow:inset 0 0 0 2px #fae3aa,0 0 .63em #f2ad405e}
+.ho-cell[aria-pressed=true]:after{content:'';position:absolute;inset:auto 0 0;margin:auto;background:#ffe8b0;width:.59em;height:.59em;transform:translateY(38%) rotate(45deg)}
+.ho-detail{padding-top:.95em;border-top:1px solid var(--edge);flex:none}
+.ho-intro{gap:1em;line-height:1.3}
+.ho-sigil{width:4.7em;flex:none}
+.ho-intro h3{font-size:1.34em;letter-spacing:.025em;margin:.1em 0}
+.ho-effect{color:#a7dbbd;font-size:1.05em}
+.ho-compare,.ho-note,.ho-none,.ho-confirm{color:var(--dull);font-size:.96em;line-height:1.3}
+.ho-note{min-height:2.6em}
+.ho-note strong{color:#cfdda2}
+.ho-note .warn{color:#ffb29a}
+.ho-compare,.ho-confirm{margin-top:.62em}
+.ho-confirm{gap:.38em;flex-wrap:wrap;color:#f5cc94}
+.ho-actions{gap:.42em;flex-wrap:wrap;margin-top:.85em}
+.ho-op{min-height:2.5em;justify-content:center;font-weight:bold;gap:.3em;padding:.35em .73em;background:linear-gradient(#363635,#222626);border:1px solid #827356;color:#f0dfc0}
+.ho-actions .ho-op{flex:1;white-space:nowrap}
+.ho-op.main{background:linear-gradient(#973c2d,#60211c);border-color:#c89354;color:#ffedc8}
+.ho-op:disabled{opacity:.64;cursor:default}
+.ho-title .ho-op{min-height:2.15em;font-size:.93em;margin-left:.4em}
+.ho-none{padding:1em 0}.ho-none h3{margin-bottom:.5em}
+.ho-workshop .ho-tabs{position:relative;z-index:3}
+@media(min-width:681px) and (max-width:1070px),(max-height:630px){
+ .ho-layout{padding:1.8vh 2.2vw;gap:2vw;grid-template-columns:minmax(0,43fr) minmax(0,57fr)}
+ .ho-banner{gap:.58em;padding:.33em 2vw}.ho-banner .badge{height:2.6em;width:2.2em}
+ .ho-tabs button{height:2.65em;min-width:0;flex:auto;padding:0 .55em}
+ .ho-level{width:18vw;gap:.25em .34em}.ho-purse{gap:.65em}
+ .ho-stats{font-size:.86em;padding:.45em 0}
+ .ho-frame{padding:.32em .1em}
+ .ho-title h2{font-size:1.13em}.ho-title .treasure-art{height:2em;width:2em}
+ .ho-stock{padding:.82em;gap:.52em}.ho-grid{min-height:7.8em;gap:.32em}
+ .ho-detail{padding-top:.5em}.ho-note{min-height:1.5em;font-size:.88em}
+ .ho-actions{margin-top:.54em;gap:.29em}.ho-op{padding:.25em .48em}
+ .ho-cap{font-size:.88em}
+}
+@media(max-height:500px) and (min-width:681px){
+ .ho-cap{display:none}.ho-rack{gap:.28em}
+ .ho-rack .ho-cell{width:min(5.3vw,11vh)}
+ html #drawer.armory.hoard .ar-model{bottom:2.7em}
+ .ho-rotate .ar-icon{width:2.3em;height:2.3em}
+ .ho-stats span{display:flex;flex-direction:column}.ho-stats span .ico{display:none}
+ .ho-stock{align-self:stretch}.ho-intro{gap:.58em}.ho-sigil{width:3.5em}
+ .ho-intro h3{font-size:1.07em}.ho-intro small,.ho-effect{font-size:.87em}
+ .ho-grid{grid-template-columns:repeat(8,minmax(0,1fr));min-height:6.8em}
+ .ho-title .ho-op{min-height:2em}.ho-tabs button{height:2.53em}
+}
+@media(max-width:680px){
+ html #drawer.armory.hoard,html.phone #drawer.armory.hoard{font-size:clamp(14px,3.8vw,16px)}
+ .ho-content{overflow:auto}
+ .ho-banner{gap:.35em;padding:.28em .25em;justify-content:space-between}
+ .ho-banner .badge{display:none}.ho-who h2{font-size:1.08em}
+ .ho-who small{font-size:.69em}.ho-purse{display:none}
+ .ho-level{font-size:.85em;width:8.45em;gap:.23em;flex:none;margin:0 0 0 auto}
+ .ho-banner .ar-x{margin:0}
+ .ho-tabs{gap:0}.ho-tabs button{flex:1;gap:.18em;min-width:0;flex-flow:column;letter-spacing:0;font-size:.78em;padding:.26em .14em;height:4.02em}
+ .ho-tabs .treasure-art,.ho-tabs button .ico{height:1.65em;width:1.65em}
+ .ho-points{position:absolute;right:.12em;top:.35em}
+ .ho-layout{height:auto;display:flex;flex-direction:column;gap:.66em;padding:.7em .25em 1.4em}
+ .ho-person{height:clamp(257px,40dvh,390px)}
+ .ho-stock{width:100%;padding:1em .74em;overflow:visible;gap:.65em}
+ .ho-cap{display:none}.ho-frame{padding:0 .58em .47em}.ho-rack{gap:.26em}
+ .ho-rack .ho-cell{width:clamp(39px,6.32dvh,62px)}
+ .ho-rotate{gap:.48em}.ho-rotate .ar-icon{width:2.35em;height:2.35em}
+ .ho-stats{font-size:.9em;padding:.46em 0}.ho-stats span{grid-template-columns:auto auto}.ho-stats span .ico{display:none}
+ .ho-stats b{grid-column:span 2}.ho-title h2{font-size:1.1em}
+ .ho-title .treasure-art{width:1.95em;height:1.95em}
+ .ho-grid{gap:.3em;min-height:0;max-height:26vh;overflow:auto}
+ .ho-title{gap:.4em}.ho-op{min-height:2.65em;padding:.39em .62em}
+ .ho-note{min-height:1em}.ho-detail{padding-top:.65em}.ho-actions{margin-top:.62em;gap:.3em}
+ .ho-intro{gap:.7em}.ho-intro h3{font-size:1.12em}
+ .ho-sigil{width:4em}.ho-intro small{font-size:.69em}
+}
+/* Each rack row keeps its own height, even in a scrollable full vault. */
+.ho-grid{display:flex;flex-flow:row wrap;align-items:flex-start;align-content:flex-start;--slots:6;--gap:.42em;gap:var(--gap)}
+.ho-grid .ho-cell{flex:none;width:calc((100% + var(--gap)) / var(--slots) - var(--gap));height:auto}
+.ho-grid .ho-cell:not(button){pointer-events:none}
+.ho-note{min-height:1.32em}
+.ho-stock{max-width:100%;width:100%}
+@media(min-width:681px) and (max-width:1070px),(max-height:630px){.ho-grid{--gap:.32em}}
+@media(max-height:500px) and (min-width:681px){.ho-grid{--slots:8}.ho-stock{gap:.43em}}
+@media(max-width:680px){
+ .ho-grid{--gap:.3em}
+ .ho-banner .ho-purse{display:none}
+ .ho-title .ho-purse{position:static;display:flex;gap:.45em;font-size:.78em}
+ .ho-title .ho-purse .ho-value{margin:0;color:#e3cca3;font-size:1em}
+ .ho-title .ho-purse .treasure-art{height:1.26em;width:1.26em}
+ .ho-title .ho-purse+.ho-op{margin-left:auto}
+ .ho-title{flex-wrap:wrap}
+ .ho-title .ho-purse{width:100%;order:4;justify-content:center;gap:1.5em}
+ .ho-person{height:clamp(253px,36dvh,385px)}
+ .ho-rack .ho-cell{width:clamp(37px,5.55dvh,60px)}
+ .ho-title .ho-purse .ho-value{font-size:1.12em}
+ .ho-op{padding:.32em .45em}
+}
+@media(min-width:681px){.ho-title .ho-purse{display:none}}
+@media(min-width:1071px) and (min-height:631px){
+ .ho-layout{padding-block:2.6vh}
+ .ho-stock{gap:.76em}
+ .ho-grid{max-height:39vh}
+}
+@media(min-width:681px) and (max-aspect-ratio:9/10){
+ .ho-person{align-self:center;height:min(60vh,58vw)}
+ .ho-rack .ho-cell{width:5.7vw}
+ .ho-stock{gap:1em}
+}

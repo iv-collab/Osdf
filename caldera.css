@@ -1,0 +1,56 @@
+/* The volcano clock remains visible when the objectives are collapsed. */
+#hud .lavaClock{
+ pointer-events:auto;display:inline-flex;align-items:center;gap:.65em;
+ position:relative;min-height:3.4em;margin:.08em 0 .55em 1.26em;padding:.35em .72em .35em .52em;
+ color:#f8dca6;border:1px solid #c39b60b8;border-left:3px solid #e98d40;
+ background:linear-gradient(106deg,#2c2020f2,#101b2af2 64%,#182433eb);
+ box-shadow:0 2px 6px #0005,inset 0 0 6px #cc8e371a;line-height:1.04
+}
+#hud .lavaClock svg{width:2.24em;flex:none;filter:drop-shadow(0 1px 3px #ef5c2038)}
+#hud .lavaClock span{display:grid;text-align:left;gap:.1em}
+#hud .lavaClock b{font:600 .94em var(--display);letter-spacing:.025em}
+#hud .lavaClock small{font-size:.92em;color:#e3c9ac}
+#hud .lavaClock strong{margin-left:.15em;font-size:1.25em;letter-spacing:.035em;color:#fff4d9;font-variant-numeric:tabular-nums}
+#hud .lavaClock:hover{border-color:#ffe289;background-color:#844929}
+#hud .lavaClock[data-phase=warning]{border-color:#ffb645;background:linear-gradient(112deg,#80341cf5,#361911ed)}
+#hud .lavaClock[data-phase=active]{border-color:#ff9151;background:linear-gradient(112deg,#972819f5,#431113ed);color:#fff3c9}
+.phone #hud .lavaClock{
+ position:absolute;right:var(--r);top:calc(var(--ceiling) + var(--t) + 10px);
+ margin:0;font-size:12px;min-height:44px
+}
+#mapNote{grid-column:1/-1;color:#f7d8ac;border-left:2px solid #cb8551;padding:.38em .7em;background:linear-gradient(90deg,#6a38263b,transparent);font-size:.94em}
+html:not(.phone) .lobby{max-height:96dvh;display:flex;flex-direction:column}
+html:not(.phone) .lobby-grid{overflow:auto;min-height:0}
+html:not(.phone) .lobby .setup{gap:.41em}
+html:not(.phone) .lobby .setting{min-height:2.27em}
+html:not(.phone) .lobby .setting>select{width:60%}
+html:not(.phone) .lobby .goal{padding-top:.6em}
+html.phone .setup .setting:has(#mapScale){grid-column:1/-1}
+@media (max-height:350px){.phone #hud .lavaClock{top:calc(var(--ceiling) + var(--t) + 4px);padding:.25em .48em;gap:.4em}}
+.phone #hud:has(.largeMap,.pPocket:not([hidden])) .lavaClock{display:none}
+@media (max-width:680px){
+ .phone #hud .lavaClock span{display:block}
+ .phone #hud .lavaClock #lavaState{display:none}
+ .phone #hud .lavaClock small{font-size:11px}
+ .phone #hud .lavaClock svg{width:1.55em}
+ .phone #hud .lavaClock{gap:4px;padding-inline:5px}
+ .phone #hud:has(.lavaClock) :is(.feed,.floating){max-width:calc(100vw - 212px);left:calc(50% - 14px)}
+}
+@media (max-width:440px){
+ .phone #hud .lavaClock{top:calc(var(--ceiling) + var(--t) + 88px)}
+ .phone #hud:has(.lavaClock) :is(.feed,.floating){max-width:calc(100vw - 125px);left:50%}
+}
+.atKey .volKey:before{content:"";width:1em;height:.9em;clip-path:polygon(40% 5%,65% 5%,100% 95%,0 95%);background:linear-gradient(#ff782a 45%,#8d5035 45%)}
+
+#hud .orders .cmd[data-act=mount]{background:linear-gradient(180deg,#60512f,#292318);border-color:#d6b16a}
+.phone #hud .pFoot .orders>.cmd[data-act=dismount] span:not(.pic){font-size:11.5px;letter-spacing:-.24px}
+@media (max-width:600px) and (min-height:570px){
+ .phone #hud .pFoot .orders:has(>.cmd[data-act=dismount]:first-child){grid-template-columns:minmax(53px,1.15fr) repeat(3,minmax(45px,1fr))}
+ .phone #hud .pFoot .orders>.cmd[data-act=dismount] span:not(.pic){max-width:100%;font-size:11px}
+}
+
+@media (min-width:880px) and (max-width:980px) and (max-height:520px){
+ .phone #hud .pFoot .orders:has(>.cmd[data-act=dismount])>.cmd,.phone #hud .pFoot .orders:has(>.cmd[data-act=mount])>.cmd{flex-basis:47px;min-width:46px}
+ .phone #hud .pFoot .orders>.cmd[data-act=dismount]{flex-grow:1.75;min-width:54px}
+}
+.phone body:has(#toast:not([hidden])) #hud .feed{visibility:hidden}

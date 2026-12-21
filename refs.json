@@ -1,0 +1,602 @@
+[
+  {
+    "url": "https://store.steampowered.com/app/1693250/Ancient_Wars_Sparta_Definitive_Edition",
+    "title": "Ancient Wars: Sparta Definitive Edition (Steam)",
+    "available": true,
+    "topic": "Skirmish design",
+    "use": "A siege requires a mix of troops. Weather changes the value of ranged weapons and the best moment to attack."
+  },
+  {
+    "url": "https://store.steampowered.com/app/1466860/Age_of_Empires_IV_Anniversary_Edition/",
+    "title": "Age of Empires IV: Anniversary Edition (Steam)",
+    "available": true,
+    "topic": "Skirmish design",
+    "use": "Mining and artillery bonuses give nations different routes to victory."
+  },
+  {
+    "url": "https://store.steampowered.com/app/1363080/Manor_Lords/",
+    "title": "Manor Lords (Steam)",
+    "available": true,
+    "topic": "Skirmish design",
+    "use": "Place farms and workshops around a settlement’s trade routes. Spring rain helps crops, while snow tests supplies."
+  },
+  {
+    "url": "https://ageofempires.fandom.com/wiki/Building_(Age_of_Empires_IV)",
+    "title": "AoE IV wiki: Building",
+    "available": false,
+    "topic": "Economy and research",
+    "use": "The design notes use this source for castle durability, construction time and garrison size."
+  },
+  {
+    "url": "https://ageofempires.fandom.com/wiki/Age_of_Empires_IV:_Anniversary_Edition",
+    "title": "AoE IV wiki: Anniversary Edition",
+    "available": false,
+    "topic": "Economy and research",
+    "use": "The design notes use this source to compare national units, available resources and building roles."
+  },
+  {
+    "url": "https://en.namu.wiki/w/%EC%97%90%EC%9D%B4%EC%A7%80%20%EC%98%A4%EB%B8%8C%20%EC%97%A0%ED%8C%8C%EC%9D%B4%EC%96%B4%204/%EA%B1%B4%EB%AC%BC",
+    "title": "Namu wiki: AoE IV buildings",
+    "available": true,
+    "topic": "Economy and research",
+    "use": "Group construction choices by economy, military and defence. Damage should be visible before a structure falls."
+  },
+  {
+    "url": "https://en.namu.wiki/w/%EC%97%90%EC%9D%B4%EC%A7%80%20%EC%98%A4%EB%B8%8C%20%EC%97%A0%ED%8C%8C%EC%9D%B4%EC%96%B4%204/%EA%B8%B0%EC%88%A0",
+    "title": "Namu wiki: AoE IV technologies",
+    "available": true,
+    "topic": "Economy and research",
+    "use": "Connect shared research to the workshop that performs it. Distinguish national advances in the technology list."
+  },
+  {
+    "url": "https://aoe4guides.com/",
+    "title": "aoe4guides.com (build orders, economy, politics)",
+    "available": true,
+    "topic": "Economy and research",
+    "use": "Show the first steps of a build order while the player can still see the settlement."
+  },
+  {
+    "url": "https://forums.ageofempires.com/t/architecture-in-aoe-iv/127593",
+    "title": "Forum: Architecture in AoE IV",
+    "available": true,
+    "topic": "Economy and research",
+    "use": "Reserve elaborate stone tracery and tall chimneys for later architectural periods."
+  },
+  {
+    "url": "https://aoe4world.com/explorer/units",
+    "title": "aoe4world explorer: units",
+    "available": true,
+    "topic": "Economy and research",
+    "use": "Organise units by nation and role so players can compare strengths and counters."
+  },
+  {
+    "url": "https://aoe4world.com/explorer/buildings",
+    "title": "aoe4world explorer: buildings",
+    "available": true,
+    "topic": "Economy and research",
+    "use": "Link buildings to the factions that can construct them."
+  },
+  {
+    "url": "https://aoe4world.com/explorer/technologies",
+    "title": "aoe4world explorer: technologies",
+    "available": true,
+    "topic": "Economy and research",
+    "use": "Keep upgrades searchable beside the units and buildings they affect."
+  },
+  {
+    "url": "https://github.com/aoe4world/data",
+    "title": "aoe4world data repository (GitHub)",
+    "available": true,
+    "topic": "Economy and research",
+    "use": "Use a shared data table for costs, production requirements and the tooltips that explain them."
+  },
+  {
+    "url": "https://mikeycheese.artstation.com/projects/elBwEY",
+    "title": "Byzantine buildings (mikeycheese)",
+    "available": true,
+    "topic": "Regional architecture",
+    "use": "Separate a masonry civic complex from its lower red-roofed neighbours with a green forecourt."
+  },
+  {
+    "url": "https://mikeycheese.artstation.com/projects/zPlDbq",
+    "title": "Japanese buildings (mikeycheese)",
+    "available": true,
+    "topic": "Regional architecture",
+    "use": "Set dark sloping roofs against spring foliage and a rocky shoreline."
+  },
+  {
+    "url": "https://mikeycheese.artstation.com/projects/rJ39xJ",
+    "title": "Malian buildings (mikeycheese)",
+    "available": true,
+    "topic": "Regional architecture",
+    "use": "Group earth-toned courtyard buildings around a dry, open common."
+  },
+  {
+    "url": "https://mikeycheese.artstation.com/projects/GeQeed",
+    "title": "Ottoman buildings (mikeycheese)",
+    "available": true,
+    "topic": "Regional architecture",
+    "use": "Use a pale perimeter wall to draw the outline of an administrative compound."
+  },
+  {
+    "url": "https://mikeycheese.artstation.com/projects/8b88ZE",
+    "title": "Brick material",
+    "available": true,
+    "topic": "Materials",
+    "use": "Vary the warmth of individual bricks and run a contrasting band just below the parapet."
+  },
+  {
+    "url": "https://mikeycheese.artstation.com/projects/04QK8G",
+    "title": "Wood and plaster",
+    "available": true,
+    "topic": "Materials",
+    "use": "Pair broad patterned plaster walls with close-set wooden poles."
+  },
+  {
+    "url": "https://mikeycheese.artstation.com/projects/lDkQ8z",
+    "title": "Metal roof and brick",
+    "available": true,
+    "topic": "Materials",
+    "use": "Copper roof panels catch the light above coarse reddish masonry."
+  },
+  {
+    "url": "https://mikeycheese.artstation.com/projects/n0kGO4",
+    "title": "Ceramic shingles",
+    "available": true,
+    "topic": "Materials",
+    "use": "Break a blue-grey ceramic roof into small overlapping scales."
+  },
+  {
+    "url": "https://mikeycheese.artstation.com/projects/49GQqn",
+    "title": "Wood shingles",
+    "available": true,
+    "topic": "Materials",
+    "use": "Stagger the seams of timber shingles and vary their weathering by row."
+  },
+  {
+    "url": "https://mikeycheese.artstation.com/projects/49K3rn",
+    "title": "Brick with trims",
+    "available": true,
+    "topic": "Materials",
+    "use": "Blue trim above pale bricks makes the upper edge easier to read at a distance."
+  },
+  {
+    "url": "https://mikeycheese.artstation.com/projects/9LAZN",
+    "title": "Spice Mech (material quality)",
+    "available": true,
+    "topic": "Materials",
+    "use": "On siege engines, use dark metal fasteners and broad painted surfaces to separate moving parts."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/GeAbRN",
+    "title": "AoE IV building models (Rus sheets)",
+    "available": true,
+    "topic": "Buildings and props",
+    "use": "A broad roof and a separate gateway make a compound legible even at map scale."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/m8R6b8",
+    "title": "Japanese environment art",
+    "available": true,
+    "topic": "Buildings and props",
+    "use": "Overlapping roof tiers with lifted eaves mark the most important structure in a courtyard."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/blwEoa",
+    "title": "Byzantine environment art",
+    "available": true,
+    "topic": "Buildings and props",
+    "use": "Group a tall central dome with lower curved vaults on a banded masonry base."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/VJXy64",
+    "title": "Malian buildings",
+    "available": true,
+    "topic": "Buildings and props",
+    "use": "Use a tapering earth tower, rounded battlements and projecting beams for a Sahel gate."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/lDPyJa",
+    "title": "French environment art",
+    "available": true,
+    "topic": "Buildings and props",
+    "use": "Cluster slender spires around the tallest roof to give a religious building a distinct skyline."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/GaglrW",
+    "title": "Construction and destruction models",
+    "available": true,
+    "topic": "Buildings and props",
+    "use": "Leave rafters exposed during construction and retain broken timbers after a collapse."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/q96eNP",
+    "title": "Town centers (AoE III DE)",
+    "available": true,
+    "topic": "Buildings and props",
+    "use": "A taller central tower helps players locate the town centre among similar rooftops."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/Omgk36",
+    "title": "English buildings",
+    "available": true,
+    "topic": "Buildings and props",
+    "use": "Frame a broad fortress with repeated round brick towers and a contrasting roof edge."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/vDWR1x",
+    "title": "Sultans Ascend environment art",
+    "available": true,
+    "topic": "Buildings and props",
+    "use": "A line of bright fabric awnings along an open yard identifies a market."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/ykzWO5",
+    "title": "DLC buildings (AoE III DE)",
+    "available": true,
+    "topic": "Buildings and props",
+    "use": "Set a vaulted hall against a tall square tower to distinguish a fortified sanctuary."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/nY610O",
+    "title": "Buildings and workshops",
+    "available": true,
+    "topic": "Buildings and props",
+    "use": "Paired stone chimneys rise above irregular red roof tiles on a large workshop."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/VJDkOb",
+    "title": "Buildings and props",
+    "available": true,
+    "topic": "Buildings and props",
+    "use": "Use a projecting balcony or a striped awning to identify an entrance from above."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/9EoBrL",
+    "title": "Byzantine units",
+    "available": true,
+    "topic": "Units and equipment",
+    "use": "A smooth helmet above a cloth face covering creates a distinct infantry profile."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/m82GZy",
+    "title": "Malian units",
+    "available": true,
+    "topic": "Units and equipment",
+    "use": "Layer wrapped cloth over light clothing and keep the belt visible between folds."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/Jv6qEm",
+    "title": "Ottoman units",
+    "available": true,
+    "topic": "Units and equipment",
+    "use": "A tall plume and a wide belt distinguish an elite guard from a levy."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/g2GVRe",
+    "title": "Armour and weapons",
+    "available": true,
+    "topic": "Units and equipment",
+    "use": "Stack small shoulder plates and reserve a gold crest for ceremonial armour."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/1n5DAZ",
+    "title": "Genoese crossbowman model",
+    "available": true,
+    "topic": "Units and equipment",
+    "use": "A tall painted shield can identify a crossbow team even while the weapon is lowered."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/AZQ5NN",
+    "title": "AoE IV units (military order)",
+    "available": true,
+    "topic": "Units and equipment",
+    "use": "Use a broad surcoat and a prominent helmet to mark an order knight."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/1xvD2e",
+    "title": "AoE IV outfits",
+    "available": true,
+    "topic": "Units and equipment",
+    "use": "Large shoulder caps and a heavy chest plate make an armoured unit look broader."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/a08YZz",
+    "title": "Outsourcing unit work",
+    "available": true,
+    "topic": "Units and equipment",
+    "use": "Vary hats, belts and tunics to distinguish roles while retaining a shared body rig."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/18BZR3",
+    "title": "Asian assets (AoE III DE)",
+    "available": true,
+    "topic": "Units and equipment",
+    "use": "Accent the ridge and eaves of a hall with warm metal trim."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/eROXBD",
+    "title": "Regional levy armour sets",
+    "available": true,
+    "topic": "Regional armour",
+    "use": "Different helmet outlines and a common sash tie regional levies to the same army."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/1NJwEe",
+    "title": "Modular elite armour and weapons",
+    "available": true,
+    "topic": "Regional armour",
+    "use": "Carry a single metal accent across interchangeable helmets, breastplates and weapons."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/d05BYJ",
+    "title": "Manor peasants (tint zones)",
+    "available": true,
+    "topic": "Regional armour",
+    "use": "Give civilian clothing separate hood and tunic colours so the team tint stays legible."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/14vGJK",
+    "title": "Manor lord with cape",
+    "available": true,
+    "topic": "Regional armour",
+    "use": "A contrasting mantle and headdress distinguish a ruler from nearby workers."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/Le6W1A",
+    "title": "Manor retinue soldiers",
+    "available": true,
+    "topic": "Regional armour",
+    "use": "Show the weight of a retainer’s equipment with either a cloth coat or a metal breastplate."
+  },
+  {
+    "url": "https://carlos_lundhall.artstation.com/projects/LBQnr",
+    "title": "Late-medieval infantry · Carlos Lundhall",
+    "available": true,
+    "topic": "Regional armour",
+    "use": "Use vertical polearms and brightly divided tunics to make infantry ranks easy to count.",
+    "fallback": "https://www.artstation.com/artwork/LBQnr"
+  },
+  {
+    "url": "https://carlos_lundhall.artstation.com/projects/g2D0VG",
+    "title": "Western European and Viking units · Carlos Lundhall",
+    "available": true,
+    "topic": "Regional armour",
+    "use": "A cylindrical great helm and mail collar give western heavy troops a compact profile.",
+    "fallback": "https://www.artstation.com/artwork/g2D0VG"
+  },
+  {
+    "url": "https://www.artstation.com/artwork/EzrOB2",
+    "title": "Iberian soldier",
+    "available": true,
+    "topic": "Regional armour",
+    "use": "An elongated shield with a raised spine provides a large area for an original team motif."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/XJyx5L",
+    "title": "Iberian soldier (detail)",
+    "available": true,
+    "topic": "Regional armour",
+    "use": "Concentric shield rings and a bronze boss catch light when a soldier turns."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/8vwAGE",
+    "title": "Roman soldier armour and cape",
+    "available": true,
+    "topic": "Ancient and elite armour",
+    "use": "Let a cape fall from one shoulder over segmented Roman armour."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/Ado5",
+    "title": "Elite hoplite guard",
+    "available": true,
+    "topic": "Ancient and elite armour",
+    "use": "Use a tall crest and a broad polished shield for an elite spearman."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/4mvoW",
+    "title": "Greek officer's helmet",
+    "available": true,
+    "topic": "Ancient and elite armour",
+    "use": "A transverse helmet crest makes an officer easy to find in a packed formation."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/xznXeO",
+    "title": "Ancient Greek warrior set",
+    "available": true,
+    "topic": "Ancient and elite armour",
+    "use": "Contrast a bronze helmet rim with a dark band around the eyes."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/4JG1",
+    "title": "Hoplite",
+    "available": true,
+    "topic": "Ancient and elite armour",
+    "use": "Keep a hoplite’s helmet, shield and cloak visible from different camera angles."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/3oXGz2",
+    "title": "Ancient Greek warrior set (2)",
+    "available": true,
+    "topic": "Ancient and elite armour",
+    "use": "A wider crest and heavier weapon can distinguish a veteran at long range."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/o8X44",
+    "title": "Ancient Greek warrior set (3)",
+    "available": true,
+    "topic": "Ancient and elite armour",
+    "use": "Pair a dark round shield with a bright shoulder cloak to anchor a defensive line."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/PNa84",
+    "title": "Ancient Greek warrior set (4)",
+    "available": true,
+    "topic": "Ancient and elite armour",
+    "use": "An archer’s extended bow arm and drawn elbow should remain distinct in profile."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/z6J8q",
+    "title": "Ancient Greek warrior set (5)",
+    "available": true,
+    "topic": "Ancient and elite armour",
+    "use": "Use repeated horizontal bands of metal to show segmented body armour."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/rR1mQm",
+    "title": "Spartan war hero fan art",
+    "available": true,
+    "topic": "Ancient and elite armour",
+    "use": "A strongly outlined mantle and bright chest plate make a commander visible in a crowd."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/B3rql8",
+    "title": "Scythian warrior concept",
+    "available": true,
+    "topic": "Ancient and elite armour",
+    "use": "A pointed helmet with a fur collar differentiates a steppe scout from regular cavalry."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/m8N3m1",
+    "title": "Corinthian helmet study",
+    "available": true,
+    "topic": "Ancient and elite armour",
+    "use": "Define the open face of a bronze helmet with strong cheek guards and a dark crest."
+  },
+  {
+    "url": "https://www.artstation.com/artwork/nJeOy9",
+    "title": "Heavy plate armour and weapons set",
+    "available": true,
+    "topic": "Ancient and elite armour",
+    "use": "Heavy infantry can share a plate harness while axe heads and spear tips distinguish roles."
+  },
+  {
+    "url": "https://claude.ai/artifact/XtBP8m18deC6yg6htVgYJZ",
+    "title": "Original visual codex",
+    "available": false,
+    "topic": "Codex",
+    "use": "The uploaded HTML supplies the illustrated catalogue, descriptions and stat tables. The public link returned only the artifact viewer."
+  },
+  {
+    "url": "https://www.youtube.com/watch?v=BiC249vXiIo",
+    "title": "Video reference 1 · BiC249vXiIo",
+    "topic": "Video references",
+    "available": false,
+    "video": true,
+    "use": "Supplied YouTube link. Video playback was unavailable during development."
+  },
+  {
+    "url": "https://www.youtube.com/watch?v=oX-AiFUz9ao",
+    "title": "Video reference 2 · oX-AiFUz9ao",
+    "topic": "Video references",
+    "available": false,
+    "video": true,
+    "use": "Supplied YouTube link. Video playback was unavailable during development."
+  },
+  {
+    "url": "https://carlos_lundhall.artstation.com/projects/xJVdmE?album_id=71190",
+    "fallback": "https://www.artstation.com/artwork/xJVdmE",
+    "title": "Carlos Lundhall · Crusader Kings 3 Portrait Assets",
+    "topic": "Court and heraldry",
+    "available": true,
+    "use": "Cloth patterns, mail collars and distinctive hair identify the court at a glance. Choose an original portrait in New Skirmish. Press L to manage a ruler during play."
+  },
+  {
+    "url": "https://www.stronghold4.com/",
+    "title": "Stronghold 4 · Official gallery",
+    "topic": "Castles and terrain",
+    "available": true,
+    "use": "The gallery inspired the clipped corners, flanking towers and open country around the fortified town. Choose Castle town on Crowncliff to inspect the continuous wall walk."
+  },
+  {
+    "url": "https://ageofempires.fandom.com/wiki/Sheep",
+    "title": "Sheep · Age of Empires Wiki",
+    "topic": "Wildlife and food",
+    "available": false,
+    "use": "Flocks graze in pasture. Send a worker to gather food close to your settlement."
+  },
+  {
+    "url": "https://ageofempires.fandom.com/wiki/Deer",
+    "title": "Deer · Age of Empires Wiki",
+    "topic": "Wildlife and food",
+    "available": false,
+    "use": "Approaching a herd can alarm neighbouring deer. Watch the wood line as the herd scatters."
+  },
+  {
+    "url": "https://ageofempires.fandom.com/wiki/Fishing",
+    "title": "Fishing · Age of Empires Wiki",
+    "topic": "Wildlife and food",
+    "available": false,
+    "use": "Fish feed and surface along the channel. Boats can harvest a shoal while workers fish from shore or through ice."
+  },
+  {
+    "url": "https://store.steampowered.com/app/1466860/Age_of_Empires_IV_Anniversary_Edition/?l=french",
+    "title": "Age of Empires IV · French Steam gallery",
+    "topic": "Landscape and materials",
+    "available": true,
+    "use": "Long lines of shields, bright team colour and different roof silhouettes distinguish armies and districts in wide views. In Empire Skirmish, look for matching saddle cloths and shields."
+  },
+  {
+    "url": "https://www.ageofempires.com/games/age-of-empires-iv/",
+    "title": "Age of Empires IV · Civilizations",
+    "topic": "Landscape and materials",
+    "available": true,
+    "use": "Regional materials and clothing give each army a distinct silhouette. Compare the mounted French and the Rus in the same era."
+  },
+  {
+    "url": "https://manorlords.com/",
+    "title": "Manor Lords · Towns and seasons",
+    "topic": "Landscape and materials",
+    "available": true,
+    "use": "Follow the village roads as they bend towards the fields. Timber, plaster and the changing colour of the ground tie farms to the season."
+  },
+  {
+    "url": "https://steamcommunity.com/app/1363080",
+    "title": "Manor Lords · Steam community",
+    "topic": "Landscape and materials",
+    "available": true,
+    "use": "Player views highlight the importance of settlement scale. Compare the height of cottages and gates, then follow the streets towards the central hall."
+  },
+  {
+    "url": "https://store.steampowered.com/app/1363080/Manor_Lords/",
+    "title": "Manor Lords · Steam gallery",
+    "topic": "Landscape and materials",
+    "available": true,
+    "use": "The changing light on grass, stone, water and winter roads inspired a material pass with fine surface relief and softer contact shadows."
+  },
+  {
+    "url": "https://steamcommunity.com/app/1363080/screenshots/",
+    "title": "Manor Lords · Player screenshots",
+    "topic": "Landscape and materials",
+    "available": true,
+    "use": "Misty valleys and sheltered riverside farms show how quiet backgrounds help the edge of a forest and the silhouette of a tower read from afar."
+  },
+  {
+    "url": "https://polyhaven.com/license",
+    "title": "Poly Haven · CC0 textures",
+    "topic": "Landscape and materials",
+    "available": true,
+    "use": "The high-detail renderer layers 2K surface scans over the procedural landscape and architecture. Textures by Amal Kumar, Charlotte Baglioni, Rob Tuytel. The maps are stored in the game and work offline."
+  },
+  {
+    "url": "https://store.steampowered.com/app/2153760/Stronghold_4/",
+    "title": "Stronghold 4 · Castle economy and siegecraft",
+    "available": true,
+    "topic": "Settlement planning",
+    "use": "A castle depends on the town behind it. Defend food stores and workshop access as well as gates."
+  },
+  {
+    "url": "https://stronghold4wiki.com/guides/castle-economy/",
+    "title": "Stronghold 4 Wiki · Castle economy",
+    "available": true,
+    "topic": "Settlement planning",
+    "use": "Workers, food, taxes and popularity form a cycle. Watch the loyalty forecast before increasing a levy."
+  },
+  {
+    "url": "https://stronghold4wiki.com/guides/beginner/",
+    "title": "Stronghold 4 Wiki · Beginner guide",
+    "available": true,
+    "topic": "Settlement planning",
+    "use": "Practice the opening in Free build. Test the distance between a forest, a lumber camp and your gate before facing a rival."
+  }
+]

@@ -1,0 +1,217 @@
+import {catalogue,traits,supply,salvageMats} from './stock.js'
+import {items} from './world.js'
+
+// Personal possessions are separate from a worker's current resource load.
+export function canPack(u){
+ const i=items[u?.def]
+ return !!(i&&u.kind==='u'&&!i.ship&&!i.siege&&!['wagon','ox'].includes(i.i))
+}
+export const xpSteps=[0,30,70,120,180,250,330,420,520,630,750,880]
+export const packXP=u=>u?.packXP??Math.min(880,(u?.kills||0)*25)
+export const packLevel=u=>xpSteps.filter(x=>packXP(u)>=x).length
+export const bagSize=u=>12+Math.floor(packLevel(u)/4)*4
+export const vaultSize=p=>36+24*(p.counts?.Storehouse||0)
+export const grades=['Common','Fine','Rare','Mythic']
+export const ink=['#d3c7b1','#70cfde','#ca9bff','#ffbf56']
+export const slots={head:'Head',chest:'Chest',hands:'Hands',feet:'Feet',weapon:'Weapon',neck:'Neck',back:'Cloak',ring:'Ring',stone:'Crystal',offhand:'Shield'}
+const gear=(name,slot,stat,value,price,second,amount)=>({name,slot,price,stats:{[stat]:value,...(second?{[second]:amount}:{})}})
+export const wares={
+ ...catalogue,
+ blade:gear('Oathkeeper','weapon','attack',.11,65),
+ axe:gear('Wolf axe','weapon','attack',.15,78),
+ bow:gear('Ash longbow','weapon','attack',.075,68,'haste',.04),
+ pike:gear('Thorn pike','weapon','attack',.095,72,'armor',1),
+ hammer:gear('Iron maul','weapon','attack',.085,55,'gather',.08),
+ tools:gear('Gatherer’s tools','weapon','gather',.16,42),
+ helm:gear('Sentinel helm','head','armor',2,45),
+ mail:gear('Riveted mail','chest','armor',3,90,'guard',.025),
+ shield:gear('Round shield','offhand','armor',2,58,'guard',.035),
+ gloves:gear('Leather grips','hands','haste',.045,46,'gather',.065),
+ boots:gear('Trail boots','feet','speed',.085,40),
+ ring:gear('Amber signet','ring','attack',.045,80,'gather',.055),
+ pendant:gear('Stag pendant','neck','guard',.048,82),
+ cloak:gear('Ranger’s cloak','back','speed',.052,62,'armor',1),
+ crystal:gear('Veil crystal','stone','haste',.05,30),
+ ruby:gear('Ember crystal','stone','attack',.085,72),
+ frost:gear('Frost crystal','stone','guard',.061,72),
+ tonic:{name:'Healing draught',price:25,info:'Restores 40% of maximum life and cures sickness.'},
+ relic:{name:'Lost idol',price:180,info:'Sell to the quartermaster or salvage for Veil crystals.'}
+}
+export const stockList=Object.keys(wares).filter(k=>k!=='relic'&&!catalogue[k])
+export const boostNames={crit:'Critical chance',pierce:'Armour piercing',armor:'Armour',attack:'Attack',speed:'Move speed',gather:'Work speed',guard:'Damage reduction',haste:'Faster attacks'}
+export function effects(item){
+ const d=wares[item.key],mult=1+.32*item.quality+.085*(item.level-1)+.27*item.plus
+ const out={}
+ for(const [k,v] of Object.entries(d.stats||{}))out[k]=k==='armor'?Math.round(v*mult):Math.round(v*mult*1000)/1000
+ if(d.slot&&d.slot!=='siege')for(const {key,value} of traits(item))out[key]=Math.round(((out[key]||0)+value/100)*1000)/1000
+ return out
+}
+export function mint(s,key,quality=0,level=1){
+ const id=s.nextTreasure=(s.nextTreasure||0)+1
+ return {id,key,quality,level,plus:0}
+}
+export function setupPacks(s){
+ const p=s.players[0]
+ if(!p)return
+ if(!p.forge)supply(p,{dust:18,shard:8,energy:3,flame:0,essence:1,spark:0})
+ const legacy=!p.vault
+ if(legacy)p.vault=[mint(s,'mail',1),mint(s,'frost',1),mint(s,'pendant',2,3),mint(s,'axe',2,2),mint(s,'crystal'),mint(s,'crystal'),mint(s,'tonic')]
+ let firstWorker=true
+ for(const u of s.things){
+  if(u.kind==='corpse'&&u.loot&&!u.gone&&!u.spoils)makeLoot(s,u)
+  if(!canPack(u)||u.team!==0)continue
+  u.bag??=[];u.worn??={};u.packXP??=packXP(u)
+  if(!legacy)continue
+  if(u.hero||u.royal){
+   const key=u.range>4?'bow':u.royal?'pike':'blade'
+   u.bag.push(mint(s,key,1),mint(s,'helm'),mint(s,'boots'),mint(s,'ruby',1),mint(s,'crystal'),mint(s,'tonic'),mint(s,'ring',2,2))
+  }else if(firstWorker&&items[u.def].civ){
+   firstWorker=false
+   u.bag.push(mint(s,'tools',1),mint(s,'gloves'),mint(s,'tonic'),mint(s,'crystal'))
+  }else u.bag.push(mint(s,items[u.def].civ?'tools':'shield'))
+ }
+}
+// Earn experience without changing the existing kill ranks or their bonuses.
+export function gainXP(u,amount){
+ if(!canPack(u)||u.hp<=0||!amount)return false
+ const before=packLevel(u)
+ u.packXP=Math.min(880,packXP(u)+amount)
+ return packLevel(u)>before
+}
+// Loot uses its own deterministic rolls so picking it up never changes map RNG.
+export function makeLoot(s,v){
+ if(v.spoils)return
+ const d=items[v.def]
+ const drops=v.spoils=[...(v.bag||[]),...Object.values(v.worn||{}).filter(Boolean)]
+ v.bag=[];v.worn={}
+ let seed=((s.cfg.seed||17)^Math.imul(v.id,2654435761))>>>0
+ const roll=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const pick=keys=>keys[Math.floor(roll()*keys.length)]
+ const elite=v.hero||v.royal||v.veteran||v.guard||v.kills>=5
+ const level=Math.min(12,Math.max(packLevel(v),1+Math.floor(((v.era||1)-1)/2)))
+ const q=roll(),quality=q<(elite?.25:.035)?3:q<(elite?.82:.18)?2:q<.55||v.gear>0?1:0
+ const weapon=d.civ?'tools':d.siege||d.ship?'hammer':v.range>4?'bow':d.role==='spear'?'pike':v.viking?'axe':'blade'
+ if(!drops.some(t=>wares[t.key]?.slot==='weapon'))drops.push(mint(s,weapon,quality,level))
+ const extra=pick(['helm','mail','shield','boots','gloves','ring','pendant','cloak'])
+ if(!d.civ||elite)drops.push(mint(s,extra,Math.max(0,quality-(roll()<.6?1:0)),level))
+ drops.push(mint(s,'crystal'))
+ const stone={Fire:'ruby',Ice:'frost',Power:'crystal'}[v.gem]
+ if(stone||elite)drops.push(mint(s,stone||pick(['frost','ruby']),Math.max(1,quality),level))
+ if(roll()<.25)drops.push(mint(s,'tonic'))
+ if(elite||roll()<.07)drops.push(mint(s,'relic',elite?2:1))
+ if(!d.civ&&v.team!==0){
+  const strong=elite||quality>=2||v.gear>0||v.era>=3
+  v.reagents={dust:1,...(roll()<.35?{shard:1}:{}),...(strong?{energy:1}:{}),...(strong&&roll()<.4?{essence:1}:{}),...(strong&&!v.hero&&!v.royal&&(elite||roll()<.5)?{flame:1}:{})}
+ }
+}
+export function recoverLoot(s,p,u,v){
+ if(!canPack(u)||!v||v.gone||v.kind!=='corpse')return ''
+ if(!v.spoils&&v.loot)makeLoot(s,v)
+ const gold=v.loot||0,share=p.court?Math.floor(gold/4):0
+ if(gold){p.stock.gold+=gold-share;if(share)p.court.purse+=share;v.loot=0}
+ const bag=u.bag??=[],pile=v.spoils||[],n=Math.max(0,Math.min(pile.length,bagSize(u)-bag.length))
+ bag.push(...pile.splice(0,n))
+ const up=gainXP(u,(gold?8:0)+n*3)
+ const msg=[]
+ if(v.reagents){
+   supply(p,v.reagents)
+   msg.push(v.reagents.flame?'Vital Flame + materials':'Forge materials')
+   delete v.reagents
+ }
+ if(gold)msg.push(gold+' gold ('+share+' personal)')
+ if(n)msg.push(n+' item'+(n>1?'s':'')+' in bag')
+ if(up)msg.push('Level '+packLevel(u))
+ if(pile.length)msg.push('Bag full · '+pile.length+' left on the field')
+ return msg.join(' · ')
+}
+export function sale(item){
+ if(catalogue[item.key])return Math.floor(catalogue[item.key].price*.48+item.plus*6+(item.raised?9:0)+(item.conversion||0)*8)
+ return Math.max(1,Math.floor(wares[item.key].price*(.46+.33*item.quality+.06*(item.level-1)+item.plus*.19)))
+}
+export function purchase(p,key){return Math.ceil(wares[key].price*(p.counts?.Market?1:1.2))}
+export function temperCost(p,item){
+ let level=item.plus+1
+ return {gold:level*(p.counts?.Forge||p.counts?.['Imperial Forge']?12:18),iron:level*6,crystal:level}
+}
+export const salvageYield=t=>t.key==='relic'?3+t.quality:1+t.quality
+export const crystals=(p,u,except)=>[...(u.bag||[]),...p.vault].filter(t=>t.key==='crystal'&&t.id!==except)
+export function locate(p,u,id){
+ for(const [where,list] of [['bag',u.bag||[]],['vault',p.vault],['worn',Object.values(u.worn||{})]]){
+   const item=list.find(t=>t.id===id)
+   if(item)return {where,list,item}
+ }
+}
+// Validate against the live owner and actual item ID. No resources are spent
+// before capacity, slot, level and material checks have succeeded.
+export function transact(s,p,u,verb,id){
+ if(!canPack(u)||u.hp<=0||u.team!==p.id||s.index.get(u.id)!==u)return 'Choose a living soldier or worker.'
+ const bag=u.bag??=[],worn=u.worn??={},vault=p.vault
+ const full=bag.length>=bagSize(u),noRoom='Bag full · Store an item in the vault.'
+ if(verb==='buy'){
+   if(!stockList.includes(id))return 'Unavailable'
+   if(full)return noRoom
+   const price=purchase(p,id)
+   if(p.stock.gold<price)return 'Not enough gold.'
+   p.stock.gold-=price;bag.push(mint(s,id));return ''
+ }
+ const found=locate(p,u,id)
+ if(!found)return 'Item no longer held.'
+ const {where,item,list}=found,{slot}=wares[item.key],i=list.indexOf(item)
+ const on=where==='worn'
+ const remove=()=>{if(on)delete worn[slot];else list.splice(i,1)}
+ switch(verb){
+ case 'equip':
+  if(on||!slot)return 'Cannot equip this item.'
+  if(item.level>packLevel(u))return 'Requires level '+item.level+'.'
+  if(worn[slot])list[i]=worn[slot];else remove()
+  worn[slot]=item;break
+ case 'remove':
+  if(!on)return 'Item is not worn.'
+  if(full)return noRoom
+  remove();bag.push(item);break
+ case 'store':
+  if(where==='vault')return 'Already stored.'
+  if(vault.length>=vaultSize(p))return 'Vault full · Build a storehouse for 24 slots.'
+  remove();vault.push(item);break
+ case 'take':
+  if(where!=='vault')return 'Choose an item in the vault.'
+  if(full)return noRoom
+  remove();bag.push(item);break
+ case 'sell':
+  if(on)return 'Unequip before selling.'
+  remove();p.stock.gold+=sale(item);break
+ case 'salvage':{
+   if(on||item.key==='crystal'||item.key==='tonic')return 'Cannot salvage this item.'
+   const count=salvageYield(item)
+   if(vault.length+count-(where==='vault'?1:0)>vaultSize(p))return 'Make room in the vault for crystals.'
+   remove();supply(p,salvageMats(item))
+   for(let j=0;j<count;j++)vault.push(mint(s,'crystal'))
+   break
+ }
+ case 'use':
+  if(item.key!=='tonic')return 'Choose a healing draught.'
+  if(u.hp>=u.max&&!(u.sick>s.time)&&!u.exposure)return 'Already in good health.'
+  remove();u.hp=Math.min(u.max,u.hp+Math.ceil(.4*u.max));u.sick=0;u.exposure=null;break
+ case 'temper':{
+   if(!slot||item.plus>=3)return 'Cannot upgrade this item further.'
+   const cost=temperCost(p,item)
+   if(p.stock.gold<cost.gold||p.stock.iron<cost.iron)return 'Not enough gold or iron.'
+   const stones=crystals(p,u,id).sort((a,b)=>a.quality-b.quality||a.plus-b.plus||a.level-b.level)
+   if(stones.length<cost.crystal)return 'Need '+cost.crystal+' spare Veil crystal'+(cost.crystal>1?'s.':'.')
+   const used=new Set(stones.slice(0,cost.crystal))
+   for(const src of [bag,vault])for(let j=src.length-1;j>=0;j--)if(used.has(src[j]))src.splice(j,1)
+   p.stock.gold-=cost.gold;p.stock.iron-=cost.iron;item.plus++
+   break
+ }
+ default:return 'Unknown action.'
+ }
+ return ''
+}
+
+// A peaceful departure returns the household's possessions, even when a
+// storehouse has been lost. The vault stays closed to deposits until cleared.
+export function returnGear(p,u){
+ if(!p.vault||p.id!==u.team)return
+ p.vault.push(...(u.bag||[]), ...Object.values(u.worn||{}).filter(Boolean))
+ u.bag=[];u.worn={}
+}

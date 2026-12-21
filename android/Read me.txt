@@ -1,0 +1,118 @@
+EMPIRE SKIRMISH
+Android 12 or later   /   Version 2.8.0   /   Build 20800   /   Folk
+
+INSTALL OR UPDATE
+Save the battle before closing the earlier app. On the same device and
+Android profile, open the new APK and choose Update. If this
+is your first installation, choose Install. Only install software from a
+source you trust. This game works offline and requests no app permissions.
+
+Choose Continue to reopen an existing match. The save stays in the app on
+this device. Uninstalling or clearing app data deletes local saves. If an
+update fails, keep the old app installed while you check the Android version,
+available space and the source of the new APK.
+
+NAVIGATION
+Full navigation is the default. Tap Heroes to open the roster.
+Tap Short for more map space, then Full to restore the extra controls.
+You can also choose Full or Short under Settings > Navigation. More
+opens the field orders in either layout.
+
+VIKING TRIBES AND VOLCANOES
+
+Choose up to four Viking tribes for a new skirmish. Each tribe sends
+a separate winter raid. The first raid starts after three seasons and
+the others follow at 25-second intervals. Open Vikings under More or
+press Shift + J, then select a tribe. Find camp locates its longhouse.
+Destroy that longhouse to stop that tribe's raids. Free Build stays
+peaceful even when your saved settings include Viking tribes.
+
+You can also choose up to four volcanoes. Selecting a volcano on a small
+map expands the map to 3x. Choosing a smaller map turns volcanoes off.
+Tap the volcano clock or press Shift + V repeatedly to visit each crater.
+Lava burns everything within 30 metres for 18 seconds every two game
+years. Move troops outside the rings when the warning appears.
+
+PEOPLE AND GROUP ORDERS
+Open People to inspect your villagers. You can also use Shift + T on
+a keyboard or choose People under More on a phone.
+
+In Appearance, select a villager and rotate the model. Choose Face to
+zoom in or use the motion list to preview a task. Adjust the build,
+height, clothing, colours, hair or facial details. Save the match to
+keep your changes.
+
+Upgrades lists eight village trades. Their three ranks unlock in Eras
+I, II and IV. Each purchase improves all eligible villagers, including
+future recruits. In Full navigation, select the era numeral to compare
+monuments and bonuses. Battle statistics opens the field report.
+
+After a victory, choose End Mission to return to the menu, Play again
+to start over or Endless Mode to keep your army and continue on the
+same map. Your realm can still fall in Endless Mode.
+
+Select a group by dragging a box around your units. On a touch screen,
+tap the dashed square before dragging. Press G to select workers or F
+to select the army. Open Orders or press Shift + X.
+
+Choose Attack and point at a target. To recover equipment after a
+battle, choose Loot area and point at the ground near the fallen soldiers.
+The group searches a 16 m radius. Hold ground keeps the group in place
+while it fights. Treat sends medics to wounded members of your selection.
+Assist sends builders and workers to a construction site, a damaged
+building or a fire. Gather sends them to a resource, fish or livestock.
+Each command shows how many of your units can carry it out. Open the
+Attack guide in Orders to compare reach, armour and counter bonuses.
+
+RELICS
+Open Relics on the map, tap More > Relics or press Shift + R. Open
+the book on the site panel to inspect all nine illustrated entries.
+Choose a hero, soldier or worker and use Send unit to visit a site.
+Keep them within 5 metres for 120 to 180 game seconds. Leaving the area
+resets their progress. Pausing the battle also pauses the countdown.
+
+Each site has one treasure for your side. Check your shared vault or
+the unit’s bag. Each unit can activate that site once. Fire, frost or
+poison may help or harm the visitor for another 120 to 180 game seconds.
+Saving the battle preserves the timers.
+
+ARMS EXCHANGE
+A new match starts with an Arms Exchange near your base. On older
+saves, open Build and search for Arms Exchange. Select a hero, soldier
+or worker. Tap Shop to send that unit to the shop.
+Check the visitor’s price before buying. Open Craft to improve items
+you own. Use Bag to equip gear once the unit meets its level.
+
+GEAR AND INVENTORY
+Tap one of your workers or soldiers, then tap Bag. With a keyboard,
+press U. Open Gear to inspect equipment, Bag to see what the unit
+carries, Vault for storage, Trade for exchanges or Skills for abilities.
+
+VIEW THE LANDSCAPE
+Select a unit, then open Camera mode from the battle menu to follow it.
+Choose High detail under Settings > Rendering for a closer look at the
+landscape and shadows. Rendering changes take effect the next time you
+start or resume a battle.
+
+PLAY
+Hold the device in landscape. Tap a unit and then its destination or target.
+Drag to pan, pinch to zoom and turn two fingers to rotate. Tap the minimap
+for a larger view. Tap More > Heroes to select Aveline, Ostap or Mira.
+Aveline starts with a warhorse. Tap Mount for a 10% attack bonus.
+Tap Dismount to release it. Any warrior within 5 metres can mount the
+horse for free. Loose horses roam in random directions. Warriors within
+8 metres of a completed Stable can buy a mount for 60 food.
+
+Tap More > Free cities to trade or hire 30 warriors for 10,000 city gold
+against a single rival. Start a new battle to see both neutral towns.
+Lay earth, timber or paved roads for 20% faster travel, or 30% in winter.
+Shelter troops near a hero or wall during rain and winter.
+
+Open More > Court > City to set resident taxes. In Settlement, adjust rations
+and check food variety, loyalty and spare beds. Keep loyalty above 50% to
+attract settlers. Upgrade houses and hold banquets to earn honor. Keep a
+reserve at home in case a retreating enemy regroups.
+
+Use the battle menu to save before quitting. Back dismisses a panel or opens
+the battle menu. Try Performance or Compatibility in Settings if the game
+runs slowly. Keep Android System WebView up to date.

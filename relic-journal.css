@@ -1,0 +1,76 @@
+#relicJournal{padding:0;max-width:none;max-height:none;overflow:visible;background:#0a1417;color:#e8dfcb;width:min(1040px,96vw);height:min(740px,94dvh);border:1px solid #d5af6c;box-shadow:0 20px 90px #000b,0 0 0 4px #0e1719,0 0 0 5px #997546;font:17px/1.26 var(--body);text-align:left}
+#relicJournal::backdrop{background:rgba(3,8,11,.83);backdrop-filter:blur(4px)}
+.rjPage{display:flex;flex-direction:column;height:100%;background:radial-gradient(ellipse at 70% 20%,#19323787,transparent 70%),repeating-linear-gradient(123deg,#b5d3c003 0 1px,transparent 2px 6px)}
+.rjHead,.rjHead span,.rjArt nav,.rjPage footer,.rjStats,.rjElements{display:flex;align-items:center}
+.rjHead{gap:20px;padding:8px 14px 8px 24px;color:var(--gold);font:600 19px var(--display);letter-spacing:1.6px;border-bottom:1px solid #856c43;background:#101b1df5}
+.rjHead span{gap:14px}
+.rjHead i{height:1px;flex:1;background:linear-gradient(90deg,transparent,#ae8653,transparent);position:relative}
+.rjHead i:after{content:'';position:absolute;left:50%;top:-3px;transform:rotate(45deg);width:6px;height:6px;border:1px solid #a48a56;background:#131e20;box-shadow:0 0 0 3px #162123}
+.rjHead small{font-size:13px;color:#bfae8a}
+.rjPage svg{width:24px;height:24px;display:block}
+.rjPage button{color:#d8c293}
+.rjHead button,.rjArt nav button,.rjPlate span{display:grid;place-items:center;width:37px;height:37px;border:1px solid #b9925555;background:#0e1517ad}
+.rjMain{display:grid;grid-template-columns:52% 48%;flex:1;min-height:0}
+.rjArt{display:flex;flex-direction:column;position:relative;overflow:hidden;min-height:0;border-right:1px solid #b38b5b69;background:radial-gradient(ellipse at 50% 70%,color-mix(in srgb,var(--element) 15%,transparent),transparent 65%),radial-gradient(ellipse at center,#1c3e42,#09141a 85%)}
+.rjArt:before{content:'';position:absolute;width:74%;aspect-ratio:1;top:47%;left:50%;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #c5b07a4d;box-shadow:0 0 0 8px #0a141700,0 0 0 9px #c5b07a20;pointer-events:none;background:repeating-conic-gradient(#cec38a5c 0 .45deg,transparent .5deg 5deg);mask-image:radial-gradient(closest-side,transparent 95%,black 95.2%)}
+.rjPlate{position:relative;flex:1;min-height:0;overflow:hidden;cursor:zoom-in;touch-action:manipulation}
+.rjPlate img{width:100%;height:100%;position:absolute;inset:0;object-fit:contain;filter:drop-shadow(0 15px 12px #020508bf);padding:10px 12px;transition:transform .28s}
+.rjPlate span{position:absolute;top:12px;right:12px}
+#relicJournal .rjPlate:hover{filter:none}
+.rjArt nav{gap:22px;justify-content:center;padding:6px 0 12px;color:#cbb587;font:600 13px var(--display);letter-spacing:2px;position:relative}
+.rjArt nav span{min-width:116px;text-align:center}
+.rjMain article{padding:clamp(16px,2.1vw,36px);overflow-y:auto;scrollbar-color:#916b41 #131b1c;scrollbar-width:thin}
+.rjKicker,.rjStats span{font-size:13px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--element)}
+.rjMain h2{color:#fff1cf;font:600 clamp(22px,2.4vw,32px)/1.17 var(--display);margin:8px 0 11px;text-shadow:0 2px 4px #0006}
+.rjMain p,.rjNotes{margin:0;color:#d4cdbd}
+.rjMain p{font-size:18px}
+.rjStats{padding:13px 0;margin:18px 0;border-block:1px solid #ab8e5e6b;justify-content:space-between}
+.rjStats span{color:#baa477;letter-spacing:1.2px;font-size:12px}
+.rjStats b{display:block;color:#ffedc8;font:600 18px var(--display);letter-spacing:.3px;text-transform:none;margin-top:3px}
+.rjEffect{margin:12px 0;padding-left:13px;border-left:2px solid var(--hue)}
+.rjEffect b{display:block;color:var(--hue);font-size:18px;margin-bottom:2px}
+.rjNotes{margin-top:18px;padding-top:13px;border-top:1px solid #ab8e5e55;font-size:16px}
+.rjNotes b{color:#f4d18c}
+.rjElements{gap:8px;margin-bottom:14px}
+.rjElements button,.rjReturn{border:1px solid #9378507a;padding:6px 14px}
+.rjElements button[aria-pressed=true]{color:var(--element);border-color:currentColor}
+.rjReturn{margin-top:14px}
+.rjPage footer{height:clamp(70px,12vh,102px);padding:10px 3%;justify-content:center;gap:clamp(4px,1vw,14px);border-top:1px solid #856c43;background:#060f12}
+.rjPage footer button{height:100%;max-width:10%;aspect-ratio:1;position:relative;border:1px solid #90734d59;background:radial-gradient(ellipse,#34474a,#152124);filter:brightness(.85)}
+.rjPage footer img{width:100%;height:100%;object-fit:contain;display:block;padding:2px}
+.rjPage footer span{position:absolute;bottom:0;left:0;padding:2px 5px;font:600 11px var(--display);background:#071013d6}
+.rjPage footer button[aria-pressed=true]{border-color:#ffda8b;background:radial-gradient(ellipse,#775536,#302418);box-shadow:0 0 16px #f6a63f33;filter:none}
+.rjZoom .rjMain{display:flex}
+.rjZoom .rjArt{flex:1}
+.rjZoom article,.rjZoom footer,.rjZoom .rjPlate span{display:none}
+.rjZoom .rjPlate img{transform:scale(2);transform-origin:var(--focus)}
+.rjZoom .rjPlate{cursor:zoom-out;touch-action:none}
+@media(max-height:600px){
+.rjHead{padding:3px 8px 3px 12px;font-size:16px}
+.rjHead button,.rjArt nav button,.rjPlate span{width:31px;height:31px}
+.rjArt nav{padding:3px 0 6px}
+.rjPage footer{height:56px;padding:5px}
+.rjMain p,.rjMain article,.rjNotes{font-size:15px}
+.rjStats{margin:10px 0;padding:8px 0}
+.rjMain article{padding:14px}
+.rjMain h2{font-size:20px}
+}
+@media(max-width:680px) and (orientation:portrait){
+#relicJournal{width:94vw;height:95dvh}
+.rjHead{padding:5px 7px 5px 12px;gap:8px;font-size:16px}
+.rjHead small{display:none}
+.rjMain{display:flex;flex-direction:column}
+.rjArt{height:34%;border-bottom:1px solid #ae8b5755}
+.rjArt:before{height:72%;width:auto;top:50%}
+.rjArt nav{position:absolute;left:6px;right:6px;bottom:0;justify-content:space-between;pointer-events:none}
+.rjArt nav button{pointer-events:all}
+.rjArt nav span,.rjPage footer span{display:none}
+.rjPage footer{padding:6px 2px;height:auto;gap:2px}
+.rjPage footer button{height:auto;flex:1}
+.rjMain article{flex:1;padding:16px}
+.rjZoom .rjArt{height:100%}
+.rjMain p,.rjMain article,.rjNotes{font-size:16px}
+.rjStats{margin:12px 0}
+}
+@media(max-width:700px) and (orientation:landscape){.rjPage footer{display:none}.rjMain{grid-template-columns:43% 57%}.rjStats span{font-size:10px}.rjStats b{font-size:15px}.rjArt nav{gap:5px}}
+

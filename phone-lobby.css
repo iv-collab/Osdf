@@ -1,0 +1,224 @@
+/* Title and setup share the same usable display area in and out of fullscreen. */
+html.phone {
+ --menu-l: max(10px,env(safe-area-inset-left,0px));
+ --menu-r: max(10px,env(safe-area-inset-right,0px));
+ --menu-t: max(8px,env(safe-area-inset-top,0px));
+ --menu-b: max(8px,env(safe-area-inset-bottom,0px));
+ --menu-h: calc(100dvh - var(--menu-t) - var(--menu-b));
+ --menu-w: calc(100vw - var(--menu-l) - var(--menu-r));
+}
+html.phone :is(.menu,.utilities,.lobby,.atStudio,.modal) :is(button,select){touch-action:manipulation}
+html.phone :is(.home,.lobby-grid,.atStudio,.modal){overscroll-behavior:contain}
+html.phone #screen:has(.home){background:linear-gradient(90deg,#03070d57,#080b1233 39%,transparent 68%)}
+html.phone .utilities{top:calc(var(--menu-t) + 6px);right:calc(var(--menu-r) + 8px);gap:10px}
+html.phone .utilities .round{width:46px;height:46px;font-size:17px}
+html.phone #screen .edges{inset:var(--menu-t) var(--menu-r) var(--menu-b) var(--menu-l)}
+html.phone .home{
+ margin:var(--menu-t) var(--menu-r) var(--menu-b) var(--menu-l);
+ height:var(--menu-h);min-height:0;overflow:auto;justify-content:flex-start;
+ width:min(56vw,596px);font-size:min(1.13vw,2.4dvh,14px);
+}
+html.phone .home>*{flex:none}
+html.phone .home .menu button:active,html.phone .lobby button:active,html.phone .modal button:active{filter:brightness(1.43)}
+html.phone .home .crest{margin-top:auto;margin-bottom:.75em}
+html.phone .home .menu{
+ width:min(95%,447px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ margin:1.9em 0 auto;gap:3px 8px;padding-bottom:3px
+}
+html.phone .home .menu button{
+ min-height:clamp(44px,11dvh,56px);font-size:clamp(13px,1.56vw,17px);
+ gap:.53em;letter-spacing:.025em;margin:0
+}
+html.phone .home .menu .primary{padding:.32em 1.5em;font-size:clamp(14px,1.64vw,18px)}
+html.phone .menu [data-act=lobby].primary{grid-column:1/-1;width:76%;justify-self:center}
+html.phone .menu [data-act=resumeSave]+button{
+ border:1px solid #d6b67899;background:linear-gradient(125deg,#2c2d30ce,#14191fca)
+}
+html.phone .home .menulink{background:radial-gradient(ellipse,#0c10187d,transparent 85%)}
+html.phone .menu .menulink[data-act=portrait]:before,html.phone .menu .menulink[data-act=codex]:before{display:none}
+html.phone .menu .menulink:nth-last-child(-n+2):before{content:'';position:absolute;inset:0 7% auto;height:1px;background:linear-gradient(90deg,transparent,#dab46a55,transparent)}
+@media(orientation:portrait){
+ html.phone #screen:has(.home){background:linear-gradient(#0508153d,#09111c65 35%,#050a12bd 72%)}
+ html.phone .home{width:var(--menu-w);font-size:min(2.56vw,1.72dvh,16px);padding-top:56px;padding-bottom:8px}
+ html.phone .home .crest{width:11.2em;margin-bottom:1.2em}
+ html.phone .home .menu{width:min(88%,370px);display:flex;margin-top:3em;gap:3px}
+ html.phone .home .menu button,html.phone .home .menu .primary{width:100%;font-size:clamp(15px,4.18vw,20px);min-height:clamp(46px,6.6dvh,64px)}
+ html.phone .home .menu [data-act=resumeSave]+button{background:none;border:none}
+ html.phone .home .menu .menulink+.menulink:before{display:block}
+}
+@media(orientation:landscape) and (max-height:380px){
+ html.phone .home{font-size:min(2.22dvh,1.15vw,calc((var(--menu-h) - 145px)/24.5))}
+ html.phone .home .menu{margin-top:1.3em}
+}
+@media(orientation:landscape) and (max-height:310px){
+ html.phone .home .crest{display:none}
+ html.phone .home .masthead{margin-top:auto}
+}
+
+/* Fixed battle launcher and scrollable selection body. */
+html.phone #screen .cover:has(.lobby),html.phone #veil:has(.modal){
+ padding:var(--menu-t) var(--menu-r) var(--menu-b) var(--menu-l);
+ grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)
+}
+html.phone #screen .lobby{
+ width:min(100%,1080px);max-height:100%;padding:0;
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;
+ font-size:clamp(15px,1.7vw,18px)
+}
+html.phone #screen .lobby>.ornate{display:none}
+html.phone #screen .lobby>h1{font-size:1.45em;margin:.32em 0;letter-spacing:.045em}
+html.phone #screen .lobby-grid{
+ padding:.8em 1em;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+ gap:1em;min-height:0;overflow:auto;align-content:start
+}
+html.phone .lobby-grid>section{min-width:0}
+html.phone .lobby-grid h2{margin-bottom:.58em}
+html.phone .lobby .nation-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+html.phone .lobby .nation{font-size:1em;gap:.44em;padding:.2em .46em;min-height:44px}
+html.phone .lobby .nation .badge{height:1.82em;width:1.5em;flex:none}
+html.phone .lobby .choice{margin-top:.62em;min-height:0;gap:.65em;padding:.48em .62em}
+html.phone .lobby .choice .badge{font-size:1.42em}
+html.phone .lobby .rulerSetup{gap:.65em;margin-top:.62em;padding:.43em .65em .43em .43em}
+html.phone .lobby .rulerSetup .portrait{width:3.1em}
+html.phone .lobby .rulerSetup em{font-size:.83em;display:inline-flex;align-items:center;gap:.32em;flex:none}
+html.phone .lobby .rulerSetup small{line-height:1.12}
+html.phone .lobby .setup{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;
+ padding-left:1em;gap:.54em .62em
+}
+html.phone .lobby .setup h2,html.phone .lobby .goal,html.phone .lobby .setting.landscape{grid-column:1/-1}
+html.phone .lobby .setup h2{margin-bottom:0}
+html.phone .lobby .setup .setting{
+ display:grid;grid-template-columns:minmax(0,1fr);min-width:0;
+ border:0;gap:3px;line-height:1.06;font-size:1em
+}
+html.phone .lobby .setting label{color:#d8d1c3}
+html.phone .lobby .setup .setting>select,html.phone .lobby .setting.landscape>div{max-width:none;width:100%}
+html.phone .lobby .setting.landscape button{gap:7px;min-width:6.5em;margin-left:.32em}
+html.phone .lobby .setting.landscape button .ico{display:inline}
+html.phone :is(.lobby,.modal) select{
+ min-height:44px;padding:.3em .42em;font-size:16px;text-overflow:ellipsis;border-radius:2px;color:#ffefcd
+}
+html.phone .lobby .goal{padding:.54em .66em;line-height:1.23}
+html.phone .lobby>.bar{padding:7px 1em;flex-wrap:nowrap;gap:6px}
+html.phone .lobby>.bar>button{min-height:44px;font-size:.95em;padding:.5em 1em}
+html.phone .lobby>.bar .primary{min-width:min(65%,15em);padding-inline:1.58em}
+@media(max-width:780px){
+ html.phone .lobby .nation{padding:.25em .34em;gap:.31em}
+ html.phone .lobby .nation .badge{height:1.6em;width:1.34em}
+ html.phone #screen .lobby-grid{gap:.8em;padding:.7em}
+ html.phone .lobby .setup{padding-left:.8em}
+ html.phone .lobby>.bar{padding-inline:.7em}
+}
+@media(max-width:700px),(orientation:portrait){
+ html.phone #screen .lobby-grid{grid-template-columns:minmax(0,1fr);gap:1em}
+ html.phone .lobby .setup{padding-left:0;border-left:0;border-top:1px solid var(--border);padding-top:.84em}
+ html.phone .lobby .rulerSetup em{white-space:normal;flex:none}
+}
+@media(max-width:370px){
+ html.phone .lobby .nation-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html.phone .lobby .rulerSetup em{max-width:5.7em}
+ html.phone .lobby>.bar>button{font-size:.9em;padding:.45em .65em}
+}
+
+/* Atlas map cards and the confirm action stay accessible as the viewport changes. */
+html.phone .atStudio{font-size:15px;height:100dvh}
+html.phone .atStudio .atPage{
+ width:min(var(--menu-w),1120px);max-width:unset;
+ padding:var(--menu-t) 5px 0;gap:12px;display:flex
+}
+html.phone .atPage header{margin-block:3px}
+html.phone .atStudio h1{font-size:clamp(18px,2.45vw,28px)}
+html.phone .atPage .atMaps{gap:12px;margin:0}
+html.phone .atStudio .atCard{overflow-wrap:anywhere}
+html.phone .atCard .atCaption{padding:8px}
+html.phone .atCard .atCaption strong{font-size:14px;letter-spacing:.015em}
+html.phone .atPage footer{
+ position:sticky;bottom:0;background:#111b20fc;z-index:3;gap:7px;
+ padding:7px 5px var(--menu-b)
+}
+html.phone .atPage .atBack,html.phone .atPage .atConfirm{min-height:44px;font-size:14px;padding-block:6px}
+html.phone .atPage .atConfirm{min-width:min(45vw,13em)}
+@media(orientation:landscape) and (min-width:700px){
+ html.phone .atPage .atMaps{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+ html.phone .atPage .atCaption{padding:6px;text-align:center;justify-content:center}
+ html.phone .atPage .atCaption strong{font-size:clamp(12.5px,1.52vw,16px)}
+ html.phone .atPage footer{grid-template-columns:1fr auto 1fr}
+ html.phone .atPage .atKey{grid-column:auto;grid-row:auto;gap:1em;font-size:14px}
+ html.phone .atPage .atConfirm{min-width:11.5em}
+ html.phone .atPage .atKey span{gap:.45em}
+}
+@media(orientation:landscape) and (max-height:570px){
+ html.phone .atStudio .atPage{gap:clamp(8px,2.3dvh,14px)}
+ html.phone .atPage .atCaption span,html.phone .atPage .atOrnament{display:none}
+ html.phone .atPage .atCard canvas{max-height:max(72px,calc((var(--menu-h) - 205px)/2));object-fit:fill}
+}
+@media(max-width:699px),(orientation:portrait){
+ html.phone .atStudio h1{font-size:clamp(17px,5.25vw,25px)}
+ html.phone .atStudio .atOrnament{font-size:12px}
+ html.phone .atPage .atMaps{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+ html.phone .atPage .atKey{font-size:clamp(11px,3.3vw,15px);gap:.8em}
+ html.phone .atPage .atKey span{gap:.4em}
+ html.phone .atPage footer{grid-template-columns:1fr auto;gap:10px}
+}
+@media(orientation:portrait) and (max-width:620px){
+ html.phone .atPage .atCaption span{display:none}
+ html.phone .atPage .atCaption{padding:6px;justify-content:center;text-align:center}
+ html.phone .atPage .atCaption strong{font-size:clamp(12.5px,3.54vw,16px)}
+ html.phone .atStudio .atPage{gap:10px}
+ html.phone .atPage .atMaps{gap:10px}
+ html.phone .atPage .atCard canvas{max-height:clamp(70px,calc((var(--menu-h) - 374px)/5),16dvh);object-fit:fill}
+}
+@media(orientation:portrait) and (max-height:850px){
+ html.phone .atPage .atOrnament{display:none}
+ html.phone .atPage .atCard canvas{max-height:max(72px,calc((var(--menu-h) - 342px)/5))}
+}
+/* Accessible settings, manual, pause menu, and match result. */
+html.phone #veil .modal{
+ font-size:clamp(15px,1.9vw,18px);padding:1.15em;width:min(100%,32em);
+ max-width:100%;max-height:100%;line-height:1.27
+}
+html.phone #veil .modal.wide{width:min(100%,57em)}
+html.phone #veil .modal h1{font-size:1.55em;margin:.36em 0 .45em}
+html.phone #veil .modal .ornate{font-size:.78em;letter-spacing:.13em}
+html.phone #veil .modal .close{top:1px;right:2px;width:46px;height:46px;z-index:3}
+html.phone #veil .modal .setting{gap:.6em}
+html.phone #veil .modal .setting>select{flex:none}
+html.phone #veil .modal :is(.stack,.bar) button{min-height:44px;padding:.47em .64em}
+html.phone #veil .modal .stack .soft{font-size:.92em;line-height:1.2}
+html.phone #veil .modal .stack{gap:.35em;margin-top:.85em}
+html.phone #veil .modal .stack .primary{padding-inline:1.8em}
+html.phone #veil .modal:has(.help){display:flex;flex-direction:column;padding:0;overflow:hidden}
+html.phone #veil .modal:has(.help) .ornate{padding-top:1.2em}
+html.phone #veil .modal .help{
+ margin:0;padding:1em 1.15em;border-block:1px solid var(--border);
+ overflow:auto;min-height:0;gap:1.35em
+}
+html.phone #veil .modal .help+.bar{flex:none;padding:7px .85em}
+@media(orientation:landscape) and (max-height:590px){
+ html.phone #veil .modal{font-size:clamp(15px,1.73vw,17px);padding:.84em 1.23em}
+ html.phone #veil .modal:has(#quality),html.phone #veil .modal:has([data-act=save]){width:min(100%,44em)}
+ html.phone #veil .modal:has(#quality){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px
+ }
+ html.phone #veil .modal:has(#quality)>:not(.setting){grid-column:1/-1}
+ html.phone #veil .modal:has(#quality) .setting{margin:0;line-height:1.09}
+ html.phone #veil .modal:has(#quality) .setting select{width:53%}
+ html.phone #veil .modal:has(#quality) .ornate{display:none}
+ html.phone #veil .modal:has(#quality) .stack{margin:0}
+ html.phone #veil .modal:has(#quality) h1{margin:.16em 0 .4em}
+ html.phone #veil .modal:has(#quality) .note{font-size:.95em;line-height:1.2}
+ html.phone #veil .modal:has([data-act=save],#quality) .stack{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 14px
+ }
+ html.phone #veil .modal:has(.help) .ornate{display:none}
+ html.phone #veil .modal:has(.help) h1{margin:.45em 0}
+ html.phone #veil .modal .help{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+html.phone body:has(#veil:not([hidden]) .modal) #toast{
+ top:calc(var(--menu-t) + 2px);max-width:var(--menu-w);width:max-content;
+ font-size:14px;line-height:1.16;padding:.44em .76em;text-align:center
+}
+/* The native wrapper is already immersive. */
+html.phone.appView #veil .modal:has(#quality) .stack .primary{grid-column:1/-1}
