@@ -1,0 +1,47 @@
+name: Assemble Goldfields 2.16.0 downloads
+on:
+  push:
+    branches: [downloads-v2.16.0]
+    paths: ['.github/workflows/assemble-gold.yml']
+permissions:
+  contents: write
+jobs:
+  publish-assets:
+    if: github.repository == 'iv-collab/Osdf'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Fetch signed package parts
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check out the exact game source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 1de7336629e7c316320ed161cdfd074a3286cc8e
+          path: game-src
+          persist-credentials: false
+      - name: Reassemble the original packages and verify all four downloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 source.py game-src Empire-Skirmish-Goldfields-Source.zip
+          unzip -tq Empire-Skirmish-Goldfields-Source.zip
+          for name in Browser.zip Windows.zip Android.apk; do
+            file="Empire-Skirmish-Goldfields-$name"
+            cat "$file.head" game.part* "$file.tail" > "$file"
+            unzip -tq "$file"
+          done
+          sha256sum --check SHA256SUMS.txt
+          zip -0 -q Empire-Skirmish-Goldfields-Complete.zip Empire-Skirmish-Goldfields-{Browser.zip,Windows.zip,Android.apk,Source.zip} Field-guide.txt SHA256SUMS.txt
+          unzip -tq Empire-Skirmish-Goldfields-Complete.zip
+          sha256sum Empire-Skirmish-Goldfields-Complete.zip >> SHA256SUMS.txt
+      - name: Attach files only to the 2.16.0 draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view v2.16.0 --json isDraft --jq .isDraft)" = true
+          test "$(gh release view v2.16.0 --json targetCommitish --jq .targetCommitish)" = '1de7336629e7c316320ed161cdfd074a3286cc8e'
+          gh release upload v2.16.0 Empire-Skirmish-Goldfields-{Browser.zip,Windows.zip,Android.apk,Source.zip} SHA256SUMS.txt Field-guide.txt
+          gh release upload v2.16.0 Empire-Skirmish-Goldfields-Complete.zip
