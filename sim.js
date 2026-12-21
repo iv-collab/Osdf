@@ -10,6 +10,7 @@ import {protectedRealm,settleTreaties} from './viking-peace.js'
 import {thaw} from './ice.js'
 import {rangedBonuses,rangedFamily,rangedOrder,rangedSkill} from './ranged.js'
 import {deployWall,leaveShieldWall,updateWalls,wallGuard} from './shield-wall.js'
+import {clearWallShot,frontContact,supportTarget} from './shield-fire.js'
 export {breakWall} from './shield-wall.js'
 import {advanceService} from './lifespan.js'
 import {royalGlory,invoke,aegis} from './glory.js'
@@ -383,7 +384,8 @@ export function recallHero(s,p,b,slot=0){
 // Preview and release must agree about range, diplomacy and passengers.
 export function validVolleyTarget(s,u,v){
  return v?.kind==='u'&&v.hp>0&&!v.dead&&!v.gone&&!v.hidden&&!v.embarked&&
-  v.team!==u.team&&!s.players[v.team]?.dead&&dist(v,u)<=items[u.def].radiusM&&canFight(s,u,v)
+  v.team!==u.team&&!s.players[v.team]?.dead&&dist(v,u)<=items[u.def].radiusM&&canFight(s,u,v)&&
+  (u.task!=='brace'||clearWallShot(s,u,v))
 }
 export function warcry(s,u){
  if(u?.team!==0)return 'Select a living hero first'
@@ -1190,6 +1192,7 @@ function launch(s,u,v,damage,extra={}){
    x,z,y:u.kind==='b'?4:(u.riding?2.1:1.4)+(u.lift||0),tx:v?.x,tz:v?.z,
    ty:(v?.lift||0)+(v?.kind==='b'?1.9:v?.riding?1.69:1),
    ranged:true,siegePayload:siegePayload(u,extra),wallPower:u.wallDamage,t:s.time,duration,relic:attackOmen(u,s.time),...infusion(u),...extra,hitPower:damage,pending:!!v}
+ if(u.task==='brace')a.braced=true
  s.fx.push(a)
  return a
 }
@@ -1211,7 +1214,7 @@ function resolveShots(s){
   const u=s.index.get(a.source),v=s.index.get(a.end)
   // Never transfer a shot to a new owner or hit a disembarked replacement.
   // An arrow already released by a fallen archer can still reach its target.
-  if(!u||!(v?.hp>0)||(a.battery||a.hero)&&(v.hidden||v.embarked)||u.team!==a.team||v.team!==a.victimTeam||!canFight(s,u,v)){
+  if(!u||!(v?.hp>0)||(a.battery||a.hero||a.braced)&&(v.hidden||v.embarked||v.dead||v.gone)||u.team!==a.team||v.team!==a.victimTeam||!canFight(s,u,v)){
    a.pending=false;continue
   }
   a.tx=v.x;a.tz=v.z
@@ -1450,7 +1453,7 @@ function strike(s,u,v,n,shot){
  }
  if(v.team===0&&(!s.alert||s.alert+13<s.time)){s.alert=s.time;s.alertPoint={x:v.x,z:v.z};message(s,'Under attack · '+(v.nickname||items[v.def].title))}
  if(v.hp<=0)destroy(s,v,u)
- else if(u.hp>0&&!v.stoodDown&&v.kind==='u'&&v.atk&&!items[v.def].civ&&!v.enemy&&v.task!=='attack'&&!v.up&&v.task!=='walk')v.enemy=u.id
+ else if(u.hp>0&&!v.stoodDown&&v.kind==='u'&&v.atk&&!items[v.def].civ&&!v.enemy&&v.task!=='attack'&&!v.up&&v.task!=='walk'&&v.task!=='brace')v.enemy=u.id
 }
 function finishWork(s,u){let src=s.index.get(u.resume);if(src&&src.amount>0)order(s,[u],src);else task(u,'idle')}
 function finishConstruction(s,u,b){if(!continueWall(s,u,b))finishWork(s,u)}
@@ -1476,7 +1479,9 @@ function unitTick(s,u,p,i,dt){
   if(u.viking==='demo'&&u.fuse)return explosion(s,u,strike,destroy)
   shipTech(s,p,u)
  }
- u.oldX=u.x;u.oldZ=u.z;u.oldLift=u.lift||0
+ // A marching formation already recorded its start position as one group.
+ if(!u.wallMarch){u.oldX=u.x;u.oldZ=u.z}
+ u.oldLift=u.lift||0
  let v=s.index.get(u.target)
  u.cd-=dt;u.action='idle'
  if(u.fall){u.lift=Math.max(0,u.fall-5*(s.time-u.fallAt)**2);if(!u.lift)u.fall=0;return}
@@ -1549,9 +1554,15 @@ function unitTick(s,u,p,i,dt){
    s.paths.delete(u.id)
   }
   u.angle=u.goal.face
+  const threat=u.range>4?supportTarget(s,p,u,canFight):frontContact(s,u,canFight)
+  u.enemy=threat?.id||0
+  if(threat)attack(s,p,u,dt)
+  else if(u.windTarget)cancelSwing(u)
+  if(u.wallMarch&&!u.windTarget&&!(u.recoverUntil>s.time))u.action='walk'
+  return
  }
  // Hold is distinct from Stop. Units defend in place and never pursue.
- if((u.task==='hold'||u.task==='brace')&&u.atk>0&&!u.enemy&&(s.tick+u.id)%5===0){
+ if(u.task==='hold'&&u.atk>0&&!u.enemy&&(s.tick+u.id)%5===0){
   const threat=rangedFamily(i,u)?rangedTarget(s,p,u,canFight,true):near(u,s.things,t=>t.hp>0&&t.kind==='u'&&canFight(s,u,t)&&hit(u,t)<=reachOf(u,p,s.w,Math.sign(t.x-u.x),s.time))
   if(threat)u.enemy=threat.id
  }
@@ -1813,7 +1824,7 @@ export function step(s){
  if(s.result)return
  if(s.map.volcano)volcanicActivity(s)
  advanceParties(s,task,message)
- updateWalls(s)
+ updateWalls(s,.1,canFight)
  cityWatch(s,order)
  watchStrongholds(s,canFight,message)
  patrolLoot(s)

@@ -1,4 +1,4 @@
-Empire Skirmish · Battlements 2.14.0
+Empire Skirmish · Shield March 2.14.1
 ==================================
 
 Protect the ruler
@@ -341,7 +341,14 @@ The gold arrow points forward. The dashed red line marks the exposed
 rear. Attacks from behind always use normal defence. The roof protects
 against arcing shots. Direct shots follow the same arcs as melee hits.
 
-The wall holds its position. Troops attack within reach without chasing.
+Select any member and choose Advance. The whole wall walks forward
+at 80% of its slowest member’s speed. Halt keeps everyone in position.
+Shift + Enter switches between the two orders. Archers and crossbowmen
+fire from the rear while marching. The front rank stops to fight without
+chasing. Reserves step into gaps. When the front is clear and the ranks
+are together, the wall resumes advancing. If terrain blocks a file, the
+whole wall stops. Choose a new facing or reposition on clear ground.
+
 Losses and changes in equipment can force the wall into a lower tier.
 Choose Disband to release selected troops. Move or Stop also releases them.
 

@@ -6,7 +6,7 @@ import {villageLayer} from './village-sprite.js'
 import {strongholdLayer,strongholdDetails} from './stronghold-sprite.js'
 import {bankPainter,frozenChannel,currents,boatFoam} from './river-canvas.js'
 import {bagModel,dropTier,sackRadius} from './drop-bag.js'
-import {readyWall} from './shield-rig.js'
+import {readyWall,shieldStride} from './shield-rig.js'
 import {royalModel} from './glory.js'
 import {vents} from './caldera.js'
 import {relicLayer,relicLight,omenLight} from './relic-canvas.js'
@@ -599,7 +599,9 @@ function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
  const sectors=fort?120:armed?72:24,pitches=fort||armed?24:9;
  const unitAngle=round((v.angle||0)*16/tau),view=round((cam.angle-(unit?unitAngle*tau/16:v.angle||0))*sectors/tau);
  const angle=((view%sectors)+sectors)%sectors,tilt=round(cam.tilt*pitches);
- const action=unit?v.action:'idle',moving=action==='walk',working=action==='work'||action==='attack',climb=action==='climb',watch=action==='watch';
+ const marching=!!(unit&&v.wallMarch&&v.wallAtSlot&&v.wallPose)
+ const action=!unit?'idle':marching&&v.action!=='attack'?'walk':v.action
+ const moving=action==='walk',working=action==='work'||action==='attack',climb=action==='climb',watch=action==='watch';
  const hull=unit&&isNorthShip(v.viking),raider=unit&&isVikingFigure(v.viking);
  const imperial=v.kind==='b'&&byzantineKey(prefs,p,item,v);
  const style=!unit&&(v.norse||v.viking),north=!!style||hull||raider,custom=unit&&!north&&bespoke(item);
@@ -607,10 +609,11 @@ function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
  const mounted=articulated&&(raider?(v.riding??v.viking==='knight'):(item.rideOverride??nativeHorse(item))||item.i==='ox'||item.i==='camel'||item.i==='elephant');
  const rate=custom?gait(1,mounted):item?.i==='elephant'?5.4:mounted?10.46:11.85;
  const steps=mounted?6:8;
- const gaitTime=articulated?strideSeconds(v,x,z,time,mounted):0;
- // Offset the feet per soldier without making a separate sprite set for
- // every member of a column. Identical units reuse all eight walk poses.
- const gaitFrame=round((gaitTime*rate/tau+(v.id||0)*.618034)*steps)%steps;
+ // Match the formation's shared travel to this interpolated position.
+ // Independent troops keep their own stride clocks and footfall offsets.
+ const gaitTime=articulated&&!marching?strideSeconds(v,x,z,time,mounted):0
+ const cycleDistance=marching?max(0,(v.wallTravel||0)-Math.hypot(v.x-x,v.z-z)):0
+ const gaitFrame=round((marching?cycleDistance/shieldStride:gaitTime*rate/tau+(v.id||0)*.618034)*steps)%steps
  const guard=raider?clamp(Math.ceil((v.shieldUntil-s.time||0)*3/.65),0,3):0;
  const fury=raider&&(v.furyUntil>s.time||v.skillUntil>s.time&&(v.viking==='axe'||v.viking==='berserk'));
  const potatoes=item===B[7]&&v.crop==='potato';
@@ -625,9 +628,11 @@ function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
   articulated&&moving?gaitFrame:hull&&moving?floor(time*3.76*6/tau+v.id)%6:moving?floor(time*5.7+v.id)%4:
   action==='attack'?strikeSample(v,item,time,custom):working?floor(time*5.6+v.id)%5:0;
  const gatePhase=gate?round((v.open||0)*6):0,damage=!fort||fallen?0:stonePart(item)?stoneWear(v):floor(3*(1-v.hp/v.max))/3;
- const pose=v.sheltering?'refuge':potatoes?v.crop:imperial?imperial+(floor(time*3.3)%5)+s.w.winter:raider||hull?[action,frame,guard,fury].join(':'):north?'camp'+s.w.winter:fort?[fallen?'ruin'+v.id%3:'fort',span,gatePhase,damage,s.w.winter].join(':'):
+ // The bow draw and the legs can have different phases. Cache both when
+ // firing on the move, independently of stationary archers and loose ranks.
+ const pose=marching?['wall',gaitFrame,action,frame,guard,fury].join(':'):v.sheltering?'refuge':potatoes?v.crop:imperial?imperial+(floor(time*3.3)%5)+s.w.winter:raider||hull?[action,frame,guard,fury].join(':'):north?'camp'+s.w.winter:fort?[fallen?'ruin'+v.id%3:'fort',span,gatePhase,damage,s.w.winter].join(':'):
   mill?'mill'+frame:works?'steam'+frame:moving&&howitzer?'wheel'+frame:moving&&articulated?'march'+frame:working||climb||watch?action+frame:'rest';
- const key=bridge?['bridge',s.map.biome,s.map.seed,s.map.size,v.id,angle,tilt].join('/'): [v.def,!!v.bastion,armed,armed&&v.r,v.viking,v.norse,v.attachment,v.stones,v.onboard,v.gunners,v.spears,!!v.keep,v.townKeep,v.timber,v.townScale,v.plotVersion,v.plot,v.vineyard,v.era,p.nation,p.color,v.gear,outfitKey(v),v.gem||'',v.female,v.royalStyle,v.livery,v.wallPose,v.wallStyle,v.wallPose&&v.supplyKit,item===main&&p.court?.crown,v.riding,angle,tilt,pose,!unit&&s.w.winter,round(cam.angle*sectors/tau)].join('/');
+ const key=bridge?['bridge',s.map.biome,s.map.seed,s.map.size,v.id,angle,tilt].join('/'): [v.def,!!v.bastion,armed,armed&&v.r,v.viking,v.norse,v.attachment,v.stones,v.onboard,v.gunners,v.spears,!!v.keep,v.townKeep,v.timber,v.townScale,v.plotVersion,v.plot,v.vineyard,v.era,p.nation,p.color,v.gear,outfitKey(v),v.gem||'',v.female,v.royalStyle,v.livery,v.wallPose,v.wallFront,v.wallStyle,v.wallPose&&v.supplyKit,item===main&&p.court?.crown,v.riding,angle,tilt,pose,!unit&&s.w.winter,round(cam.angle*sectors/tau)].join('/');
  let pic=assets.get(key);
  if(pic){
   if(assets.size>150||memory>11000000){assets.delete(key);assets.set(key,pic)}
@@ -667,7 +672,7 @@ function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
   const stepTime=frame*.081;
   for(let n=1;n<=frame;n++)root.userData.tick?.(n*stepTime/frame,'walk',n/4);
  }
- if(v.wallPose)root.userData.wall?.(moving?frame*tau/(8*steps):0,action,action==='attack'?attackPhase(v,time,false,false):0)
+ if(v.wallPose)root.userData.wall?.(moving||marching?gaitFrame*tau/(8*steps):0,action,action==='attack'?attackPhase(v,time,false,false):0,marching?gaitFrame*shieldStride/steps:undefined)
  if(unit)root.scale.multiplyScalar(unitScale(items[v.def],v));
  pic=renderAsset(root,angle*tau/sectors,tilt/pitches,bridge?28:hull?34:raider?82:north?48:unit?64:works?32:armed||v.bastion?54:41,v.angle||0,fort,unit,damage,s.w.winter,armed||!!imperial||north&&!unit);
  if(pic){pic.k=root.scale.x;pic.yaw=angle*tau/sectors;pic.tilt=tilt/pitches}
@@ -1327,7 +1332,7 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs,preview,li
     const base=s.players[v.team]
     lift=v.rampart+max(.02,s.map.land(base.x,base.z))-max(.02,s.map.land(x,z))
    }
-   if(v.action==='walk'||v.action==='climb'){
+   if(v.action==='walk'||v.action==='climb'||v.wallMarch){
     x+=((v.oldX??x)-x)*(1-blend);z+=((v.oldZ??z)-z)*(1-blend);
    }
   }

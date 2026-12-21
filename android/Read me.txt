@@ -1,8 +1,8 @@
-Empire Skirmish · Battlements
-Android 12 or later   /   Version 2.14.0   /   Build 21400
+Empire Skirmish · Shield March
+Android 12 or later   /   Version 2.14.1   /   Build 21401
 
 INSTALL OR UPDATE
-To update from 2.13.0 or an earlier version, save your battle and close
+To update from 2.14.0 or an earlier version, save your battle and close
 the app. Open the new APK on the same device and Android profile, then
 choose Update. For a first installation, choose Install. Only install
 software from a source you trust. The game runs offline and requests
@@ -292,6 +292,12 @@ Face the threat and protect your rear. Mix spears, blades and heavy
 shields to improve the bonuses. The shield designs change appearance
 only. Choose Form here or Place on map, then pick clear ground.
 Bonuses start when enough soldiers are in position beside one another.
+
+Choose a soldier in the formed wall and press Advance to march together
+at 80% of the slowest member’s speed. Halt keeps the ranks together.
+The front stops for combat and resumes when clear.
+Archers shoot from behind.
+
 Casualties can reduce the cover. To release the formation, select its
 members, reopen the panel and choose Disband.
 

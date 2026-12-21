@@ -3,7 +3,9 @@
 import * as T from 'three'
 import {shieldKit} from './shield-kit.js'
 import {casting} from './worn.js'
-import {reach} from './units.js'
+import {reach,placeBoot} from './units.js'
+// One complete left–right cycle, measured on the map rather than in rig units.
+export const shieldStride=1.1
 const brass=0xcb8433,gold=0xf5c15b,ivory=0xffefbb,shadow=0x392020,oak=0x79402c,
  blue=0x243450,iron=0x3f495a,steel=0xc9d2d3,red=0xaa191e
 const {PI,sin,cos}=Math,tau=2*PI,sides=[-1,1]
@@ -187,6 +189,10 @@ function armsOf(root,torso){
   if(end)return (dest,high)=>{
    aim.copy(dest).applyMatrix4(matrix)
    reach(upper,lower,end,aim,s*.82,high?.15:-.82,high?.55:-.32)
+   // reach clamps to arm length. Carry the weapon at the actual grip,
+   // including when a short-armed soldier extends over a high board.
+   dest.copy(aim).applyQuaternion(torso.quaternion).add(torso.position)
+   if(torso.parent?.name==='waist')dest.add(torso.parent.position)
    if(root.name==='Ostap'&&s<0)end.rotation.y=-PI/2
   }
   if(upper){
@@ -211,26 +217,46 @@ function armsOf(root,torso){
   return ()=>{}
  })
 }
-function stance(root,torso,waist){
+const plant=.525
+function stance(root,torso,waist,scale,support){
  const legs=[]
  const kilt=root.getObjectByName('Pleated tunic')
  for(const thigh of (waist||root).children){
   if(!/^(leg-?1|Leg|Cuisses|Thigh)$/.test(thigh.name))continue
   const calf=thigh.children.find(o=>/^(shin-?1|Greaves?|Boot)$/.test(o.name))
   const foot=calf?.children.find(o=>/^(foot-?1|Ankle pivot|Sandals)$/.test(o.name))
-  if(foot)legs.push([thigh,calf,foot,Math.sign(thigh.position.x),thigh.position.y])
+  if(foot)legs.push({thigh,calf,foot,s:Math.sign(thigh.position.x),y:thigh.position.y,
+    sole:waist?.115:foot.name==='Sandals'?.092:.102,length:calf.position.length()+foot.position.length()-.003,boot:{}})
  }
  const hip=waist||torso,h=hip.position.y,hem=kilt?.position.y
- return (dip,step,lift)=>{
-  hip.position.y=h-dip
-  if(kilt)kilt.position.y=hem-dip
-  torso.rotation.set(.138+.026*step,.045*step,0)
-  for(const [thigh,calf,foot,s,y] of legs){
-   if(!waist)thigh.position.y=y-dip
-   aim.set(s*.174,.11+Math.max(0,lift*s)*.116-(waist?hip.position.y:0),s*(.106+.145*step))
-   reach(thigh,calf,foot,aim,.43*s,0,1)
-   foot.rotateY(.14*s)
+ return (dip,step,load,cycle,strike)=>{
+  const moving=cycle!=null
+  const sway=.022*load
+  // Plant each supporting foot at world speed, even when the upper body
+  // changes to an attack. Limit hip height to the reach of the shorter leg.
+  if(moving)for(const {thigh,s,y,sole,length,boot} of legs){
+   const beat=cycle+(s<0?.5:0)
+   placeBoot(boot,beat-Math.floor(beat),s,shieldStride*scale,plant,0,1)
+   boot.y+=sole-.115
+   const x=boot.x-thigh.position.x-(waist?sway:0),z=boot.z-thigh.position.z
+   const high=boot.y+Math.sqrt(Math.max(0,length*length-x*x-z*z))
+   dip=Math.max(dip,y+(waist?h:0)-high)
   }
+  if(waist||!support){
+   hip.position.set(sway,h-dip,hip.position.z)
+   if(kilt)kilt.position.y=hem-dip
+  }
+  if(!support)torso.rotation.set(.138+.026*step+.058*strike,.05*step+.158*strike,-.024*load)
+  for(const {thigh,calf,foot,s,y,boot,sole} of legs){
+   if(!waist)thigh.position.y=y-dip
+   if(moving)aim.set(boot.x-(waist?sway:0),boot.y,boot.z)
+   else aim.set(s*.174,sole,s*.106)
+   if(waist)aim.y-=hip.position.y
+   reach(thigh,calf,foot,aim,(moving?.12:.43)*s,0,1)
+   if(moving)foot.rotateX(boot.pitch)
+   foot.rotateY((moving?.035:.14)*s)
+  }
+  if(support)return
   matrix.compose(torso.position,torso.quaternion,torso.scale).invert()
   if(waist)matrix.multiply(pelvis.makeTranslation(-waist.position.x,-waist.position.y,-waist.position.z))
  }
@@ -252,29 +278,43 @@ function thrust(spear){
  return new T.Mesh(stock.get(key),surface)
 }
 export function readyWall(root,u,color,meters){
- if(!u.wallPose||u.wallPose==='support'||u.kind!=='u')return
+ if(!u.wallPose||u.kind!=='u')return
  const torso=['body','Scale coat','Forester’s jack','Ember harness','Bell cuirass','Gorget and cuirass'].map(n=>root.getObjectByName(n)).find(Boolean)
  if(!torso)return
- const waist=root.getObjectByName('waist'),move=stance(root,torso,waist),arms=armsOf(root,torso)
  const style=u.wallStyle||'legion',s=1/(meters*root.scale.x)
+ const support=u.wallPose==='support',waist=root.getObjectByName('waist'),move=stance(root,torso,waist,s,support)
+ // The regular bow rig owns the shoulders, draw and release. Marching
+ // replaces its footwork only, never the hands or the projectile clock.
+ if(support){
+  root.userData.wall=(t,state,phase,travel=u.wallTravel)=>{
+   if(!u.wallMarch)return
+   const cycle=(travel??t*1.6)/shieldStride,angle=tau*cycle-PI*plant
+   move(.07+.026*cos(angle*2),-sin(angle),cos(angle),cycle,0)
+  }
+  return
+ }
+ const arms=armsOf(root,torso)
  const board=shield(style,color),blade=root.name==='Ostap'?null:thrust(shieldKit(u)?.weapon==='spear')
  board.name='Formation shield';board.receiveShadow=board.castShadow=true
  stow(root)
  root.add(board)
  if(blade){blade.name='Formation weapon';root.add(blade);blade.scale.setScalar(s)}
  const hand=point(),handle=point()
- root.userData.wall=(t,state,phase=0)=>{
+ root.userData.wall=(t,state,phase=0,travel=u.wallTravel)=>{
   const pose=u.wallPose,roof=pose==='roof',flank=pose==='left'?-1:pose==='right'?1:0
-  const march=state==='walk',step=march?sin(t*8):0,lift=march?cos(t*8):0
-  const strike=state==='attack'?Math.max(0,cos(phase*tau))**3:0
-  const breath=sin(t*3)*.008
-  const bob=breath+.014*Math.abs(lift)
-  const dip=(roof?.16:.11)+.038*strike-bob
-  move(dip,step,lift)
-  board.rotation.set(roof?-PI/2+.055:-.072+.035*strike,flank*PI/2,step*.012,'YXZ')
+  const cycle=u.wallMarch?(travel??t*1.6)/shieldStride:state==='walk'?t*8/tau:null
+  const angle=tau*cycle-PI*plant,step=cycle==null?0:-sin(angle),load=cycle==null?0:cos(angle)
+  const front=pose==='front'&&u.wallFront!==false
+  const strike=front&&state==='attack'?Math.max(0,cos(phase*tau))**3:0
+  const bob=sin(t*3)*.006+.012*load*load
+  const dip=(roof?.16:.11)+.013*strike-bob
+  move(dip,step,load,cycle,strike)
+  // Cant adjacent boards the same way so one rim laps over the next
+  // without fighting for the same depth. Push the boss forward on impact.
+  board.rotation.set(roof?-PI/2+.08:-.072+.035*strike,flank*PI/2+(roof?0:.113),roof?.095:step*.012,'YXZ')
   const h=roof?1.478:style==='kite'?.716:style==='round'?.654:.646
   board.scale.set(s*(flank?1.151:1),s*(roof&&style==='round'?1.09:1),s)
-  board.position.set(flank*.398,h+bob,roof?.118:flank?.105:.441+.021*strike).multiplyScalar(s)
+  board.position.set(flank*.398,h+bob-.023*strike,roof?.118:flank?.105:.441+.026*strike).multiplyScalar(s)
   const shieldSide=flank||1
   for(const d of sides){
    const holding=d===shieldSide||roof
@@ -283,15 +323,14 @@ export function readyWall(root,u,color,meters){
     handle.multiply(board.scale).applyQuaternion(board.quaternion).add(board.position)
     arms[d===1?1:0](handle,roof)
    }else{
-    const reachOver=pose==='front'
-    hand.set(d*.229,reachOver?1.128+.069*strike+.018*step:.781+.031*step,.161+.125*strike).multiplyScalar(s)
+    hand.set(d*.229,front?1.136+.058*strike+.01*step:.781+.031*step,.135+.16*strike).multiplyScalar(s)
     arms[d===1?1:0](hand,false)
    }
   }
   if(blade){
    blade.visible=!roof
    blade.position.copy(hand)
-   blade.rotation.set(flank?.172:1.178+.27*strike,flank*.076,(flank||1)*.029,'YXZ')
+   blade.rotation.set(front?1.02+.428*strike:.172,flank*.076,(flank||1)*.029,'YXZ')
   }
  }
 }

@@ -159,7 +159,7 @@ export function shieldPanel(info,draft){
  const name=tier?tiers[tier-1][0]:'Line preview'
  const bonus=(value,label,glyph)=>stat(ready?'+'+value+'%':'—',label,glyph)
  const message=!ready?'Select at least 2 unmounted soldiers with native or equipped shields.':
-  'Keep the ranks together. Rear attacks bypass the wall.'
+  'After forming, choose Advance to march at 80% pace. Halt keeps the ranks together.'
  return `<div class="sw-sheet" role="dialog" aria-modal="true" aria-labelledby="sw-title">
   <header class="sw-head">
    <h2 id="sw-title">${crest}Shield Wall</h2>

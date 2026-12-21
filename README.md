@@ -1,6 +1,6 @@
 # Empire Skirmish
 
-**Battlements · 2.14.0** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
+**Shield March · 2.14.1** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
 
 ## Download and play
 
@@ -11,6 +11,16 @@ For maximum visual detail on a capable computer, choose **Settings → Rendering
 [![Verdant citadel and river at 3840 × 2160](docs/verdant-citadel-4k.jpg)](docs/verdant-citadel-4k.jpg)
 
 [Field controls](docs/field-guide.txt) · [Villagers](docs/people.jpg) · [Group orders](docs/orders.jpg) · [Era progression](docs/progression.jpg) · [Volcanoes](docs/volcano.jpg)
+
+## Shield March 2.14.1
+
+[![Shield bearers marching in step with crossbowmen in the rear](docs/shield-march.jpg)](docs/shield-march.md)
+
+Form a **Shield Wall** with shield bearers and ranged troops. Select any member, then choose **Advance**. The company marches at 80% of its slowest member’s speed. **Halt** preserves the formation. **Shift + Enter** toggles the two orders.
+
+The front rank stops to fight. Archers and crossbowmen fire from behind. Reserves replace fallen soldiers before the company moves again.
+
+[Marching controls and tactics](docs/shield-march.md) · [Touch controls](docs/shield-march-touch.jpg) · [Front rank](docs/shield-rank.jpg) · [Ranged support](docs/shield-support.jpg)
 
 ## Battlements 2.14.0
 

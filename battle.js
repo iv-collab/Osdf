@@ -15,6 +15,7 @@ import {useRanged,trainRanged} from './sim.js'
 import {clanTreaty,protectedRealm} from './viking-peace.js'
 import {formWall,breakWall} from './sim.js'
 import {planWall,wallNames} from './shield-wall.js'
+import {advanceWall,haltWall,selectedWalls} from './shield-march.js'
 import {shieldPanel} from './shield-panel.js'
 import {markShieldWalls} from './shield-ground.js'
 import {armySelection,fitSelection as fitBags} from './group-training.js'
@@ -105,7 +106,7 @@ const pic=(i,era=1)=>i&&isTech(i)?researchPic(i):stills[artFor(i,era)]?'<span cl
 const cmd=(act,key,name,hint,on=false)=>{
  if(phone)name=({'Armoury':'Gear','Send boat':'Boat','Next food':'Next','Post troops':'Garrison','Defenders':'Guards','All options':'Options','Explorator':'Scout','Stand down':'Recall','Lock gate':'Lock','Hold patrol':'Hold'})[name]||name
  const gold={ramparts:19,rebuild:19,fortify:12,wallcrew:21,latch:20,patrol:13,walls:19,court:23,kit:21,attack:12,trade:9,army:12,base:16}
- const hot={ramparts:'⇧C',shopvisit:'F7',shoplist:'F7',court:'L',attack:'T',kit:'U',focusSkill:'F6',stop:'X',build:'B',move:'Y',form:'Z',army:'F',workers:'G'}
+ const hot={marchWall:'⇧↵',haltWall:'⇧↵',ramparts:'⇧C',shopvisit:'F7',shoplist:'F7',court:'L',attack:'T',kit:'U',focusSkill:'F6',stop:'X',build:'B',move:'Y',form:'Z',army:'F',workers:'G'}
  return button(act,(act==='form'?emblemFor(name):act==='road-earth'?pathIcon('earth'):act==='modern'?ico('advance'):act in gold?relief(gold[act]):typeof key==='string'?ico(key):pic(key))+'<span>'+esc(name)+'</span>'+(hot[act]?'<kbd>'+hot[act]+'</kbd>':''),'cmd'+(on?' on':''),hint)
 }
 function remains(u,details=false){
@@ -580,6 +581,9 @@ export function battle(s,prefs,api){
  const inUse=shooters.filter(v=>v.aimUntil>s.time).length
  const nextShot=shooters.reduce((m,v)=>Math.min(m,Math.ceil((v.aimReady||0)-s.time)),Infinity)
  const wallMember=team.find(v=>v.wallTier)||team.find(v=>v.wallOrder)
+ const walls=wallMember?selectedWalls(s,team):[]
+ const advancing=walls.some(w=>w.advance)
+ const wallState=walls.find(w=>w.advance)?.marchState||walls[0]?.marchState
  const wallOn=!!wallMember||drawerMode==='shieldWall'||mode==='placeShield'
  for(const toggle of hud.querySelectorAll('[data-act="shieldWall"]')){
   toggle.classList.toggle('on',wallOn)
@@ -599,7 +603,7 @@ export function battle(s,prefs,api){
  if(u?.village)sig+=':'+villageState(s,p,s.players[u.team])
  if(s.players[u?.team]?.stronghold)sig+=':'+s.players[u.team].ruined+':'+s.players[u.team].garrison.length
  sig+=':'+!!u?.stoodDown+':'+u?.kills+':'+available.length+':'+inUse+':'+(available.length?0:nextShot)
- sig+=':'+injured+':'+spare+':'+s.w.kind+':'+wallMember?.wallOrder+':'+wallMember?.wallProtection
+ sig+=':'+injured+':'+spare+':'+s.w.kind+':'+wallMember?.wallOrder+':'+wallMember?.wallProtection+':'+wallState+':'+advancing
  if(sig!==lastDock){
  // Preserve a scrolled command row when a cooldown ticks during selection.
  const previous=lastDock&&$('.orders')
@@ -850,7 +854,14 @@ export function battle(s,prefs,api){
    actions=guide+cmd('rangeCast-0',mixed?'target':skill.icon,label,detail+' · '+available.length+' ready',!!inUse)+actions
   }else actions+=guide
  }
- if(wallMember)sub=wallMember.wallTier?wallNames[wallMember.wallTier]+' · +'+wallMember.wallProtection+'% guard · +'+wallMember.wallDamage+'% damage':'Forming Shield Wall'
+ if(walls.length){
+  const state={march:'Advancing · 80% pace',contact:'Front engaged',forming:'Closing ranks',blocked:'Path blocked',hold:'Holding'}
+  const status=state[wallState]||wallNames[wallMember.wallTier]||'Forming Shield Wall'
+  sub=status+(wallMember.wallTier?' · +'+wallMember.wallProtection+'% guard · +'+wallMember.wallDamage+'% damage':'')
+  const command=advancing?cmd('haltWall','shieldWall','Halt','Hold this position without breaking the ranks · Shift + Enter',true):
+   cmd('marchWall','boot','Advance','March the entire wall forward at 80% of its slowest member’s speed · Shift + Enter')
+  actions=command+actions
+ }
  if(f&&b&&(i===B[29]||isBatterySite(u))){
   if(u.bastion)title='Round bastion'
   if(u.emplacement&&!u.wallWork)sub=(isReady(u)?staff.length+'/'+wallCapacity(u)+' posted · ':'')+emplacementLabel(u)
@@ -1545,6 +1556,13 @@ export function battle(s,prefs,api){
   }
   refresh();notify(out.note);return
  }
+ if(a==='marchWall'||a==='haltWall'){
+  const result=(a==='marchWall'?advanceWall:haltWall)(s,units())
+  cancel()
+  if(result.count)sound('order')
+  notify(result.note)
+  return
+ }
  if(a==='shieldWall')return openWall()
  if(drawerMode==='shieldWall'){
   if(a==='swPlace')return pickWall()
@@ -2178,6 +2196,10 @@ export function battle(s,prefs,api){
  if(drawerMode==='strongholds')return
  if(q==='y'&&e.shiftKey&&!e.ctrlKey&&!ui.cinema){e.preventDefault();act('rangeGuide',e);return}
  if(drawerMode==='ranged')return
+ if(q==='enter'&&e.shiftKey&&!e.ctrlKey&&!drawerMode&&!mode&&!ui.plan&&!roads&&!ui.cinema){
+  const walls=selectedWalls(s,units())
+  if(walls.length){e.preventDefault();act(walls.some(w=>w.advance)?'haltWall':'marchWall',e);return}
+ }
  if(q==='z'&&e.shiftKey&&!e.ctrlKey&&!ui.cinema){e.preventDefault();act('shieldWall',e);return}
  if(drawerMode==='shieldWall')return
  if(drawerMode==='formation'&&q!=='z'||drawerMode==='norse'&&!(q==='k'&&e.shiftKey))return

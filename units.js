@@ -1642,7 +1642,7 @@ function archery(r,attack,watch,phase,t,scan,stride,horse){
 // A foot travels backwards at world speed throughout support. Its sole
 // rolls from the heel to the toes about a fixed contact point. The cubic
 // swing returns it to the next heel strike with matching ground velocity.
-function placeBoot(out,p,s,length,stance,run,weight){
+export function placeBoot(out,p,s,length,stance,run,weight){
  const q=Math.max(0,(p-stance)/(1-stance));
  const heel=-.183-.062*run,push=.345+.168*run;
  const pitch=p<stance?heel*(1-ease(p/(stance*.19)))+push*ease((p/stance-.72)/.28):

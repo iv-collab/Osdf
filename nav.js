@@ -512,6 +512,33 @@ function sail(map,u,target){
  const heading=clamp((target.x-u.x)/length,lower,upper)
  return {x:u.x+heading*reached,z:u.z+dir*reached}
 }
+// A marching wall uses the same terrain, weather and loadout modifiers
+// as its members on foot. Only the formation pace is different.
+function travelSpeed(s,p,u,i,nav){
+ const mounted=u.riding??i.horse
+ let speed=u.spd*(u.pinnedUntil>s.time?.65:1)*tradeBonus(p,u,'speed')*(1+packStats(u,s.time).speed)*(mounted&&u.spurUntil>s.time?1.3:1)*(u.maidenUntil>s.time?1.25:1)*(s.w.winter&&p.nation!=='Rus'?.85:s.w.rain?.9:1)*(mounted&&p.nation==='Poland'||/light/.test(i.role)&&p.nation==='Ukraine'?1.1:1)*(u.frozen>s.time?.62:1)*(p.counts?.['Royal Road station']?1.12:1)
+ if(!i.ship&&costAt(nav,nav.cell(u.x,u.z))>10)speed*=mounted?.72:.86
+ if(!i.ship)speed*=roadSpeed(s,u.x,u.z)
+ return speed
+}
+
+export function marchStep(s,units,face,dt){
+ const p=s.players[0],nav=teamNav(s,0)
+ let speed=Infinity
+ for(const u of units)speed=Math.min(speed,travelSpeed(s,p,u,items[u.def],nav))
+ const length=.8*speed*dt
+ if(!(length>0&&Number.isFinite(length)))return
+ const a=(face-1)*Math.PI/4,dx=length*Math.sin(a),dz=-length*Math.cos(a)
+ // Sweep each file through the navigation grid, including diagonal
+ // corners. Either everyone can take this step or nobody moves.
+ for(const u of units){
+  const x=u.x+dx,z=u.z+dz
+  if(x<.6||z<.6||x>s.map.size-.6||z>s.map.size-.6||
+     !costAt(nav,nav.cell(x,z))||!clear(nav,u.x,u.z,dx,dz))return
+ }
+ return {dx,dz,length}
+}
+
 export function walk(s,p,u,v,dt,within=.2){
  let i=items[u.def],d=Math.hypot(v.x-u.x,v.z-u.z)
  if(i.ship&&s.w.winter)return false
@@ -538,10 +565,7 @@ export function walk(s,p,u,v,dt,within=.2){
  let dx=t.x-u.x,dz=t.z-u.z,len=Math.hypot(dx,dz)
  if(len<.001)return Math.hypot(v.x-u.x,v.z-u.z)<=within
  dx/=len;dz/=len
- const mounted=u.riding??i.horse
- let speed=u.spd*(u.pinnedUntil>s.time?.65:1)*tradeBonus(p,u,'speed')*(1+packStats(u,s.time).speed)*(mounted&&u.spurUntil>s.time?1.3:1)*(u.maidenUntil>s.time?1.25:1)*(s.w.winter&&p.nation!=='Rus'?.85:s.w.rain?.9:1)*(mounted&&p.nation==='Poland'||/light/.test(i.role)&&p.nation==='Ukraine'?1.1:1)*(u.frozen>s.time?.62:1)*(p.counts?.['Royal Road station']?1.12:1)
- if(!i.ship&&costAt(nav,nav.cell(u.x,u.z))>10)speed*=mounted?.72:.86
- if(!i.ship)speed*=roadSpeed(s,u.x,u.z)
+ const speed=travelSpeed(s,p,u,i,nav)
  const step=Math.min(speed*dt,len,t===v?d-within+.03:Infinity)
  let x=u.x+step*dx,z=u.z+step*dz
  // Lateral steering preserves forward progress around allies even in a chokepoint.

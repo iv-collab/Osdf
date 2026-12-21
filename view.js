@@ -210,7 +210,7 @@ export function view(s,prefs,f){
  }
  const lift=v.lift||0
  if(v.kind!=='u'&&v.kind!=='horse'&&!v.species)return {x:v.x,z:v.z,lift:v.kind==='corpse'?lift:0}
- const b=v.species||v.action==='walk'||v.action==='climb'?1-blend:0
+ const b=v.species||v.action==='walk'||v.action==='climb'||v.wallMarch?1-blend:0
  return {x:v.x+((v.oldX??v.x)-v.x)*b,z:v.z+((v.oldZ??v.z)-v.z)*b,lift:lift+((v.oldLift??lift)-lift)*(1-blend)}
  }
  function anchor(v,y=0){
@@ -411,7 +411,11 @@ export function view(s,prefs,f){
  m.userData.tick?.(t,'climb',rel/(2*rungPitch))
  }else animateUnit(u,t,p,o,m)
  if(u.kind==='u'&&isVikingFigure(u.viking))m.userData.norse?.(t,u,prefs.effects)
- if(u.wallPose)m.userData.wall?.(t,u.action,u.action==='attack'?attackPhase(u,t,false,false):0)
+ if(u.wallPose){
+  // Sample the march at the same interpolated position as the model.
+  const travel=u.wallMarch?Math.max(0,(u.wallTravel||0)-Math.hypot(u.x-p.x,u.z-p.z)):undefined
+  m.userData.wall?.(t,u.action,u.action==='attack'?attackPhase(u,t,false,false):0,travel)
+ }
  }
  }
  bags(s.drops,f,inPhoto?200:sz*1.5)
