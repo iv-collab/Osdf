@@ -2,6 +2,8 @@ import {RADIUS} from './caldera.js'
 export const fieldGuide=[
  ['Touch orders','Tap a unit to select it. Double-tap one spot on open ground to move. Triple-tap open ground to stop and deselect your units. You can then tap another unit or building.'],
  ['Full navigation','Open Build and tap an era to filter the list. Tap a lock to check requirements. Choose a notification on the right to see the location or open its controls.'],
+ ['Plan a street','In Full or Special, choose a building and tap the map. Leave 1 m between plots. Drag the preview to move it. Grid switches to free placement. Rotate turns 45°. Fit searches within 8 m for a clear plot. Tap Build to pay and start construction. Short mode builds on a single tap.'],
+ ['Construction time','A second equal builder cuts the time by a quarter. Four finish in half the time. Tap a foundation to check the crew and time remaining. Work pauses if everyone leaves.'],
  ['Winter crossings','Ships freeze in place and troops can cross the ice. Select the thaw timer to find everyone on the ice. Move them to land or a bridge before time runs out. Exposed units drown in spring. Passengers stay safe.'],
  ['Stop orders','Triple-tap a unit to stop just that unit. The rest of the group keeps its orders. To stop the whole selection, triple-tap open ground, choose Stop or press X.'],
  ['Choose a crew','Tap a damaged building, then Repair. Choose Builders for an unfinished site or upgrade, or Rebuild for ruins. Tap names to add or remove villagers. Nearest, Idle, All and Clear help choose a crew. Check the cost, then tap Send crew. Repairs use wood gradually. Rebuilding costs the full price.'],

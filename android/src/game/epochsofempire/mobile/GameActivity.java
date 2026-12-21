@@ -110,7 +110,7 @@ public final class GameActivity extends Activity {
         browser.setHorizontalScrollBarEnabled(false);
         browser.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         WebSettings settings = browser.getSettings();
-        settings.setUserAgentString(settings.getUserAgentString() + " EpochsAndroid/2.12.0");
+        settings.setUserAgentString(settings.getUserAgentString() + " EpochsAndroid/2.13.0");
         settings.setDomStorageEnabled(true);
         settings.setJavaScriptEnabled(true);
         settings.setAllowFileAccess(false);

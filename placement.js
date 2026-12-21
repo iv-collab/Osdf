@@ -1,3 +1,4 @@
+import {lotSize} from './lot-sizes.js'
 import {isLine,isFort} from './walls.js'
 import {B} from './world.js'
 import {fee,fieldsNear,placeReason} from './sim.js'
@@ -11,7 +12,7 @@ export function updateSite(s,ui,hud,pic,paused){
  const q=ui.point,linear=isLine(plan),many=ui.line?.parts?.length||1
  const cost=ui.line?.cost||fee(p,plan)
  const price=Object.keys(cost).filter(k=>cost[k]).map(k=>Math.ceil(cost[k])+' '+k).join(' · ')||'Free'
- const issue=ui.placed&&q?(isFort(plan)?ui.line?.issue:placeReason(s,p,plan,q.x,q.z)):''
+ const issue=ui.placed&&q?(isFort(plan)?ui.line?.issue:placeReason(s,p,plan,q.x,q.z,ui.angle)):''
  let hint=linear?(ui.start?'Tap the wall end':'Drag a line or tap the start'):'Tap the ground to preview'
  const hazard=ui.placed&&q&&!issue&&(ui.line?.parts||[q]).some(t=>exposed(s.map,t))
  if(ui.placed&&q){
@@ -21,6 +22,12 @@ export function updateSite(s,ui,hud,pic,paused){
   if(!issue&&linear)hint=ui.line.parts.reduce((sum,v)=>sum+v.span,0).toFixed(1)+' m · '+many+' section'+(many===1?'':'s')
  }
  if(hazard)hint='Lava zone · '+s.map.volcano.r+' m radius'
+ const lot=lotSize(plan),grid=root.querySelector('[data-act=snapPlan]'),fit=root.querySelector('[data-act=fitPlan]')
+ grid.hidden=fit.hidden=!lot
+ grid.setAttribute('aria-pressed',ui.snap!==false)
+ const label=ui.snap===false?'Free':'Grid'
+ if(grid.textContent!==label)grid.textContent=label
+ fit.disabled=!ui.placed||!q
  const rotate=root.querySelector('[data-act=rotatePlan]')
  const action=linear?(ui.flip?'Flipped':'Flip'):'Rotate'
  if(rotate.textContent!==action){rotate.textContent=action;rotate.dataset.tip=linear?'Reverse the ladder side':'Turn 45°';rotate.setAttribute('aria-label',rotate.dataset.tip)}
@@ -31,6 +38,6 @@ export function updateSite(s,ui,hud,pic,paused){
  const key=[plan.id,price,hint,paused].join('/')
  if(status.dataset.last!==key){
   status.dataset.last=key
-  status.innerHTML=pic(plan)+'<div><b>'+esc(plan.title)+'</b><small>'+esc(price)+'</small></div><strong class="'+(issue||hazard?'blocked':ui.placed?'ready':'')+'">'+esc(hint)+(paused?' · Paused':'')+'</strong>'
+  status.innerHTML=pic(plan)+'<div><b>'+esc(plan.title)+(lot?' <em>'+lot.w+' × '+lot.d+' m</em>':'')+'</b><small>'+esc(price)+'</small></div><strong class="'+(issue||hazard?'blocked':ui.placed?'ready':'')+'">'+esc(hint)+(paused?' · Paused':'')+'</strong>'
  }
 }

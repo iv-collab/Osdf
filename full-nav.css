@@ -144,3 +144,10 @@ html[data-navigation=short] .modelButton,
  .phone #hud{--floor:106px}
  .phone #hud .pFoot{display:grid;grid-template-rows:minmax(0,1fr) 46px;gap:3px}
 }
+
+.phone .siteCost em{font-size:.92em;color:#d4deed;font-style:normal;white-space:nowrap}
+.phone .siteActions [aria-pressed=true]{color:#ffdc94;border-color:#c49c59;background:#413723}
+@media(max-width:900px){.phone .siteActions button{padding-inline:7px}.phone .siteActions .commit{padding-inline:10px}.phone .siteCost{gap:6px}.phone .siteCost strong{padding-left:6px}.phone .siteCost .pic{display:none}}
+@media(max-width:390px){.phone .siteActions button,.phone .siteActions .commit{padding-inline:3px;min-width:42px;font-size:14px}.phone .siteCost b,.phone .siteCost small{font-size:13px}}
+
+.phone #hud .blueprint{min-height:clamp(66px,12dvh,96px)}

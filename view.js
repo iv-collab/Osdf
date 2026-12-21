@@ -1,3 +1,5 @@
+import {drawBlueprint} from './blueprint.js'
+import {lotSize} from './lot-sizes.js'
 import {villageModel} from './village-model.js'
 import {strongholdModel} from './stronghold-model.js'
 import {riverbank} from './riverbank.js'
@@ -55,7 +57,7 @@ import {breachField} from './breach.js'
 import {fallback} from './fallback.js'
 import {items,B,clamp,main} from './world.js'
 import {provinces,region} from './realm.js'
-import {buildingScale,footprint,unitScale,horseScale,wildlifeScale,unitHeight,unitSpan,rungPitch,storeyHeightFactor} from './scale.js'
+import {buildingScale,unitScale,horseScale,wildlifeScale,unitHeight,unitSpan,rungPitch,storeyHeightFactor} from './scale.js'
 import {millRadius,fieldsNear,placeReason} from './sim.js'
 import {$} from './ui.js'
 
@@ -305,7 +307,7 @@ export function view(s,prefs,f){
  const style=u.norse?'viking-'+u.norse:b&&['hall','tower','grove','konungr'].includes(u.viking)?'viking-'+u.viking:districtStyle(u,i)||byzantineKey(prefs,p,i,u)
  const detailed=ultra||inPhoto
  const m=folkRole(u)?folkModel(u,p,detailed?0:low?2:1):u.kind==='ruin'?ruinModel(u,i,low):u.village?villageModel(p.color,u.villageScale):u.stronghold?strongholdModel(u.style,p.color):wall?fortModel(i,u.era,p.nation,p.color,u.span||5.6,!!u.bastion,!!u.emplacement):b?building(i,u.era,p.nation,p.color,i===main?p.court?.crown?2:1:0,style,u.attachment,u.stones,u.crop):isNorthShip(u.viking)?vikingShip(u.livery||p.color,u.onboard,u.viking,u.gunners,u.spears):!u.viking&&bespoke(i)?modelFor(i,u.livery||p.color,detailed):character(royalModel(i,u),u.era,p.nation,u.livery||p.color,u.gear,u.gem,u.female,undefined,u.viking)
- if(b&&!wall&&!u.stronghold&&!u.village&&u.kind!=='ruin')m.scale.multiplyScalar(u.keep?6.55:u.viking||u.norse||u.town||s.cfg.layout===2?i.radius*buildingScale(i)*(u.townScale||1):u.r)
+ if(b&&!wall&&!u.stronghold&&!u.village&&u.kind!=='ruin')m.scale.multiplyScalar(u.keep&&(!u.plotVersion||i===B[47])?6.55:u.viking||u.norse||u.town||u.plotVersion||s.cfg.layout===2?i.radius*buildingScale(i)*(u.townScale||1)*(u.plotVersion?lotSize(i).scale:1):u.r)
  if(u.kind==='u'){dress(m,u);if(u.wallPose)readyWall(m,u,u.livery||p.color,unitScale(i,u))}
  if(!b)m.scale.multiplyScalar(unitScale(i,u))
  else if(!wall&&!u.stronghold&&!u.village&&u.kind!=='ruin')m.scale.y*=storeyHeightFactor(i,u)
@@ -454,7 +456,7 @@ export function view(s,prefs,f){
  if(!ghost){
   const player=s.players[0],monument=norseBuildings(player).find(v=>v.item===plan)
   ghost=building(plan,player.era,player.nation,player.color,0,monument?'viking-'+monument.key:byzantineKey(prefs,player,plan))
-  ghostId=planKey;ghost.scale.multiplyScalar(plan.radius*buildingScale(plan));scene.add(ghost)
+  ghostId=planKey;ghost.scale.multiplyScalar(plan.radius*buildingScale(plan)*lotSize(plan).scale);scene.add(ghost)
  }
  ghost.position.set(ui.point.x,ground(ui.point.x,ui.point.z),ui.point.z);ghost.rotation.y=ui.angle
  ghost.traverse(m=>{if(m.isMesh){m.material=ui.issue?bad:good;m.castShadow=false}})
@@ -639,7 +641,7 @@ export function view(s,prefs,f){
  ctx.lineWidth=danger?3.5:2.8;ctx.strokeStyle='#6b1f09';ctx.stroke()
  ctx.lineWidth=danger?1.95:1.3;ctx.strokeStyle=danger?'#ffce60':'#ffbd73';ctx.stroke()
  ctx.restore()
- if(aim&&!ui.issue&&(aim.x-vent.x)**2+(aim.z-vent.z)**2<=vent.r**2){
+ if(aim&&isFort(ui.plan)&&!ui.issue&&(aim.x-vent.x)**2+(aim.z-vent.z)**2<=vent.r**2){
   const q=project(aim.x,aim.z,1)
   ctx.save();ctx.translate(q.x,q.y-29)
   ctx.fillStyle='#45160bef';ctx.strokeStyle='#fda969';ctx.fillRect(-76,-13,152,26);ctx.strokeRect(-76,-13,152,26)
@@ -969,7 +971,7 @@ export function view(s,prefs,f){
  if(ui.road)drawRoadPlan(ctx,ui.road,project,scale)
  if(ui.plan&&ui.point){
  if(isFort(ui.plan))preview(ui,t)
- else {let q=project(ui.point.x,ui.point.z);ellipse(q,footprint(ui.plan),ui.issue?'#ed4d3e':'#8bee98',true,.25);ellipse(q,footprint(ui.plan),ui.issue?'#fc715e':'#a3ffb0')}
+ else drawBlueprint(ctx,s,ui,project,scale)
  }
  if(prefs.effects!==false&&!ui.plan)for(const v of s.things){
   if(v.kind!=='u'||v.team!==0)continue
@@ -1034,8 +1036,15 @@ export function view(s,prefs,f){
  const p=project(v.x,v.z)
  return p.x>-scale*12&&p.x<w+scale*12&&p.y>-scale*12&&p.y<h+scale*18
  })
- if(ui.plan&&ui.point&&!isFort(ui.plan))ui.issue=placeReason(s,s.players[0],ui.plan,ui.point.x,ui.point.z)
- if(renderer)three(t,ui);else fallback(baseCanvas,s,project,scale,f,t,blend,prefs)
+ if(ui.plan&&ui.point&&!isFort(ui.plan))ui.issue=placeReason(s,s.players[0],ui.plan,ui.point.x,ui.point.z,ui.angle)
+ if(renderer)three(t,ui)
+ else{
+  const i=ui.plan,p=s.players[0]
+  const preview=i&&ui.point&&!isFort(i)&&!ui.cinema?{x:ui.point.x,z:ui.point.z,angle:ui.angle,
+   team:0,def:i.id,kind:'b',era:p.era,plotVersion:1,blocked:!!ui.issue,
+   norse:norseBuildings(p).find(v=>v.item===i)?.key}:null
+  fallback(baseCanvas,s,project,scale,f,t,blend,prefs,preview)
+ }
  overlay(t,ui)
  }
  function dispose(){relics?.dispose();valley?.dispose();birds?.dispose();field?.dispose();grading?.dispose();mountain?.dispose();remounts?.dispose();grazers?.dispose();fishing?.dispose();aquatic?.dispose();banks?.dispose();flames?.dispose();breaches.dispose();ghost?.userData.dispose?.();if(renderer){for(let obj of objects.values())disposeModel(obj);land.dispose();shade.geometry.dispose();shade.material.dispose();shade.dispose();good.dispose();bad.dispose();disc.dispose();sm?.dispose();for(let obj of rings)obj.material.dispose();sun.shadow.dispose();renderer.dispose()}canvas.replaceWith(Object.assign(document.createElement('canvas'),{id:'view'}))}

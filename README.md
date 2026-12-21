@@ -1,6 +1,6 @@
 # Empire Skirmish
 
-**Verdant · 2.12.0** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
+**Townwright · 2.13.0** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
 
 ## Download and play
 
@@ -11,6 +11,20 @@ For maximum visual detail on a capable computer, choose **Settings → Rendering
 [![Verdant citadel and river at 3840 × 2160](docs/verdant-citadel-4k.jpg)](docs/verdant-citadel-4k.jpg)
 
 [Field controls](docs/field-guide.txt) · [Villagers](docs/people.jpg) · [Group orders](docs/orders.jpg) · [Era progression](docs/progression.jpg) · [Volcanoes](docs/volcano.jpg)
+
+## Townwright 2.13.0
+
+[![Granary blueprint with a measured two-metre gap](docs/townwright-granary.jpg)](docs/town-planning.md)
+
+Plan a row of houses, turn a barracks to fit a side street or keep a farm in range of its mill. Building previews now show the occupied ground and the gap to nearby lots. A one-metre lane leaves room for villagers.
+
+- **Desktop** — Use R to rotate, G for grid or free placement, and F to find a clear spot within 8 m. Click or press Enter to build. Shift keeps the plan active for another placement.
+- **Full and Special touch controls** — Tap the map, drag the preview, use Rotate or Fit, then tap Build.
+- **Construction** — Select a foundation to check its crew and remaining time. Four equal workers take half the time of one. Cancel an unfinished site to release the lot and reclaim 75% of each resource, rounded down.
+
+Existing saves keep their original buildings. The new rules apply when placing new ones.
+
+[Planning guide and references](docs/town-planning.md) · [Touch preview](docs/townwright-touch.jpg) · [Economy results](docs/economy-audit.md)
 
 ## Verdant 2.12.0
 

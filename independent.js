@@ -1,3 +1,4 @@
+import {existingPlot,pointGap} from './plots.js'
 import {vents,exposed} from './caldera.js'
 import {norseEvent} from './vikingCiv.js'
 import {cityTroops,B,by,warrior,clamp,dist} from './world.js'
@@ -91,6 +92,9 @@ function clearSite(s,p){
  const {map}=s,{size}=map
  const displaced=[...s.nodes,...s.wild].filter(n=>n.amount>0&&n.species!=='fish'&&outside(p,n)<n.r+1.5)
  const workers=s.things.filter(v=>v.task==='gather')
+ const plots=s.things.map(v=>existingPlot(s,v)).filter(Boolean)
+ // A relocated deposit can otherwise clip a projecting corner or sail.
+ const crowded=(x,z,r)=>plots.some(lot=>pointGap(lot,{x,z})<r+.55)
  const local=[...s.nodes,...s.wild,...s.things].filter(n=>outside(p,n)<38&&(n.amount>0||n.hp>0))
  for(const n of displaced){
   const worker=workers.find(u=>u.target===n.id)
@@ -102,7 +106,7 @@ function clearSite(s,p){
    if(Math.abs(z-p.z)<5&&(x-p.x)*p.axis>0)continue
    if((map.river(z)-x)*p.axis<map.half(z)+n.r+4)continue
    if(exposed(map,{x,z},6))continue
-   if(map.bases.some(b=>dist(b,{x,z})<26))continue
+   if(map.bases.some(b=>dist(b,{x,z})<26)||crowded(x,z,n.r))continue
    if(local.some(v=>v!==n&&(v.x-x)**2+(v.z-z)**2<(v.r+n.r+.55)**2))continue
    if(map.routes.some(([a,b,w])=>{
     const dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz||1),0,1)
@@ -124,7 +128,7 @@ function clearSite(s,p){
     if(x<2||z<2||x>size-2||z>size-2||outside(p,q)<n.r+3)continue
     if((map.river(z)-x)*p.axis<map.half(z)+n.r+2)continue
     if(exposed(map,q,6))continue
-    if(map.bases.some(b=>dist(b,q)<12))continue
+    if(map.bases.some(b=>dist(b,q)<12)||crowded(x,z,n.r))continue
     if(Math.abs(z-p.z)<4&&(x-p.x)*p.axis>0&&outside(p,q)<10)continue
     if(s.things.some(v=>v.hp>0&&(v.kind==='b'&&isWall(v)?clearance(v,q):dist(v,q)-v.r)<n.r+.55))continue
     const overlaps=v=>v!==n&&v.amount>0&&(v.x-x)**2+(v.z-z)**2<(v.r+n.r+.36)**2

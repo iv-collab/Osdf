@@ -5,6 +5,7 @@ import {hostile} from './alliance.js'
 import {items,clamp} from './world.js'
 import {isFort,isGate,width,span} from './walls.js'
 import {roadSpeed,markRoads} from './roads.js'
+import {existingPlot} from './plots.js'
 
 // A half-metre lattice near fortifications leaves a connected lane through
 // gates at any angle. Unfortified maps retain the cheaper one-metre grid.
@@ -65,7 +66,29 @@ function makeNav(s){
  for(const v of vents(m))stamp(v,v.core+Math.SQRT1_2/scale,0)
  // Trees and ore discourage passage without walling in a dense grove.
  for(let v of s.nodes)if(v.amount>0)stamp(v,v.r*.76,v.type==='wood'?19:31)
- for(let b of s.things)if(b.kind==='b'&&b.hp>0&&!isFort(items[b.def]))stamp(b,b.stronghold?5.4+.5/scale:.84*b.r+.13,0)
+ for(const b of s.things)if(b.kind==='b'&&b.hp>0&&!isFort(items[b.def])){
+   const lot=existingPlot(s,b)
+   if(!lot){
+     stamp(b,b.stronghold?5.4+.5/scale:.84*b.r+.13,0)
+     continue
+   }
+   // A diagonal one-metre lane needs a little more than sqrt(2) metres
+   // between blocked cell centres for a connected staircase on a 1 m grid.
+   // Inset each side by a quarter cell. Exact grid-aligned plots still
+   // block every interior cell and leave the street between them open.
+   const cs=Math.cos(lot.angle),sn=Math.sin(lot.angle)
+   const w=lot.w/2-.25/scale,d=lot.d/2-.25/scale
+   const X=Math.abs(cs)*w+Math.abs(sn)*d,Z=Math.abs(sn)*w+Math.abs(cs)*d
+   const xmin=Math.max(0,Math.floor((b.x-X)*scale)),xmax=Math.min(N-1,Math.floor((b.x+X)*scale))
+   const zmin=Math.max(0,Math.floor((b.z-Z)*scale)),zmax=Math.min(N-1,Math.floor((b.z+Z)*scale))
+   for(let z=zmin;z<=zmax;z++){
+     const dz=(z+.5)/scale-b.z
+     for(let x=xmin;x<=xmax;x++){
+       const dx=(x+.5)/scale-b.x
+       if(Math.abs(dx*cs-dz*sn)<w&&Math.abs(dx*sn+dz*cs)<d)terrain[(z+1)*W+x+1]=0
+     }
+   }
+ }
  markRoads(s,grid)
  for(const a of s.sites||[])stamp(a,a.r,a.salvage||a.form==='bones'||a.form==='wreck'||a.form==='cache'?40:0)
  s.paths.clear()

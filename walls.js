@@ -1,3 +1,4 @@
+import {existingPlot,tooClose} from './plots.js'
 import {rangedFamily} from './ranged.js'
 import {packStats} from './gear-bonus.js'
 import {reachOf,rangedTarget} from './combat.js'
@@ -13,6 +14,7 @@ export const span=b=>b.span||5.6
 export const isReady=b=>isWall(b)&&!b.site
 const tower=b=>items[b.def]===B[51]||b.bastion===true
 export const width=b=>b.bastion===true?2.05:tower(b)?1.95:1.05
+export const wallPlot=b=>({x:b.x,z:b.z,w:span(b),d:2*width(b),angle:b.angle||0})
 export function at(b,x,z=0){
  let c=Math.cos(b.angle),a=Math.sin(b.angle)
  return {x:b.x+c*x+a*z,z:b.z-a*x+c*z}
@@ -93,12 +95,15 @@ export function obstruction(s,p,b,ignore){
  if(Math.abs(t.x-s.map.river(t.z))<s.map.half(t.z)+width(b)+.7||s.map.dry?.(t.x,t.z,width(b)+.2)===false)return 'Keep walls on dry ground'
  if(Math.abs(s.map.land(t.x,t.z)-s.map.land(b.x,b.z))>.98)return 'Slope too steep'
  }
- for(let v of s.things)if(v!==ignore&&v.hp>0&&v.kind==='b'&&dist(b,v)<11){
+ for(let v of s.things)if(v!==ignore&&v.hp>0&&v.kind==='b'&&dist(b,v)<19){
  if(isWall(v)){
  let connected=v.team===p.id&&!!link(b,v)
  if(connected){if(dist(v,b)<(span(v)+span(b))*.33)return 'Corner too sharp';continue}
  if([b,...endsB].some(t=>clearance(v,t)<width(b)-.02)||[v,...ends(v)].some(t=>clearance(b,t)<width(v)-.02))return 'Join the end of an existing wall'
- }else if(clearance(b,v)<v.r+.25)return 'Blocked by '+items[v.def].title
+ }else{
+  const lot=existingPlot(s,v)
+  if(lot?tooClose(lot,wallPlot(b)):clearance(b,v)<v.r+.25)return 'Blocked by '+items[v.def].title
+ }
  }
  for(let t of s.nodes)if(t.type!=='wood'&&t.amount>0&&Math.abs(b.x-t.x)<8&&clearance(b,t)<t.r-.12)return 'Clear the resources first'
 }

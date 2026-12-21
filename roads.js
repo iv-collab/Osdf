@@ -1,3 +1,4 @@
+import {existingPlot,crossesLot} from './plots.js'
 import {vents} from './caldera.js'
 import {items} from './world.js'
 import {isFort,isGate,clearance} from './walls.js'
@@ -30,7 +31,8 @@ function blocked(s,p,road){
   if(t.kind!=='b'||!(t.hp>0))continue
   const i=items[t.def],d=distance2(t.x,t.z,a,b)
   if(!isFort(i)){
-   if(d<(.84*t.r+.13+width*.35)**2)return 'Go around the building'
+   const lot=existingPlot(s,t)
+   if(lot?crossesLot(lot,road):d<(.84*t.r+.13+width*.35)**2)return 'Go around the building'
   }else if(d<((t.span||5.6)/2+width+2)**2)walls.push(t)
  }
  // A bridge deck is the only permanent crossing, even when winter freezes the water.

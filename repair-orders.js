@@ -28,7 +28,7 @@ export function repairPlan(s,target){
  if(target.kind==='ruin'&&target.dead&&target.hp<=0){
   const cost=fee(p,i)
   if(!isFort(i)){
-   return plan('rebuild',cost,placeReason(s,p,i,target.x,target.z))
+   return plan('rebuild',cost,placeReason(s,p,i,target.x,target.z,target.angle))
   }
   const lack=missing(p,cost)
   const issue=!eligible(p,i)?'Unavailable to this nation':i.req>p.era?'Requires Era '+i.req:

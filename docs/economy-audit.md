@@ -6,18 +6,18 @@ Run `node --test tests/economy.cjs` from the game directory for six focused chec
 
 The accounting test checks 1,080 successive one-second settlements, including 270 winter seconds and a save at second 482. It isolates the treasury from deliveries and loot. Food must reconcile to production minus demand plus 3 per meal, city gold to income plus 2 per export, and personal gold to taxes minus wages. A 40-gold gift must debit one balance and credit the other. The allowed rounding error is below 0.0000001 per balance.
 
-## Observed outcomes
+## Townwright 2.13.0 outcomes
 
 All runs used seed 574, normal difficulty, a 1× map and no volcanoes, independent castles or Viking tribes. Starting workers kept their assigned jobs. The player gave no further orders. The first three matches used Free build for two years, with faster workshop production. Conquest ran until a manor fell. Strategic stores stayed finite and nonnegative throughout.
 
 | Player and starting conditions | Game seconds | Final food | City gold | Population | Meals | Exports |
 |---|---:|---:|---:|---:|---:|---:|
-| France, Valley, I | 1,080 | 3,546.04 | 2,681.12 | 15 | 179 | 132 |
-| Germany / Austria, Crag, VIII, winter | 1,080 | 3,296.48 | 3,896.92 | 29 | 179 | 132 |
-| Vikings, Alpine, I, citadel | 1,080 | 1.16 | 3,879.87 | 38 | 179 | 132 |
-| France, Valley, I, citadel against Egypt | 326.4 | 1,613.06 | 1,197.32 | 12 | 52 | 35 |
+| France, Valley, I | 1,080 | 3,531.28 | 2,681.12 | 15 | 179 | 132 |
+| Germany / Austria, Crag, VIII, winter | 1,080 | 3,297.67 | 3,896.92 | 29 | 179 | 132 |
+| Vikings, Alpine, I, citadel | 1,080 | 1.25 | 3,879.91 | 37 | 179 | 132 |
+| France, Valley, I, citadel against Egypt | 315.9 | 1,545.59 | 1,138.34 | 12 | 50 | 34 |
 
-The Viking citadel had only 49.06 food entering its second winter. Automatic recruitment increased population from 23 to 38 while the settlement still had one farm. The settlement missed 121 seconds of rations, with no deaths from hunger. A hunting camp or sheep farm can help cover winter demand. The other scenarios had no shortages. In Conquest, Egypt destroyed the French manor while France still held a large reserve. One seed with no player intervention cannot establish faction balance.
+The Viking citadel ended with 37 people and one farm. It missed 57 seconds of rations, with no deaths from hunger. A hunting camp or sheep farm can help cover winter demand. The other scenarios had no shortages. In Conquest, Egypt destroyed the French manor while France still held a large reserve. One seed with no player intervention cannot establish faction balance.
 
 ## Corrections
 

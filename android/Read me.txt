@@ -1,8 +1,8 @@
-Empire Skirmish · Verdant
-Android 12 or later   /   Version 2.12.0   /   Build 21200
+Empire Skirmish · Townwright
+Android 12 or later   /   Version 2.13.0   /   Build 21300
 
 INSTALL OR UPDATE
-To update from 2.11.4 or an earlier version, save your battle and close
+To update from 2.12.0 or an earlier version, save your battle and close
 the app. Open the new APK on the same device and Android profile, then
 choose Update. For a first installation, choose Install. Only install
 software from a source you trust. The game runs offline and requests
@@ -17,6 +17,19 @@ QUIT GAME
 Save your battle from the pause menu before returning to the main menu.
 Tap Quit game and confirm to close the app and remove it from Recents.
 Choose Continue the next time you play to load your last save.
+
+Plan your town
+--------------
+Open Build and choose a building. Grid snaps ordinary buildings to
+a 1 m grid. Rotate the building in 45° steps to face a road, or
+switch to Free to fine-tune its position. Leave a lane at least 1 m
+wide between buildings so villagers can pass.
+
+In Full and Special, tap a location and use Fit to find the nearest
+clear grid position within 8 m. Tap Build to confirm the cost.
+
+Loading a saved town keeps your buildings and worker assignments in
+place. The new placement controls apply when you build.
 
 Touch orders
 ------------

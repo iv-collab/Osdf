@@ -1,5 +1,29 @@
-Empire Skirmish · Verdant 2.12.0
+Empire Skirmish · Townwright 2.13.0
 =================================
+
+Planning a town
+---------------
+Choose a building to see its lot in metres. The arrow shows the front.
+Each small square measures 1 m. Keep at least 1 m between lots. A red
+outline marks a blocked location. Paths are for walking. Leave more
+room for roads, which need space for their full width.
+
+On desktop, move the mouse to position the plan. R turns it by 45°.
+G switches between the metre grid and free placement. F looks for a
+clear spot within 8 m. Click or press Enter to build there. Hold Shift
+to place more of the same type. Escape cancels a preview for free.
+
+In Full or Special, tap a location and drag the preview to adjust it.
+Tap Grid or Free to change modes. Rotate turns the building. Fit finds
+a nearby clear site on the grid. Build confirms the cost. In Short,
+tap the map to build immediately.
+
+A farm within 10 m of a completed mill grows 30% faster. Measure this
+bonus from centre to centre. Avoid blocking roads, gates and bridges.
+Select a foundation to see the active builders and remaining time.
+With equal workers, two take 75% of the solo time and four take 50%.
+Work pauses when nobody is on site. Cancelling an unfinished building
+returns 75% of each paid resource, rounded down.
 
 Touch orders
 ------------

@@ -1,3 +1,4 @@
+import {pointGap} from './plots.js'
 import {stones} from './stones.js'
 import {exposed} from './caldera.js'
 import {items,rand} from './world.js'
@@ -260,9 +261,10 @@ export function uncoverSite(s,v){
 export function overlapsSite(s,x,z,r){
  return s.sites?.some(a=>!a.salvage&&sq(a.x-x,a.z-z)<(a.r+r+.4)**2)
 }
-export function clearSalvage(s,x,z,r){
- if(s.sites?.some(a=>a.salvage&&sq(a.x-x,a.z-z)<(a.r+r+.4)**2)){
-  s.sites=s.sites.filter(a=>!a.salvage||sq(a.x-x,a.z-z)>=(a.r+r+.4)**2)
+export function clearSalvage(s,x,z,r,lot){
+ const remove=a=>a.salvage&&(lot?pointGap(lot,a)<a.r+.4:sq(a.x-x,a.z-z)<(a.r+r+.4)**2)
+ if(s.sites?.some(remove)){
+  s.sites=s.sites.filter(a=>!remove(a))
   s.nav=null
  }
 }

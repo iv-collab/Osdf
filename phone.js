@@ -2,7 +2,7 @@ import {button,esc,ico} from './ui.js'
 import {emblem} from './council.js'
 import {fieldMap} from './field-map.js'
 import {R,modes} from './world.js'
-import {isLine} from './walls.js'
+import {isLine,isFort} from './walls.js'
 import {relief,navSwitch} from './navigation.js'
 
 // Use the same layout on Android with a paired mouse or pen and on touch tablets.
@@ -31,6 +31,8 @@ export function makePhoneHUD(s,p){
  '<section class="blueprint" hidden aria-label="Construction preview"><div class="siteCost"></div><div class="siteActions">'+
  button('cancel',ico('close')+'<span>Cancel</span>','discard','Cancel placement')+
  button('resetLine',ico('back')+'<span>Restart</span>','','Choose a new starting point')+
+ button('snapPlan','Grid','','Toggle metre grid')+
+ button('fitPlan','Fit','','Find a clear plot within 8 metres')+
  button('rotatePlan','Rotate','','Turn the building')+
  button('commitPlan',ico('hammer')+'Build','commit','Confirm construction')+'</div></section>'+
  '<div class="missions folded">'+button('goals',ico('close'),'pX','Close objectives')+'<h3>'+esc(modes[s.cfg.mode])+'</h3><div id="objective"></div><div id="steps"></div></div>'+
@@ -47,9 +49,10 @@ export function makePhoneHUD(s,p){
  '<h3>Other realms</h3><nav class="roster"></nav></div></div>'+
  fieldMap(s,true)
 }
-export function phonePrompt(paused,plan,start,mode){
+export function phonePrompt(paused,plan,start,mode,snap){
  let text=plan?isLine(plan)?start?'Tap the wall end':'Tap or drag to draw a wall':'Tap to place '+esc(plan.title):
   mode==='attack'?'Tap to attack':mode==='move'?'Tap a destination':mode==='selectbox'?'Drag a box around troops':paused?'Battle paused':''
+ if(plan&&!isFort(plan))text+=button('snapPlan',snap===false?'Free':'Grid','','Toggle metre grid')
  if(plan)text+=button('rotatePlan',isLine(plan)?'Flip':'Rotate','','Change orientation')
  if(plan||mode)text+=button('cancel',ico('close'),'','Cancel')
  else if(paused)text+=button('freeze',ico('play')+' Resume','','Resume battle')

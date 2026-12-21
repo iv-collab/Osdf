@@ -203,9 +203,10 @@ test('A discovered coffer gives its advertised weapon once, including across rel
  assert.equal(carried(loaded.u).filter(t=>t.key===key).length,1)
 })
 
-// The starting archer is just outside trading range. This short walk takes
+// Start half a metre outside trade range on any town plan. The walk takes
 // less than one second, before the first passive treasury income at tick 10.
 function queue({s,p,u,b},mode,id){
+ Object.assign(u,{x:b.x+b.r+u.r+2.75,z:b.z})
  const gold=p.stock.gold,before=ids(u)
  assert.ok(!inReach(s,p,u,b))
  assert.ok(transact(s,p,u,mode,id),'Old remote checkout must be unavailable')

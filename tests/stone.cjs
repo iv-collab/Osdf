@@ -32,6 +32,8 @@ function fixture(data=initial){
 }
 function counter(u,b){u.x=b.x+4;u.z=b.z}
 function dispatch({s,p,u,b}){
+ // Keep this transaction within one income tick regardless of the initial layout.
+ Object.assign(u,{x:b.x+b.r+u.r+2.75,z:b.z})
  assert.ok(!inReach(s,p,u,b))
  assert.ok(orderTrade(s,p,u,buy).pending)
  step(s)

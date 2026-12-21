@@ -156,9 +156,11 @@ function modal(name,label,title,html,wide=false,force=false){
 }
 function help(){
  optionsBack=overlay==='pause'?'pause':''
- modal('help','Verdant 2.12.0','How to play','<div class="help">'+(phone?fieldGuide:[
+ modal('help','Townwright 2.13.0','How to play','<div class="help">'+(phone?fieldGuide:[
  ['The full panel','Choose Full to see objectives, resources and worker counts. Select the era seal to compare monuments and see their requirements. Open Battle statistics for the running totals.'],
  ['Full navigation','Choose an era in the construction grid or press <kbd>Shift + 1</kbd> through <kbd>Shift + 8</kbd>. Right-click an existing building type to locate it. Choose a notification on the right to see the location or open its controls.'],
+ ['Plan a street','Choose a building and move the preview over the map. Leave 1 m between plots. Press <kbd>R</kbd> to turn 45°, <kbd>G</kbd> for grid or free placement, or <kbd>F</kbd> to find a clear spot within 8 m. Click or press Enter to build. Hold Shift to keep placing. Escape discards the preview.'],
+ ['Construction time','A second equal builder cuts the time by a quarter. Four finish in half the time. Select a foundation to see active builders and time remaining. An empty site waits until a builder arrives.'],
  ['Winter crossings','Ships freeze in place and troops can cross the ice. Select the thaw timer to find everyone on the ice. Move them to land or a bridge before time runs out. Exposed units drown in spring. Passengers stay safe.'],
  ['Stop orders','Choose Stop or press <kbd>X</kbd> to cancel orders for the selection. Triple-click or triple-tap a unit to stop just that unit. Both actions clear the selection so you can command other troops.'],
  ['Choose a crew','Select your building first. Choose Repair for damage, Builders for construction or upgrades, or Rebuild for ruins. Pick villagers by name, distance or task. Use Nearest, Idle, All or Clear, then Send crew. Repairs spend wood as work proceeds. Rebuilding costs the full price.'],

@@ -1,3 +1,5 @@
+import {snapPoint,nearestLot} from './plots.js'
+import {lotSize} from './lot-sizes.js'
 import {cancelOrders} from './sim.js'
 import {repairOrder,repairPlan,repairWorkers} from './repair-orders.js'
 import {repairPanel} from './repair-panel.js'
@@ -73,9 +75,10 @@ import {connectVillage} from './villages.js'
 import {freeCities,status} from './envoy.js'
 import {tradeOffers,trade as transferGoods} from './independent.js'
 import {hostile} from './alliance.js'
-import {sign,step,contract,choices,eligible,fee,missing,produce,unqueue,resultText,placeReason,build,modern,modernCost,order,equip,owned,message} from './sim.js'
+import {sign,step,contract,choices,eligible,fee,missing,produce,unqueue,resultText,placeReason,build,cancelFoundation,modern,modernCost,order,equip,owned,message} from './sim.js'
 import {view} from './view.js'
 import {$,esc,button,round,ico,badge,timeStr,cap,costText} from './ui.js'
+import {constructionRate} from './construction-rate.js'
 import {refreshAccount} from './food-account.js'
 import {emblem,staff,council} from './council.js'
 import {sound,ambience} from './sound.js'
@@ -137,7 +140,13 @@ const deckMaterial=i=>[B[43],B[50],B[56]].includes(i)?B[43]:B[44]
 function costMini(cost){return Object.entries(cost).map(([k,v])=>v+' '+k).join(' · ')||'Free'}
 function native(p,i){return norseBuildings(p).find(b=>b.item===i)}
 const modelKey=u=>hallKey(u)||u?.viking
-function hint(i,p){const a=native(p,i);if(a)return '<b>'+esc(a.name)+'</b><br>'+esc(a.description)+'<br>'+costText(fee(p,i));return '<b>'+esc(i.title)+'</b> · '+i.seconds+' s<br>'+esc(describe(i))+'<br>'+costText(fee(p,i))+(i.req>p.era?'<br>Unlocks in Era '+roman[i.req]:'')}
+function hint(i,p){
+ const a=native(p,i),lot=isBuild(i)&&lotSize(i)
+ const size=lot?' · '+lot.w+' × '+lot.d+' m':''
+ return '<b>'+esc(a?.name||i.title)+'</b>'+size+' · '+i.seconds+' s<br>'+
+  esc(a?.description||describe(i))+'<br>'+costText(fee(p,i))+
+  ((a?.req??i.req)>p.era?'<br>Unlocks in Era '+roman[a?.req??i.req]:'')
+}
 export function battle(s,prefs,api){
  const fullNav=()=>prefs.navigation!=='short'
  const special=()=>phone&&prefs.navigation==='special'
@@ -228,7 +237,7 @@ export function battle(s,prefs,api){
   closeChart()
  }
  let roads=null
- function cancel(){ground.reset();relicHUD.reset();box.reset();ui.preview=null;ui.placed=false;roads?.close();roads=null;foldPhone();closeChart();mode='';ui.plan=null;ui.start=null;ui.flip=false;ui.line=null;ui.issue='';ui.point=null;ui.rect=null;canvas.style.cursor='default';down=null;closeDrawer();hideTip();refresh()}
+ function cancel(){ground.reset();relicHUD.reset();box.reset();ui.preview=null;ui.placed=false;roads?.close();roads=null;foldPhone();closeChart();mode='';ui.plan=null;ui.fitCursor=null;ui.start=null;ui.flip=false;ui.line=null;ui.issue='';ui.point=null;ui.rect=null;canvas.style.cursor='default';down=null;closeDrawer();hideTip();refresh()}
  function selectGroup(arr,shift,tap){
   const next=box.merge(units(),arr,shift,tap)
   if(mode==='selectbox'&&box.add){
@@ -521,7 +530,7 @@ export function battle(s,prefs,api){
  $('[data-act="freeze"]').innerHTML=ico(paused?'play':'pause')
  setText('[data-act="speed"]',speed+'×')
  e.hidden=!!(fullTouch()&&ui.plan)||(!paused&&!ui.plan&&!mode)
- e.innerHTML=e.hidden?'':mode==='placeShield'?'Shield Wall · '+facing[shieldDraft.face]+' · Choose ground'+button('cancel',phone?ico('close'):'Cancel ×','','Cancel order'):prompts[mode]?prompts[mode]+button('cancel',phone?ico('close'):'Cancel ×','','Cancel order'):mode==='selectbox'?box.prompt():phone?phonePrompt(paused,ui.plan,ui.start,mode):(paused?'Paused · Space to resume':ui.plan?isLine(ui.plan)?(ui.start?'Choose end · R flips ladders':'Choose wall start'):'Place '+(native(p,ui.plan)?.name||ui.plan.title)+' · R to rotate':mode==='attack'?'Attack · Choose an enemy or position':mode==='move'?'Move · Choose a destination':'')+(ui.plan||mode?button('cancel','Cancel ×',''):'')
+ e.innerHTML=e.hidden?'':mode==='placeShield'?'Shield Wall · '+facing[shieldDraft.face]+' · Choose ground'+button('cancel',phone?ico('close'):'Cancel ×','','Cancel order'):prompts[mode]?prompts[mode]+button('cancel',phone?ico('close'):'Cancel ×','','Cancel order'):mode==='selectbox'?box.prompt():phone?phonePrompt(paused,ui.plan,ui.start,mode,ui.snap):(paused&&!ui.plan?'Paused · Space to resume':ui.plan?isLine(ui.plan)?(ui.start?'Choose end · R flips ladders':'Choose wall start'):plotPrompt():mode==='attack'?'Attack · Choose an enemy or position':mode==='move'?'Move · Choose a destination':'')+(ui.plan||mode?button('cancel','Cancel ×',''):'')
  }
  if(phone){
   updatePhone(hud,s,mode)
@@ -575,7 +584,7 @@ export function battle(s,prefs,api){
  let sig=[stonesHere.map(t=>t.id+':'+!!stoneWait(s,u,t)).join(),u&&activeStone(u,s.time),drills.map(d=>d.key+d.wait).join(),u?.focusSkill,u?.skillUntilPack>s.time,Math.ceil(Math.max(0,(u?.skillReady||0)-s.time)),u?.bag?.length,u?.spoils?.length,u?.loot,
   u?.callAt>s.time,u?.dawnUntil>s.time,u?.aegisUntil>s.time,u?.lionUntil>s.time,u?.aegisReady>s.time,u?.lionReady>s.time,p.court.crown,casters.length,ready.length,recharge,canPack(u)&&packLevel(u),fullNav(),u?.attachment,u?.onboard,u?.nettedUntil>s.time,u?.sailsUntil>s.time,Math.max(0,Math.ceil((u?.sailsReady||0)-s.time)),Math.max(0,Math.ceil((u?.convertAt||0)-s.time)),u?.shieldUntil>s.time,u?.skillUntil>s.time,ridePlan?.cost,ridePlan?.count,ridePlan?.reason,mountSource,inReach,candidate?.id,q?.def,u?.era,u?.species==='fish'&&s.w.winter,u?.ward>s.time,u?.valor>s.time,u?.hero&&u.callAt>s.time,!!u?.burn,u?.dousing>s.time,u?.locked,staff.length,staff.some(v=>v.patrol),duty.length,duty.some(v=>v.patrol),u?.phase,info,ui.sel.map(v=>v.id+(v.riding?'R':v.horseHp?'H':'')).join('-'),u?.kind,u?.def,n,u?.task,u?.gear,u?.gem,!!u?.site,!!u?.up,p.era,s.formation,p.tech.length,u?.queue?.length,u?.kills,u?.nickname,mode,(u?.hp<u?.max)].join(':')
  if(selectionPool.length)sig+=':'+selectionPool.filter(own).length
- if(f&&b)sig+=':'+u.bastion+':'+u.ammo+':'+u.emplacement
+ if(f&&b)sig+=':'+u.bastion+':'+u.ammo+':'+u.emplacement+':'+u.supplyMaterial
  if(u?.village)sig+=':'+villageState(s,p,s.players[u.team])
  if(s.players[u?.team]?.stronghold)sig+=':'+s.players[u.team].ruined+':'+s.players[u.team].garrison.length
  sig+=':'+!!u?.stoodDown+':'+u?.kills+':'+available.length+':'+inUse+':'+(available.length?0:nextShot)
@@ -838,7 +847,9 @@ export function battle(s,prefs,api){
  }
  if(n===1&&u?.stoodDown)sub='Stopped · Awaiting orders'
  let stats=''
- if(!ui.horse&&u?.hp>0&&s.players[u.team]){
+ if(f&&b&&n===1&&u.site){
+  stats='<div class="combatStats" id="build-progress"></div>'
+ }else if(!ui.horse&&u?.hp>0&&s.players[u.team]){
   let power=0,melee=0,ranged=0
   for(const v of members?team:[u]){
    const info=describeFighter(s,v),[m,r]=info.armour.split(' / ').map(Number)
@@ -895,7 +906,20 @@ export function battle(s,prefs,api){
   if(risk)text=(members?risk+' on ice':'On ice')+' · '+text
   else if(members?team.every(v=>items[v.def].ship):i.ship)text='Icebound · '+text
  }
- setText('#stat',text)
+ const labour=f&&b&&n===1&&u.site&&constructionRate(s,u)
+ if(labour){
+  const {builders,assigned,seconds}=labour,stat=$('#stat')
+  const eta=seconds==null?(assigned?'En route':'Waiting'):Math.max(1,Math.ceil(seconds-1e-8))+'s'
+  const label=builders+(builders===1?' builder':' builders')+' · '+eta
+  const description=text+' · '+label+' · '+assigned+' assigned. Each helper adds one third of their work speed.'
+  setText('#build-progress',text)
+  if(stat.dataset.tip!==description){
+   stat.dataset.tip=description
+   stat.setAttribute('aria-label',description)
+   if(phone)stat.innerHTML=ico('hammer')+' '+builders+' · '+eta
+   else stat.textContent=label
+  }
+ }else setText('#stat',text)
  }
  let city=null,petition=null
  function audience(town,warning=false,keep=false){
@@ -1092,6 +1116,44 @@ export function battle(s,prefs,api){
  slots:source.length>1&&!target.id?source.map(v=>v.goal).filter(Boolean):null};mode='';sound('order');refresh()
  }
  function posted(b){return garrison(s,b).filter(own)}
+ function plotPrompt(){
+  const i=ui.plan,lot=lotSize(i)
+  const name=esc(native(p,i)?.name||i.title)
+  if(!lot)return 'Place '+name+' · R to rotate'
+  return name+' · '+lot.w+' × '+lot.d+' m · R rotate · G '+(ui.snap===false?'free':'grid')+' · F fit · '+(ui.fitCursor?'Enter to build':'Click to build')
+ }
+ function planPoint(point){
+  return snapPoint(ui.plan,point,ui.angle,ui.snap!==false)
+ }
+ function adjustPlan(a){
+  const i=ui.plan
+  if(a==='rotatePlan'){
+   if(isLine(i))ui.flip=!ui.flip
+   else ui.angle=(ui.angle+Math.PI/4)%(2*Math.PI)
+  }else if(!isFort(i)){
+   if(a==='snapPlan')ui.snap=ui.snap===false
+   if(a==='fitPlan'){
+    if(!ui.point)return notify('Choose a spot on the map first')
+    const match=nearestLot(i,ui.point,ui.angle,(x,z)=>!placeReason(s,p,i,x,z,ui.angle))
+    if(!match)return notify('No available lot within 8 m')
+    ui.snap=true;ui.point=match
+    if(!phone&&pointer)ui.fitCursor={...pointer}
+   }
+  }
+  if(isFort(i)&&ui.point)fortPoint(ui.point)
+  else if(ui.point){
+   ui.point=planPoint(ui.point)
+   ui.issue=placeReason(s,p,i,ui.point.x,ui.point.z,ui.angle)
+  }
+  refresh()
+ }
+ function commitLot(point,repeat){
+  const b=build(s,p,ui.plan,point.x,point.z,ui.angle,units())
+  if(typeof b==='string')return notify(b)
+  ui.fitCursor=null
+  sound('build')
+  if(!repeat)sel([b]);else refresh()
+ }
  function fortPoint(point){
  const line=wallPlan(s,p,ui.plan,ui.start,point,ui.angle,ui.flip,fee(p,ui.plan))
  if(fullTouch())line.hint=isLine(ui.plan)&&!ui.start?'Tap the wall end':'Tap Build to confirm'
@@ -1539,11 +1601,9 @@ export function battle(s,prefs,api){
   }
   if(a!=='record'&&a!=='droporder'&&!(chartOpen()&&(a==='zoomIn'||a==='zoomOut')))foldPhone()
   if(a==='industry'){key({key:'h',target:hud,shiftKey:true});return}
+  if((a==='snapPlan'||a==='fitPlan')&&ui.plan)return adjustPlan(a)
   if(a==='rotatePlan'&&ui.plan){
-   if(isLine(ui.plan))ui.flip=!ui.flip
-   else ui.angle+=Math.PI/4
-   if(isFort(ui.plan)&&ui.point)fortPoint(ui.point)
-   refresh();if(!fullNav())notify(isLine(ui.plan)?'Ladder side reversed':'Turned 45°');return
+   adjustPlan(a);if(!fullNav())notify(isLine(ui.plan)?'Ladder side reversed':'Turned 45°');return
   }
  }
  if(a==='takehorse'&&ui.horse){takeHorse(ui.horse,nearestRider(ui.horse));return}
@@ -1916,11 +1976,7 @@ export function battle(s,prefs,api){
  if(msg)notify(msg);else {sound('order');if(drawerMode||phone)notify(i.title+' queued')}
  }
  if(a==='refund'&&own(u))unqueue(s,u)
- if(a==='abandon'&&own(u)&&u.site){
- let cost=fee(p,items[u.def])
- for(let k in cost)p.stock[k]+=Math.floor(cost[k]*.75)
- u.kind='ruin';u.at=s.time;u.hp=0;u.dead=true;u.gone=true;s.nav=null
- for(let v of people())if(v.target===u.id)order(s,[v],null)
+ if(a==='abandon'&&cancelFoundation(s,p,u)){
  sel([]);notify('Construction cancelled · 75% refunded')
  }
  if(a==='place'){
@@ -1930,7 +1986,7 @@ export function battle(s,prefs,api){
  if((native(p,i)?.req??i.req)>p.era)return notify('Requires Era '+roman[i.req])
  let lack=missing(p,fee(p,i));if(lack)return notify('Need '+lack)
  if(!people().length)return notify('Train a worker first')
- cancel();ui.plan=i;ui.angle=isFort(i)?0:.1;canvas.style.cursor='crosshair'
+ cancel();ui.plan=i;ui.angle=0;canvas.style.cursor='crosshair'
  }
  if(a==='recover'&&isGroundDrop(u)){
   const available=s.things.filter(v=>activeCarrier(s,p,v))
@@ -2090,10 +2146,10 @@ export function battle(s,prefs,api){
  if(q==='r'&&!ui.plan&&(!drawerMode||drawerMode==='build')){act(roads?'road-next':'road-earth');return}
  if(roads&&q==='backspace'){e.preventDefault();roads.action('new');return}
  if(roads&&q==='enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();roads.action('build');return}
- if(q==='r'&&ui.plan){
- if(isLine(ui.plan))ui.flip=!ui.flip
- else ui.angle+=Math.PI/4
- if(isFort(ui.plan)&&ui.point)fortPoint(ui.point)
+ if(q==='r'&&ui.plan)return adjustPlan('rotatePlan')
+ if(ui.plan&&!isFort(ui.plan)){
+  if(q==='g'||q==='f')return adjustPlan(q==='g'?'snapPlan':'fitPlan')
+  if(q==='enter'&&ui.point&&!down&&!phone){e.preventDefault();return commitLot(ui.point,e.shiftKey)}
  }
  if(/^f[1-5]$/.test(q))e.preventDefault()
  let a={f1:'hero',f2:'focus-0',f3:'focus-1',f4:'focus-2',f5:'focus-3',o:'river',n:'walls',i:'idle',v:'expand',u:'kit',y:'move',z:'form',l:'court',c:'council',k:'king',h:'base',b:'build',m:'age',f:'army',x:'stop',g:'workers',t:'attack',p:'freeze','+':'zoomIn','-':'zoomOut'}[q]
@@ -2183,7 +2239,10 @@ export function battle(s,prefs,api){
  focus.x=clamp(focus.x+x*c+y*sn,.5,size-.5);focus.z=clamp(focus.z-x*sn+y*c,.5,size-.5);dirty=true
  }
  function hover(x,y){
- pointer={x,y};let point=scene.unproject(x,y);ui.point=point
+ pointer={x,y}
+ if(ui.fitCursor&&Math.hypot(x-ui.fitCursor.x,y-ui.fitCursor.y)<=5)return
+ ui.fitCursor=null
+ let point=planPoint(scene.unproject(x,y));ui.point=point
  if(mode==='placeShield'){ui.hover=null;hideTip();dirty=true;return}
  if(roads){roads.hover(point);return}
  let t=ui.plan?null:scene.pick(x,y)
@@ -2198,7 +2257,7 @@ export function battle(s,prefs,api){
  ui.hover=t
  if(ui.plan){
  if(isFort(ui.plan)){fortPoint(point);return}
- dirty=true;ui.issue=placeReason(s,p,ui.plan,point.x,point.z);tipAt(ui.issue||'<b>'+esc(native(p,ui.plan)?.name||ui.plan.title)+'</b> · Click to build'+(exposed(s.map,point)?'<br>Inside the ' + volcano.r + ' m lava zone':''),x,y)
+ dirty=true;ui.issue=placeReason(s,p,ui.plan,point.x,point.z,ui.angle);hideTip()
  }else if(t){
  if(t.village){
   const v=s.players[t.team]
@@ -2337,7 +2396,7 @@ export function battle(s,prefs,api){
    down.slide=Math.hypot(x-q.x,y-q.y)<38
  }
  if(!fullTouch()&&down.direct&&ui.plan){
-   ui.point=scene.unproject(x,y);dirty=true
+   ui.point=planPoint(scene.unproject(x,y));dirty=true
    if(isFort(ui.plan))fortPoint(ui.point)
  }
  hideTip()
@@ -2366,7 +2425,7 @@ export function battle(s,prefs,api){
  }
  if(d.slide&&ui.plan){
   const pt=scene.unproject(x,y)
-  if(isFort(ui.plan))fortPoint(pt);else ui.point=pt
+  if(isFort(ui.plan))fortPoint(pt);else ui.point=planPoint(pt)
   refresh();return
  }
  if(d.pan||d.button===2||d.touch&&mode!=='selectbox'){
@@ -2421,7 +2480,7 @@ export function battle(s,prefs,api){
     ui.start=fortPoint(point).a;ui.placed=false
    }else{
     if(isFort(ui.plan))fortPoint(point)
-    else ui.point=point
+    else ui.point=planPoint(point)
     ui.placed=true
    }
    refresh();return
@@ -2453,10 +2512,8 @@ export function battle(s,prefs,api){
  if(mode==='selectbox'){selectGroup(own(t)&&t.kind==='u'?[t]:[],fullTouch()&&e.shiftKey,true);return}
  if(ui.plan){
  if(isFort(ui.plan)){finishLine(point,e.shiftKey);return}
- let res=build(s,p,ui.plan,point.x,point.z,ui.angle,units())
- if(typeof res==='string')return notify(res)
- sound('build');if(!e.shiftKey)sel([res]);else refresh()
- return
+ const fitted=ui.fitCursor&&Math.hypot(x-ui.fitCursor.x,y-ui.fitCursor.y)<=5
+ return commitLot(fitted?ui.point:planPoint(point),e.shiftKey)
  }
  const l=units()
  if(prompts[mode])return command(mode,mode==='loot'?(isGroundDrop(t)||t?.kind==='corpse'?t:point):t)

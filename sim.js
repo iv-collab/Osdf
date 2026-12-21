@@ -1,3 +1,5 @@
+import {plotFor,existingPlot,snapPoint,rowLots} from './plots.js'
+import {foundationIssue,touchesNode} from './foundations.js'
 import {batteryTick} from './siege-works.js'
 import {initVillages,villageIncome,settleVillages} from './villages.js'
 import {initStrongholds} from './stronghold-sites.js'
@@ -20,7 +22,8 @@ import {canPack,setupPacks,gainXP,makeLoot,burnHoard,autoCollect,recoverLoot,pac
 import {packStats} from './gear-bonus.js'
 import {infusion,armamentDamage,applyInfusion} from './elements.js'
 import {rule,missingBuilding,trainingRate} from './building-rules.js'
-import {supplyTick,supplyEquip,supplyBuild} from './supply.js'
+import {supplyTick,supplyEquip} from './supply.js'
+import {constructionWorker,joinConstruction,settleConstruction} from './construction-rate.js'
 import {attachShips,fitShip,isVessel,shipTech,volley,explosion,ferryFish,sinkShip,CREW_HP} from './longships.js'
 import {initNorse,norseTick,norseCost,norseCap,norseEvent,norseIncome} from './vikingCiv.js'
 import {musterTick,replacedByMuster,applyNorseBuilding} from './vikingMuster.js'
@@ -35,7 +38,7 @@ import {YEAR,PERIOD,WARNING,DURATION,exposed,vents,crater} from './caldera.js'
 import {attachWild,advanceWild,bankSpot} from './foraging.js'
 import {footprint} from './scale.js'
 import {armsShop,heroDef,dorian,roster,elites,cityTroops,honours,degree,items,eras,by,all,main,worker,warrior,R,B,dist,clamp,rank,ranks,rankSteps,geography,spawnNodes,nations,isUnit,isBuild,isTech,passive} from './world.js'
-import {alive,guard,inaugurate,decree,govern,worksRate,materialRate,region,lord} from './realm.js'
+import {alive,guard,inaugurate,decree,govern,materialRate,region,lord} from './realm.js'
 export function recruitGuards(s,p,castle){return recruitSurvivors(s,p,castle,recount)}
 export function sign(s,p,code,farm){
  const result=decree(s,p,code,spawn,farm)
@@ -135,16 +138,23 @@ export function start(cfg){
  s.players.push(p);const {x,z}=base(s,p)
  if(p.nation==='Vikings')initNorse(s,p)
  const make=(i,dx,dz)=>spawn(s,p,i,x+dx,z+dz)
- for(let [k,dx,dz] of [[0,0,.7],[26,10.7,3.8],norse(p)?[52,-11.1,9.3]:[1,-8.6,5.4],[8,-1,-8],[49,14,-7],[7,-8,-7],[1,-13.6,-.3],[4,3.55,12.25]])make(B[k],dx,dz)
+ // Grid edges align across every map scale. Reserve the deeper citadel
+ // manor, the gate approaches and a full working lane beside the mill.
+ const lot=(k,dx,dz)=>Object.assign(make(B[k],dx,dz),{angle:0,plotVersion:1})
+ for(const [k,dx,dz] of [[0,0,cfg.defences==='citadel'?-.5:0],[26,10.5,4],norse(p)?[52,-11,7]:[1,-8.5,5.5],[8,-1,-10.5],[49,13.5,-8.5],[7,-9,-9],[1,-12.5,-2.5],[4,3.5,12]])lot(k,dx,dz)
  if(cfg.era>=7){
- const enclosed=cfg.defences==='citadel',rear=(x>s.map.size*.5?1:-1)*(enclosed?26.95:23.6)
- make(B[58],rear,-8.7);make(B[59],rear,enclosed?5.2:2.1)
- if(cfg.era>=8){make(B[61],rear,enclosed?17.2:14.4);make(B[62],rear,-18.3)}
+  const rear=x>s.map.size*.5?1:-1
+  lot(58,rear*27,-9);lot(59,rear*27.5,4.5)
+  if(cfg.era>=8){lot(61,rear*27.5,15.5);lot(62,rear*26.5,-18.5)}
  }
- if(cfg.era>1){make(B[27],6.8,-8);make(B[31],-9.6,-16)}
- for(let b of owned(s,p,t=>t.kind==='b'))for(let v of nodes)if(dist(b,v)<b.r+v.r*.95)v.amount=0
+ if(cfg.era>1){lot(27,7.5,-11);lot(31,-9.5,-16)}
+ for(const b of owned(s,p,t=>t.kind==='b')){
+  const box=existingPlot(s,b)
+  if(b.def===main.id&&cfg.defences==='citadel')box.d=13
+  for(const v of nodes)if(touchesNode(box,v))v.amount=0
+ }
  if(cfg.defences==='citadel')citadel(s,p)
- for(let [k,dx,dz] of [['food',-3.5,7.1],['wood',-12.5,-4.55],['stone',-9.5,9.7],['iron',-3.3,-10.9],['gold',7.9,8.7]]){
+ for(let [k,dx,dz] of [['food',-3.5,7.1],['wood',-12.5,-5.5],['stone',-9.5,9.7],['iron',-5.5,-10.5],['gold',7.9,8.7]]){
  const u=norse(p)?spawnViking(s,p,'villager',x+(k==='stone'?-5:dx),z+dz,spawn):make(worker,dx,dz),v=near(u,nodes,v=>v.type===k&&v.amount>0)
  order(s,[u],v)
  }
@@ -260,18 +270,18 @@ function siegeStart(s){
 export function lineBuild(s,p,i,plan,builders=[]){
  if(!isFort(i)||!plan||!plan.parts?.length||!eligible(p,i)||p.era<i.req)return 'Unavailable'
  if(plan.issue)return plan.issue
- const cost=Object.fromEntries(Object.entries(fee(p,i)).map(([k,q])=>[k,q*plan.parts.length]))
+ const paid=fee(p,i),cost=Object.fromEntries(Object.entries(paid).map(([k,q])=>[k,q*plan.parts.length]))
  const lack=missing(p,cost);if(lack)return 'Need '+lack
  for(let b of plan.parts){const msg=obstruction(s,p,b);if(msg)return msg}
- const available=v=>v.kind==='u'&&v.hp>0&&v.team===p.id&&items[v.def].civ&&!items[v.def].ship&&!v.up
- let hands=builders.filter(available)
- if(!hands.length)hands=s.things.filter(v=>available(v)&&v.task!=='build'&&v.task!=='upgradeSite').sort((a,b)=>Number(a.task!=='idle')-Number(b.task!=='idle')||dist(a,plan.a)-dist(b,plan.a)).slice(0,1)
+ const available=v=>constructionWorker(s,p,v)
+ let hands=[...new Set(builders)].filter(available)
+ if(!hands.length)hands=s.things.filter(v=>available(v)&&!v.stoodDown&&v.task!=='build'&&v.task!=='upgradeSite').sort((a,b)=>Number(a.task!=='idle')-Number(b.task!=='idle')||dist(a,plan.a)-dist(b,plan.a)).slice(0,1)
  if(!hands.length)return 'Assign a worker to build this line'
  spend(p,cost)
  const batch=s.id+1
  const jobs=plan.parts.map(t=>{
  let b=spawn(s,p,i,t.x,t.z)
- Object.assign(b,{site:.01,hp:b.max*.15,span:t.span,angle:t.angle,batch,duration:Math.max(3,i.seconds)*(p.nation==='Normans'?.7:1)})
+ Object.assign(b,{site:.01,foundationPaid:paid,hp:b.max*.15,span:t.span,angle:t.angle,batch,duration:Math.max(3,i.seconds)*(p.nation==='Normans'?.7:1)})
  for(let tree of s.nodes)if(tree.amount&&tree.type==='wood'&&clearance(b,tree)<tree.r+.26)tree.amount=0
  return b
  })
@@ -312,7 +322,7 @@ function deployHeroes(s,p){
  s.index.get(p.id?p.heroIds[0]:s.heroId).horseHp=HORSE_HP
 }
 function summon(s,p,slot=0){
- const {x,z}=base(s,p),[dx,dz]=[[4.5,6],[2.8,7.15],[5.95,6.65]][slot]
+ const {x,z}=base(s,p),[dx,dz]=[[4.5,s.cfg.defences==='citadel'?7:6],[2.8,7.15],[5.95,6.65]][slot]
  const h=roster[slot],u=spawn(s,p,h,x+dx,z+dz)
  const ids=p.id?(p.heroIds??=[]):(s.heroIds??=[])
  ids[slot]=u.id
@@ -586,46 +596,55 @@ function research(s,p,i,name=i.title){
 function starterExchange(s,p){
  const home=base(s,p),r=footprint(armsShop)
  const lot=(dx,dz)=>{
-  const t={x:home.x+dx,z:home.z+dz}
+  const t=snapPoint(armsShop,{x:home.x+dx,z:home.z+dz})
   if(s.things.some(v=>v.hp>0&&v.kind==='u'&&dist(t,v)<r+v.r+.35))return false
   if(s.nodes.some(v=>v.amount>0&&dist(t,v)<r+v.r))return false
   if(placeReason(s,p,armsShop,t.x,t.z))return false
-  spawn(s,p,armsShop,t.x,t.z)
+  Object.assign(spawn(s,p,armsShop,t.x,t.z),{angle:0,plotVersion:1})
   return true
  }
- for(const [x,z] of [[5.75,-7],[14,-12.5],[-4.25,12.7],[15,14.4],[-15,-8.5]])if(lot(x,z))return
+ for(const [x,z] of [[11.5,-3],[10.5,11],[5.75,-7],[14,-12.5],[-4.25,12.7],[15,14.4],[-15,-8.5]])if(lot(x,z))return
  for(let d=9;d<=28;d+=1.75)for(let k=0;k<36;k++)if(lot(d*Math.sin(k*Math.PI/18),d*Math.cos(k*Math.PI/18)))return
 }
-export function placeReason(s,p,i,x,z){
+export function placeReason(s,p,i,x,z,angle=0){
+ if(!p||s.players[p.id]!==p||p.dead||s.result||!i||items[i.id]!==i||!isBuild(i))return 'Construction unavailable'
  if(!eligible(p,i))return 'Unavailable to this nation'
- if(!isFort(i)&&s.things.some(b=>isWall(b)&&clearance(b,{x,z})<footprint(i)+.16))return 'Blocked by a wall'
+ if(isFort(i))return 'Use the wall planner'
  if(i.req>p.era&&!(norse(p)&&i===B[52]))return 'Requires Era '+i.req
  const dependency=rule(s,p,i)
  if(dependency)return dependency
  if(i.s==='monuments'&&(p.era!==i.req||owned(s,p,(u,j)=>j.s==='monuments'&&j.e===p.era).length||p.landmarks.some(id=>items[id].e===i.e)))return 'A monument is already chosen'
- const r=footprint(i),m=s.map,shore=Math.abs(x-m.river(z))-m.half(z)
- if(x<r||z<r||x>m.size-r||z>m.size-r)return 'Outside the realm'
- if(crater(m,x,z,r))return 'Volcanic crater'
- if(overlapsSite(s,x,z,r))return 'Keep the ancient site clear'
- if(i===B[30]?shore<0||shore>3:shore<r+.25||m.dry?.(x,z,r)===false)return i===B[30]?'Place the dock on a river or lake shore':'Too close to the water'
- if(m.lakes.length&&i===B[30]&&m.bridges.some(b=>Math.abs(b-z)<r+3))return 'Keep the bridge approach clear'
- if(s.things.some(t=>t.hp>0&&t.kind==='b'&&dist(t,{x,z})<r+t.r+((i===B[8]||items[t.def]===B[8])?.1:.36)))return 'Blocked by a building'
- if(s.nodes.some(t=>t.amount>0&&!(r>=3&&t.type==='wood')&&(x-t.x)**2+(z-t.z)**2<(t.r+r-.4)**2))return 'Clear the resources first'
+ const location=foundationIssue(s,i,plotFor(i,x,z,angle))
+ if(location)return location
  if(!owned(s,p,(u,j)=>j.civ&&!j.ship).length)return 'Train a worker first'
  let lack=missing(p,fee(p,i)); if(lack)return 'Need '+lack
 }
 export function build(s,p,i,x,z,angle=0,builders=[]){
- const issue=placeReason(s,p,i,x,z)
+ const issue=placeReason(s,p,i,x,z,angle)
  if(issue)return issue
- if(footprint(i)>=3)for(let t of s.nodes)if(t.type==='wood'&&t.amount>0&&dist(t,{x,z})<t.r+footprint(i)-.4)t.amount=0
- clearSalvage(s,x,z,footprint(i))
- let b=spawn(s,p,i,x,z);b.angle=angle;b.site=0.01;b.hp=b.max*.15
+ const lot=plotFor(i,x,z,angle)
+ if(footprint(i)>=3)for(let t of s.nodes)if(t.type==='wood'&&t.amount>0&&touchesNode(lot,t))t.amount=0
+ clearSalvage(s,x,z,footprint(i),lot)
+ let b=spawn(s,p,i,x,z);b.plotVersion=1;b.angle=angle;b.site=0.01;b.hp=b.max*.15
  b.duration=i.seconds*(p.nation==='Normans'&&(i.s==='castles'||i.k==='Defence')?.7:1)
- spend(p,fee(p,i));s.nav=null
- let l=builders.filter(u=>items[u.def].civ&&!items[u.def].ship)
- if(!l.length){let can=owned(s,p,(u,j)=>j.civ&&!j.ship&&!u.up),v=near(b,can,u=>!u.task||u.task==='idle')||near(b,can,u=>u.task!=='build'&&u.task!=='upgradeSite');l=v?[v]:[]}
+ b.foundationPaid=fee(p,i);spend(p,b.foundationPaid);s.nav=null
+ let l=[...new Set(builders)].filter(u=>constructionWorker(s,p,u))
+ if(!l.length){let can=owned(s,p,u=>constructionWorker(s,p,u)&&!u.stoodDown),v=near(b,can,u=>!u.task||u.task==='idle')||near(b,can,u=>u.task!=='build'&&u.task!=='upgradeSite');l=v?[v]:[]}
  order(s,l,b)
  return b
+}
+// Cancel only a live paid site. Resolve the original quote once, release
+// the footprint immediately and restore interrupted gathering orders.
+export function cancelFoundation(s,p,b){
+ if(!p||p.dead||s.result||s.players[p.id]!==p||!b||b.team!==p.id||s.index.get(b.id)!==b||
+    b.kind!=='b'||b.dead||!(b.hp>0)||!(b.site>0))return false
+ const cost=b.foundationPaid||fee(p,items[b.def])
+ for(const k in cost)p.stock[k]+=Math.floor(cost[k]*.75)
+ Object.assign(b,{kind:'ruin',at:s.time,hp:0,site:0,dead:true,gone:true})
+ delete b.foundationPaid
+ s.nav=null
+ for(const u of s.things)if(u.team===p.id&&u.hp>0&&u.task==='build'&&u.target===b.id)finishWork(s,u)
+ return true
 }
 export function modernCost(p,u){let f=1+.25*Math.max(0,p.era-u.era-1);return u.kind==='u'?{gold:Math.round(20*f),iron:Math.round(12*f)}:{wood:Math.round(50*f),stone:Math.round(30*f)}}
 export function modern(s,u){
@@ -661,7 +680,7 @@ export function lineage(s,p,choice){
  p.split=false
 }
 function complete(s,p,b){
- delete b.chosenCrew
+ delete b.chosenCrew;delete b.foundationPaid
  const i=items[b.def];b.site=0;b.hp=b.max
  if(isFort(i))s.nav=null
  if(!p.id&&(!b.batch||!s.things.some(v=>v.batch===b.batch&&v.site&&v.hp>0)))message(s,(b.nickname||i.title)+' completed')
@@ -1337,6 +1356,7 @@ function strike(s,u,v,n,shot){
  else if(u.hp>0&&!v.stoodDown&&v.kind==='u'&&v.atk&&!items[v.def].civ&&!v.enemy&&v.task!=='attack'&&!v.up&&v.task!=='walk')v.enemy=u.id
 }
 function finishWork(s,u){let src=s.index.get(u.resume);if(src&&src.amount>0)order(s,[u],src);else task(u,'idle')}
+function finishConstruction(s,u,b){if(!continueWall(s,u,b))finishWork(s,u)}
 function unitTick(s,u,p,i,dt){
  if(u.village)return
  if(u.aimBurnNext<=s.time+1e-7){
@@ -1484,14 +1504,7 @@ function unitTick(s,u,p,i,dt){
  }
  else if(u.task==='upgrade'){if((u.up-=dt)<=0){updateEra(s,u,p);task(u,'idle')}}
  else if(v.up){if((v.up-=dt)<=0){updateEra(s,v,p);finishWork(s,u)}}
- else if(v.site){
-  // One delivery per site, regardless of builder count or save boundaries.
-  v.supplyRate??=supplyBuild(s,p,v)||1
-  const f=dt*tradeBonus(p,u,'build')*(1+packStats(u,s.time).gather)*worksRate(s,p)*(i.title==='Builder'?1.45:1)*v.supplyRate/v.duration
-  if(!p.id)experience(s,u,Math.min(1-v.site,f)*15)
-  v.site+=f;v.hp=Math.min(v.max,v.hp+v.max*.85*f)
-  if(v.site>=1){complete(s,p,v);if(!continueWall(s,u,v))finishWork(s,u)}
- }
+ else if(v.site)joinConstruction(s,v,u)
  else if(v.hp<v.max&&p.stock.wood>0){v.burnUntil=0;v.scorch=Math.max(0,(v.scorch||0)-dt*.13);p.stock.wood-=Math.min(dt,p.stock.wood);v.hp=Math.min(v.max,v.hp+dt*36*tradeBonus(p,u,'build')*(1+packStats(u,s.time).gather))}
  else if(!continueWall(s,u,v))finishWork(s,u)
  }break
@@ -1542,15 +1555,18 @@ function rival(s,p){
   const dependency=missingBuilding(s,p,i)
   if(dependency)return !buildings.some(b=>b.def===dependency.id)&&place(dependency,home)
   if((i.req>p.era&&!(norse(p)&&i===B[52]))||missing(p,fee(p,i)))return false
+  function tryLot({x,z,angle=0}){
+   if(exposed(s.map,{x,z},2))return false
+   if(Math.sign(s.map.river(z)-x)!==Math.sign(s.map.river(home.z)-home.x))return false
+   return typeof build(s,p,i,x,z,angle)!=='string'
+  }
+  for(const t of rowLots(s,buildings,i,anchor).slice(0,32))if(tryLot(t))return true
   for(let k=0;k<36;k++){
    const a=rnd(s)*Math.PI*2
    const r=k>=27?27+rnd(s)*17:6+rnd(s)*(k<18&&anchor!==home?5:22)
    const center=k<18?anchor:home
    const x=center.x+Math.sin(a)*r,z=center.z+Math.cos(a)*r
-   if(exposed(s.map,{x,z},2))continue
-   if(Math.sign(s.map.river(z)-x)!==Math.sign(s.map.river(home.z)-home.x))continue
-   const b=build(s,p,i,x,z)
-   if(typeof b!=='string')return true
+   if(tryLot(snapPoint(i,{x,z})))return true
   }
   return false
  }
@@ -1659,8 +1675,12 @@ function upkeep(s){
  }
  s.things=s.things.filter(v=>s.index.has(v.id)&&(!s.players[v.team].dead||v.stronghold&&v.kind==='ruin'||awaitingPatrol(s,v)))
  for(let p of s.players)if(!p.dead){
- let vacant=owned(s,p,(u,i)=>i.civ&&!i.ship&&!u.up&&!u.stoodDown&&(!u.task||u.task==='idle'))
- for(let t of owned(s,p,t=>t.kind==='b'&&!t.chosenCrew&&(t.site||t.up)))if(vacant.length&&!s.things.some(v=>v.hp>0&&v.target===t.id)){order(s,[vacant.pop()],t)}
+ let vacant=owned(s,p,u=>constructionWorker(s,p,u)&&!u.stoodDown&&(!u.task||u.task==='idle'))
+ for(let t of owned(s,p,t=>t.kind==='b'&&!t.chosenCrew&&(t.site||t.up))){
+  if(!vacant.length)break
+  const staffed=s.things.some(v=>v.target===t.id&&(v.task==='build'||v.task==='upgradeSite')&&constructionWorker(s,p,v)&&!v.stoodDown)
+  if(!staffed)order(s,[vacant.pop()],t)
+ }
  }
  if(s.cfg.mode==='survive'&&s.time>=720)finish(s,s.players[0],'The city survived the siege')
 }
@@ -1695,6 +1715,7 @@ export function step(s){
   if(u.windTarget&&u.action!=='attack')cancelSwing(u)
   if(u.recoverUntil>s.time&&(u.action==='idle'||u.action==='watch'))u.action='attack'
  }
+ settleConstruction(s,.1,experience,complete,finishConstruction)
  resolveShots(s)
  if(s.tick%2===0)autoCollect(s)
  if(s.counterOrders){

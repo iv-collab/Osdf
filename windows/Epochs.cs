@@ -7,18 +7,18 @@ using System.Windows.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
-[assembly: AssemblyTitle("Empire Skirmish · Verdant")]
-[assembly: AssemblyProduct("Empire Skirmish · Verdant")]
-[assembly: AssemblyDescription("Empire Skirmish · Verdant for Windows")]
-[assembly: AssemblyVersion("2.12.0.0")]
-[assembly: AssemblyFileVersion("2.12.0.0")]
+[assembly: AssemblyTitle("Empire Skirmish · Townwright")]
+[assembly: AssemblyProduct("Empire Skirmish · Townwright")]
+[assembly: AssemblyDescription("Empire Skirmish · Townwright for Windows")]
+[assembly: AssemblyVersion("2.13.0.0")]
+[assembly: AssemblyFileVersion("2.13.0.0")]
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2")]
 
 namespace EpochsDesktop
 {
     internal static class Program
     {
-        internal const string Title = "Empire Skirmish · Verdant";
+        internal const string Title = "Empire Skirmish · Townwright";
         internal const string RuntimeHelp = "This game needs the Microsoft Edge WebView2 Runtime. " +
             "Install the official Evergreen Standalone Installer (x64) for your version of Windows, then launch the game again. " +
             "See Read me.txt for the Microsoft download page.";
