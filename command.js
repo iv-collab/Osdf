@@ -5,7 +5,18 @@ const holdDuration=400
 // Created once per match. The ring is attached only for a battlefield hold,
 // so a mouse drag, build preview, or two-finger camera gesture never shows it.
 export function touchCommand(hud,signal){
- let add=false,ring=null,timer
+ let add=false,ring=null,timer,point=null
+ function mark(tap){
+  if(!tap){point?.remove();point=null;return}
+  if(!point){
+   point=document.createElement('span')
+   point.setAttribute('aria-hidden','true')
+   hud.appendChild(point)
+  }
+  point.className=tap.count===1?'tapPoint':'tapPoint ready'
+  point.style.left=tap.x+'px'
+  point.style.top=tap.y+'px'
+ }
  function stop(){
   clearTimeout(timer)
   ring?.remove()
@@ -48,5 +59,5 @@ export function touchCommand(hud,signal){
   return [...new Set([...current,...hits])]
  }
 
- return {begin,stop,reset,prompt,merge,toggle(){ add=!add },get add(){ return add }}
+ return {begin,stop,reset,mark,prompt,merge,toggle(){ add=!add },get add(){ return add }}
 }

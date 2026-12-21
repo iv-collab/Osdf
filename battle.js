@@ -40,6 +40,7 @@ import {fieldNotices} from './field-notices.js'
 import {onIce,thawIn} from './ice.js'
 import {chartWatch,chartWindow,chartPoint,chartGrid,chartLabels,chartPiece,chartTerrain} from './field-map.js'
 import {touchCommand} from './command.js'
+import {groundTaps} from './ground-taps.js'
 import {specialDock} from './special.js'
 import {phone,nextNavigation,makePhoneHUD,phonePrompt,updatePhone} from './phone.js'
 import {isFort,isReady,isGate,isLine,isWall,foot,garrison,manWall,wallCapacity,at,span,wallPlan,ends} from './walls.js'
@@ -176,6 +177,23 @@ export function battle(s,prefs,api){
  const fullTouch=()=>phone&&fullNav()
  const box=touchCommand(hud,abort.signal)
  const own=(u)=>u&&u.team===0&&u.hp>0,selected=()=>ui.sel.filter(own),units=()=>selected().filter(t=>t.kind==='u')
+ let showTapHint=true
+ const ground=groundTaps({
+  selection:units,mark:box.mark,
+  resolve(count,point,group){
+   if(dead||locked||s.result||p.split||drawerMode||mode||ui.plan||roads||ui.cinema||document.hidden)return
+   if(count===3)return stopSelection(group)
+   if(fullTouch()&&prefs.tapMode==='safe')return notify('Tap Move before choosing a destination')
+   if(count===1){
+    if(showTapHint)notify('Double-tap to move · Triple-tap to stop and deselect')
+    showTapHint=false
+    return
+   }
+   if(point.x<0||point.z<0||point.x>size||point.z>size)return notify('Outside the realm')
+   rally(point,false,group)
+  }
+ })
+ abort.signal.addEventListener('abort',ground.reset,{once:true})
  const boats=()=>owned(s,p,(v,d)=>v.kind==='u'&&d.role==='fishing')
  const holds=s.strongholds||[],villages=s.villages||[]
  const clans=tribes(s),lastRaid=new Map(clans.map(a=>[a.id,a.raids]))
@@ -202,7 +220,7 @@ export function battle(s,prefs,api){
   closeChart()
  }
  let roads=null
- function cancel(){relicHUD.reset();box.reset();ui.preview=null;ui.placed=false;roads?.close();roads=null;foldPhone();closeChart();mode='';ui.plan=null;ui.start=null;ui.flip=false;ui.line=null;ui.issue='';ui.point=null;ui.rect=null;canvas.style.cursor='default';down=null;closeDrawer();hideTip();refresh()}
+ function cancel(){ground.reset();relicHUD.reset();box.reset();ui.preview=null;ui.placed=false;roads?.close();roads=null;foldPhone();closeChart();mode='';ui.plan=null;ui.start=null;ui.flip=false;ui.line=null;ui.issue='';ui.point=null;ui.rect=null;canvas.style.cursor='default';down=null;closeDrawer();hideTip();refresh()}
  function selectGroup(arr,shift,tap){
   const next=box.merge(units(),arr,shift,tap)
   if(mode==='selectbox'&&box.add){
@@ -1322,6 +1340,7 @@ export function battle(s,prefs,api){
   else relicHUD.next()
  }
  function act(action,e){
+ ground.reset()
  if(document.getElementById('peopleDialog')?.open||document.getElementById('relicJournal')?.open)return
  if(action==='cinema'){cinema();return}
  let [a,k]=action.split('-'),u=ui.sel[0],i=items[+k]
@@ -1995,6 +2014,7 @@ export function battle(s,prefs,api){
  }
  function escape(){if(document.getElementById('peopleDialog')?.open)return document.getElementById('peopleDialog').close();if(document.getElementById('relicJournal')?.open)return;if(ui.cinema){cinema();return}if(phone&&(!$('.pPocket').hidden||!special()&&!$('.missions').classList.contains('folded'))){foldPhone();return}if(navMap().classList.contains('largeMap')){closeChart();return}if(drawerMode||mode||ui.plan||roads||down)cancel();else pause()}
  function key(e){
+ ground.reset()
  if(document.getElementById('peopleDialog')?.open||document.getElementById('relicJournal')?.open)return
  if(e.target.matches?.('input,textarea,select,[contenteditable=true]')||e.altKey||e.metaKey)return
  let q=e.key.toLowerCase()
@@ -2086,6 +2106,7 @@ export function battle(s,prefs,api){
  const fingers=new Map()
  let pair=null
  function dropDrag(){
+   ground.reset();quickTap=null
    box.stop()
    if(down?.holdBox){mode='';refresh()}
    if(roads&&down?.roadBefore)roads.restore(down.roadBefore)
@@ -2095,7 +2116,7 @@ export function battle(s,prefs,api){
    }
    down=null;ui.rect=null;pointer=null;ui.hover=null;dirty=true
  }
- function blur(){quickTap=null;keys.clear();dropDrag();fingers.clear();pair=null;dragMini=false}
+ function blur(){keys.clear();dropDrag();fingers.clear();pair=null;dragMini=false}
  function pinchPose(){
    const [a,b]=fingers.values(),dx=b.x-a.x,dy=b.y-a.y
    return {x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,len:Math.max(20,Math.hypot(dx,dy)),angle:Math.atan2(dy,dx)}
@@ -2275,6 +2296,7 @@ export function battle(s,prefs,api){
  on(canvas,'contextmenu',e=>e.preventDefault())
  on(canvas,'wheel',e=>{
  e.preventDefault();if(locked)return
+ ground.reset()
  if(e.shiftKey)focus.tilt=clamp(focus.tilt+e.deltaY*.001,ui.panorama?.075:.262,1.34)
  else{
  let a=scene.unproject(e.clientX,e.clientY),old=focus.zoom
@@ -2284,6 +2306,8 @@ export function battle(s,prefs,api){
  dirty=true;hideTip()
  },{passive:false})
  on(document,'pointerdown',e=>{
+   if(e.target!==canvas||!direct(e)||e.button!==0)ground.reset()
+   if(e.target!==canvas)quickTap=null
    if(direct(e)&&e.target!==canvas&&fingers.size)blur()
  },{capture:true})
  on(canvas,'pointerdown',e=>{
@@ -2297,13 +2321,15 @@ export function battle(s,prefs,api){
    fingers.set(e.pointerId,{x,y})
    if(fingers.size>1){if(fingers.size===2)beginPair();return}
  }
- down={id:e.pointerId,x,y,px:x,py:y,button:e.button,touch:e.pointerType==='touch'||direct(e),pan:ui.cinema||e.button===1||e.altKey,
+ down={id:e.pointerId,x,y,px:x,py:y,at:e.timeStamp,button:e.button,touch:e.pointerType==='touch'||direct(e),pan:ui.cinema||e.button===1||e.altKey,
    direct:direct(e),wasPlaced:ui.placed,roadBefore:roads?.snapshot(),plan:ui.plan,start:ui.start,lineBefore:ui.line,pointBefore:ui.point,issue:ui.issue}
+ if(down.direct&&down.button===0&&!down.pan&&!mode&&!ui.plan&&!roads)ground.press(x,y,e.timeStamp)
+ else ground.reset()
  if(fullTouch()&&down.direct&&!roads&&!ui.plan&&!mode&&!down.pan&&down.button===0){
    const held=down
    box.begin(held,()=>{
     if(down!==held||locked||roads||ui.plan||mode||!fullTouch())return
-    held.holdBox=true;mode='selectbox';lastSelect=0;lastDef=-1;refresh()
+    ground.reset();held.holdBox=true;mode='selectbox';lastSelect=0;lastDef=-1;refresh()
    })
  }
  if(fullTouch()&&down.direct&&ui.plan&&ui.placed&&ui.point&&!isLine(ui.plan)){
@@ -2330,7 +2356,7 @@ export function battle(s,prefs,api){
  if(d.id!==e.pointerId)return
  if(Math.hypot(x-d.x,y-d.y)>(d.direct?9:5))d.drag=true
  if(d.drag){
- box.stop()
+ ground.reset();box.stop()
  if(roads&&!d.pan&&d.button===0){
    roads.drag(scene.unproject(d.x,d.y),scene.unproject(x,y));return
  }
@@ -2375,7 +2401,7 @@ export function battle(s,prefs,api){
  if(locked||!down||down.id!==e.pointerId)return
  let d=down,x=e.clientX,y=e.clientY
  box.stop();down=null;dirty=true
- if(d.drag||d.pan||d.holdBox)quickTap=null
+ if(d.drag||d.pan||d.holdBox){ground.reset();quickTap=null}
  if(d.holdBox&&!d.drag)return
  if(ui.cinema){if(!d.drag&&d.button===0)cinema();return}
  if(d.drag&&ui.rect){
@@ -2403,11 +2429,24 @@ export function battle(s,prefs,api){
  if(d.line&&isLine(ui.plan)){finishLine(scene.unproject(x,y),e.shiftKey);return}
  if(d.pan||d.drag)return
  let point=scene.unproject(x,y),t=d.direct?touchPick(x,y):scene.pick(x,y),right=d.button===2
+ const repeat=quickTap&&d.direct===quickTap.direct&&d.at-quickTap.time<380
+ // A walking unit can uncover another target between taps. Keep the
+ // original soldier under the finger for this short sequence only.
+ if(d.direct&&repeat&&!mode&&!ui.plan&&!right&&!e.shiftKey&&Math.hypot(x-quickTap.x,y-quickTap.y)<=14){
+  const first=s.index.get(quickTap.id)
+  if(own(first)&&first.kind==='u'&&!first.hidden&&!first.embarked&&
+     (first.x!==quickTap.wx||first.z!==quickTap.wz||first.action==='walk'||first.action==='climb'))t=first
+ }
+ if(d.direct&&!right&&!mode&&!ui.plan&&(!t||t.kind==='u'&&ground.completesStop(x,y))&&units().length){
+  quickTap=null;lastSelect=0;lastDef=-1
+  if(e.timeStamp-d.at>400)return ground.reset()
+  return ground.release(x,y,e.timeStamp,point)
+ }
+ ground.reset()
  // A double tap may have selected the whole nearby cohort. The third
  // tap deliberately addresses only the unit underneath the pointer.
  if(!mode&&!ui.plan&&!right&&!e.shiftKey&&own(t)&&t.kind==='u'){
-  const now=performance.now()
-  quickTap={id:t.id,time:now,count:quickTap?.id===t.id&&now-quickTap.time<380?quickTap.count+1:1}
+  quickTap={id:t.id,x,y,wx:t.x,wz:t.z,direct:d.direct,time:e.timeStamp,count:repeat&&quickTap.id===t.id?quickTap.count+1:1}
   if(quickTap.count===3)return stopSelection([t])
  }else quickTap=null
  if(mode==='placeShield')return postWall(point)
@@ -2457,7 +2496,6 @@ export function battle(s,prefs,api){
    if(crew.length){rally(t,false,crew);return}
    sel([t]);return
  }
- if(fullTouch()&&d.direct&&prefs.tapMode==='safe'&&!mode&&!t&&l.length){notify('Tap Move before choosing a destination');return}
  if(right||mode||d.touch&&l.length&&(!own(t)||isReady(t))){
  if(l.length){
  let target=mode==='move'?point:t||point
@@ -2476,6 +2514,7 @@ export function battle(s,prefs,api){
  })
  let fitOnResize={...focus}
  on(window,'resize',()=>{
+   ground.reset()
    if(fingers.size)blur()
    if(!ui.cinema&&Object.keys(fitOnResize).every(k=>fitOnResize[k]===focus[k])&&s.cfg.defences==='citadel'){
      Object.assign(focus,townView());fitOnResize={...focus}

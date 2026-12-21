@@ -1,11 +1,12 @@
-Empire Skirmish · Volley
-Android 12 or later   /   Version 2.11.3   /   Build 21103
+Empire Skirmish · Orders
+Android 12 or later   /   Version 2.11.4   /   Build 21104
 
 INSTALL OR UPDATE
-Save the battle before closing the earlier app. On the same device and
-Android profile, open the new APK and choose Update. If this
-is your first installation, choose Install. Only install software from a
-source you trust. This game works offline and requests no app permissions.
+To update from 2.11.3 or an earlier version, save your battle and close
+the app. Open the new APK on the same device and Android profile, then
+choose Update. For a first installation, choose Install. Only install
+software from a source you trust. The game runs offline and requests
+no app permissions.
 
 Choose Continue to reopen an existing match. The save stays in the app on
 this device. Uninstalling or clearing app data deletes local saves. If an
@@ -16,6 +17,16 @@ QUIT GAME
 Save your battle from the pause menu before returning to the main menu.
 Tap Quit game and confirm to close the app and remove it from Recents.
 Choose Continue the next time you play to load your last save.
+
+Touch orders
+------------
+Tap a unit to select it. For a group, tap Box select and drag around
+your troops. Double-tap open ground to send the selection there with
+one move order. You can also choose Move and tap the destination once.
+
+Triple-tap open ground to stop and deselect the whole group or the
+selected unit. Triple-tap a single unit to stop only that unit and
+clear the selection. The rest of the group keeps its orders.
 
 Grow potatoes
 -------------
@@ -145,9 +156,9 @@ Select a resource on the map and choose Send worker to assign the
 nearest available villager. Press I to find an idle worker.
 
 STOPPING ORDERS
-Tap the same unit three times quickly to stop that unit alone and
-clear the selection. To cancel orders for the whole selection, choose
-Stop or press X. This also clears the selection.
+To stop everyone selected, triple-tap open ground, choose Stop or
+press X. To stop just one unit, triple-tap that unit. Each of these
+actions clears the selection.
 
 BATTLEFIELD MAP
 Tap the minimap or press V to open the battlefield map. Drag to pan.
@@ -428,7 +439,8 @@ mapping fits bright and dark areas to a standard SDR display.
 Try Balanced or Performance if the phone gets warm or motion stutters.
 
 PLAY
-Hold the device in landscape. Tap a unit and then its destination or target.
+Hold the device in landscape. Tap a unit, then double-tap open ground
+to move or tap an enemy to attack.
 Drag to pan, pinch to zoom and turn two fingers to rotate. Tap the minimap
 for a larger view. Tap More > Heroes to select Aveline, Ostap or Mira.
 Aveline starts with a warhorse. Tap Mount for a 10% attack bonus.

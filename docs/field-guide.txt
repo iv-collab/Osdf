@@ -1,5 +1,20 @@
-Empire Skirmish · Volley 2.11.3
+Empire Skirmish · Orders 2.11.4
 =================================
+
+Touch orders
+------------
+Tap a unit to select it, or use Box select to choose a group.
+Double-tap one spot on open ground to move there. The first tap
+shows a dashed ring. The second makes it solid. A single tap on
+open ground leaves your orders unchanged.
+
+Triple-tap open ground to stop and deselect your units. Triple-tap
+a single soldier to stop only that soldier and clear the selection.
+You can immediately tap another unit or building.
+
+Choose Move and tap once for an explicit destination. This is
+required if Ground orders is set to Use Move first in Full or Special.
+Tapping an enemy to attack or a resource to gather still takes one tap.
 
 Leaving the game
 ----------------

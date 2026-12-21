@@ -156,7 +156,7 @@ function modal(name,label,title,html,wide=false,force=false){
 }
 function help(){
  optionsBack=overlay==='pause'?'pause':''
- modal('help','Ramparts 2.11.2','How to play','<div class="help">'+(phone?fieldGuide:[
+ modal('help','Orders 2.11.4','How to play','<div class="help">'+(phone?fieldGuide:[
  ['The full panel','Choose Full to see objectives, resources and worker counts. Select the era seal to compare monuments and see their requirements. Open Battle statistics for the running totals.'],
  ['Full navigation','Choose an era in the construction grid or press <kbd>Shift + 1</kbd> through <kbd>Shift + 8</kbd>. Right-click an existing building type to locate it. Choose a notification on the right to see the location or open its controls.'],
  ['Winter crossings','Ships freeze in place and troops can cross the ice. Select the thaw timer to find everyone on the ice. Move them to land or a bridge before time runs out. Exposed units drown in spring. Passengers stay safe.'],
@@ -205,7 +205,7 @@ function help(){
  ['Train elite troops','Train Spartan swordsmen in the barracks. From Era II, train Crimson Guards in the barracks and Riders in the stable. The Hall of Glory trains all three and recalls your three starting heroes for 180 gold each.'],
  ['Upgrade food production','Choose Modernize on older buildings after advancing an era. Each farm level adds 10% of its base yield, up to level 5. Granaries boost farm yields by 8% at level 1 and 12% at level 2.'],
  ['Command the map','Use <kbd>W A S D</kbd> or drag the middle mouse button to pan. Scroll to zoom, hold <kbd>Q</kbd> or <kbd>E</kbd> to rotate. Click the minimap to travel. Press <kbd>Home</kbd> to fit the selection and <kbd>H</kbd> to frame your settlement. Shift-scroll changes the tilt. Press <kbd>O</kbd> to tour the bridges, <kbd>Shift + O</kbd> for a low riverbank view and <kbd>H</kbd> for home.'],
- ['Issue orders','Click a unit or use Box select beside the map and drag around a group on the field. Hold <kbd>Shift</kbd> to add. Right-click land to move, an enemy to attack, or a resource to gather. On touchscreens, tap a destination after selecting.'],
+ ['Issue orders','Click a unit or use Box select beside the map and drag around a group on the field. Hold <kbd>Shift</kbd> to add. Right-click land to move, an enemy to attack, or a resource to gather. On touchscreens, double-tap open ground to move or triple-tap it to stop and deselect.'],
  ['Rule your city','Click your portrait or press <kbd>L</kbd> for court. Choose a per-resident tax for your purse. Keep loyalty above 50 and leave space for settlers. Use the Settlement tab to set rations and expand homes. <kbd>K</kbd> selects your ruler. Nearby soldiers gain 10% attack.'],
  ['Supply a growing town','Direct workers to separate timber and mineral sources. Each supplies up to 0.5 per second, split between workers. A nearby storehouse shortens deliveries. Build a granary for winter turnips.'],
  ['Arrange the army','Press <kbd>Z</kbd> for nine formations. Compare examples with your selection. Choose spacing and direction, then form here or move. Save a formation with the group using <kbd>Ctrl + 1–9</kbd>.'],
@@ -345,7 +345,7 @@ function preferences(){
  optionsBack=overlay==='pause'?'pause':''
  modal('settings','Preferences','Settings',
   field('navigation','Game navigation',{full:'Full',short:'Short',...(phone?{special:'Special'}:{})},settings.navigation)+
-  (phone?field('zoomSide','Zoom controls',{right:'Right hand',left:'Left hand',off:'Pinch only'},settings.zoomSide)+field('tapMode','Ground orders',{direct:'Tap to move',safe:'Use Move first'},settings.tapMode):'')+
+  (phone?field('zoomSide','Zoom controls',{right:'Right hand',left:'Left hand',off:'Pinch only'},settings.zoomSide)+field('tapMode','Ground orders',{direct:'Double-tap to move',safe:'Use Move first'},settings.tapMode):'')+
   field('architecture','Architecture',{byzantine:'Byzantine courts',classic:'Classic'},settings.architecture)+field('quality','Rendering',{auto:phone?'Mobile · Balanced':'Automatic',low:'Performance',high:'High detail',ultra:'Native · up to 4K',cinematic:'4K · HDR lighting',canvas:'Compatibility'},settings.quality)+field('speed','Game speed',{'0.5':'0.5×','1':'1×','1.5':'1.5×','2':'2×','3':'3×'},settings.speed)+field('effects','Weather, particles and light',{true:'On',false:'Off'},settings.effects)+field('sound','Master sound',{true:'On',false:'Off'},settings.sound)+trackControls()+'<p class="note">'+(phone?'Full adds touch selection, zoom buttons and a building preview. Short builds with one tap. ':'Full adds Heroes and a 3D Gallery shortcut. ')+'1× runs 30% slower than before. Other speeds run 50% slower. Rendering changes apply next battle. For 4K HDR lighting and ray shadows, turn on effects. Requires a capable WebGL 2 device. The final image is tone-mapped to SDR.</p><div class="stack">'+button('full',ico('fullscreen')+'Toggle fullscreen')+button('close','Done','primary')+'</div>')
  refreshTrack()
  if(phone&&settings.navigation==='short')for(const el of [$('#zoomSide'),$('#tapMode')])el.closest('.setting').hidden=true

@@ -1,6 +1,6 @@
 # Empire Skirmish
 
-**Volley · 2.11.3** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
+**Orders · 2.11.4** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
 
 ## Download and play
 
@@ -11,6 +11,14 @@ For maximum visual detail on a capable computer, choose **Settings → Rendering
 ![Castle town in 4K](docs/town-4k.jpg)
 
 [Field controls](docs/field-guide.txt) · [Villagers](docs/people.jpg) · [Group orders](docs/orders.jpg) · [Era progression](docs/progression.jpg) · [Volcanoes](docs/volcano.jpg)
+
+## Touch orders in 2.11.4
+
+Tap a unit to select it, or use **Box select** for a group. In Full, Short and Special navigation, **double-tap open ground** to move there. A single tap on open ground leaves your orders alone.
+
+**Triple-tap open ground** to stop and deselect the whole selection. Triple-tap a particular soldier to stop just that soldier. You can immediately select another unit or building.
+
+**Move** still takes a single destination tap. If you have enabled **Use Move first**, choose **Settings → Ground orders → Double-tap to move** to use direct movement in Full or Special. Mouse and keyboard controls are unchanged.
 
 ## Volley 2.11.3
 

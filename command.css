@@ -1,3 +1,13 @@
+.phone #hud .tapPoint{
+ position:absolute;z-index:1;pointer-events:none;transform:translate(-50%,-50%);
+ width:34px;height:34px;border-radius:50%;border:2px dashed #ffe7a9;
+ background:#0b141933;filter:drop-shadow(0 1px 2px #10141c);display:grid;place-items:center
+}
+.phone #hud .tapPoint::after{
+ content:"";width:8px;height:8px;transform:rotate(45deg);border:2px solid #ffe7a9
+}
+.phone #hud .tapPoint.ready{border-style:solid;box-shadow:0 0 0 3px #ffd27b55}
+.phone #hud .tapPoint.ready::after{background:#ffe7a9}
 .phone #hud .boxHold{
  position:absolute;z-index:1;pointer-events:none;
  width:72px;height:72px;transform:translate(-50%,-50%);

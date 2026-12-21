@@ -1,6 +1,6 @@
 {
   "name": "empire-skirmish",
-  "version": "2.11.3",
+  "version": "2.11.4",
   "license": "UNLICENSED",
   "dependencies": {
     "three": "0.180.0"

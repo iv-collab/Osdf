@@ -1,5 +1,5 @@
-Empire Skirmish · Volley
-Windows x64   /   Version 2.11.3
+Empire Skirmish · Orders
+Windows x64   /   Version 2.11.4
 
 PLAY
 1. Right-click the downloaded ZIP file and choose Extract All.
@@ -530,7 +530,10 @@ Space pauses the clock. Escape cancels an order or opens the game menu.
 F11 toggles full screen. Alt+F4 closes the window.
 
 TOUCH
-Tap to select. With troops selected, tap a destination or an opponent.
+Tap a unit to select it. Double-tap open ground to give one move order,
+or choose Move and tap the destination once. Tap an opponent to attack.
+Triple-tap open ground to stop and deselect the entire selection.
+Triple-tap a single unit to stop only that unit and clear the selection.
 Drag with one finger to pan. Pinch to zoom. Turn two fingers to rotate.
 Tap the dashed square and drag a box around troops to select a group.
 Choose Build, select a building and tap a valid spot to place it directly.
@@ -538,7 +541,7 @@ For a wall, tap its two endpoints or drag from start to finish.
 
 SAVES
 Use Save game in the battle menu before quitting.
-To upgrade from 2.11.2, 2.11.1, 2.11.0, 2.10.0,
+To upgrade from 2.11.3, 2.11.2, 2.11.1, 2.11.0, 2.10.0,
 2.9.0, 2.8.0, 2.7.0, 2.6.0, 2.5.0, 2.4.2, 2.4.1 or 2.4.0, close the
 game and extract the new ZIP to a fresh folder. Choose Continue on the
 same Windows account. This edition shares a local save with earlier
