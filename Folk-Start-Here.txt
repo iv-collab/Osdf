@@ -1,0 +1,119 @@
+EMPIRE SKIRMISH   /   FOLK 2.8.0
+==================================
+
+Choose one edition
+------------------
+Browser     Offline desktop browser game
+Windows     Windows x64, WebView2, .NET Framework 4.7.2 or newer
+Android     Android 12 or newer
+Source      Game source, native host code, assets and build instructions
+
+If you have the full APK or ZIP, skip the next section.
+
+Combine the download parts
+--------------------------
+1. Download Join-Folk.html and all numbered parts for one edition.
+
+    Empire-Skirmish-Folk-Browser.zip   ·   .001 through .002
+    Empire-Skirmish-Folk-Windows.zip   ·   .001 through .002
+    Empire-Skirmish-Folk-Android.apk   ·   .001 through .002
+    Empire-Skirmish-Folk-Source.zip   ·   .001 through .002
+
+2. If Drive wraps the files together in a ZIP, extract that outer ZIP first.
+   Open the downloaded Join-Folk.html locally in Chrome or Edge.
+   The Drive preview cannot combine files.
+3. Select the numbered parts in any order. The page checks each file
+   offline. Click Save to download the complete ZIP or APK to this device.
+   You can also use Combine files in 7-Zip on the .001 file.
+
+Play
+----
+Browser     Unzip the file and open Empire-Skirmish-Folk.html.
+Windows     Extract the entire ZIP. Open the Empire Skirmish folder and run
+            Empire Skirmish.exe. Leave the Data folder and DLLs beside it.
+Android     Open the APK on your device. To keep saved battles, update your
+            existing installation without uninstalling the previous game.
+Source      Extract the ZIP and open README.md.
+
+Set up the map
+--------------
+In Match settings choose zero to four Viking tribes and zero to four
+volcanoes. Selecting a volcano expands a smaller map to 3x. On the field,
+Shift + V locates a crater and Shift + J opens the Viking report. Use
+Shift + N to switch between Short and Full navigation.
+
+Meet the villagers
+------------------
+Select People on the battle panel or press Shift + T. On a phone, open
+More and tap People. Pick a villager and try different builds, faces,
+hairstyles and clothing. Watch their work and movement in the preview.
+Save the battle to keep your village and its upgrades.
+
+Village upgrades
+----------------
+Spend village resources in People. Each upgrade has three ranks, available
+in Eras I, II and IV. Each new rank costs more than the last.
+
+Cartwrights       Carry 25% more and move 5% faster per rank.
+Quilted linen     Take 10% less damage from attacks per rank.
+Felling axes      Gather wood 15% faster per rank.
+Steel picks       Gather stone, iron and gold 15% faster per rank.
+Sickle blades     Gather food 10% faster per rank.
+Masons’ squares   Build and repair 15% faster per rank.
+Field dressings   Medics heal 20% faster per rank.
+Village watch     Armed villagers deal 15% more damage per rank.
+
+Give group orders
+-----------------
+Drag a box around units. Hold Shift to add more. On a phone, tap the
+dashed square and drag a box. With a group selected, choose Orders or
+press Shift + X. The panel shows how many can follow each command.
+Choose a unit type at the top to narrow the selection. Ctrl + 1 through
+Ctrl + 9 stores a group. Press its number to recall it.
+
+Attack       Select an enemy or choose open ground for an advance.
+Move         March in formation to the chosen point.
+Loot area    Mark a spot. Collectors split up to search bodies within
+             16 metres. Check the free bag slots before sending them.
+Hold ground  Defend the current position without pursuing enemies.
+Gather       Choose a resource, fish or livestock.
+Assist       Choose a friendly worksite, damaged or burning structure.
+Treat        Include a medic and at least one wounded companion.
+Stop         Cancel the current orders.
+
+Explore relics
+--------------
+Open Relics on the map, tap More and choose Relics, or press Shift + R.
+Open the book to inspect all nine illustrated entries. Choose a hero,
+soldier or worker and use Send unit. Keep the visitor within 5 metres
+for 120 to 180 game seconds. Leaving the circle resets the timer.
+
+Each site has one treasure for your side. Check your shared vault or
+the unit’s bag. Each unit can activate that site once. Fire, frost or
+poison may help or harm the visitor for another 120 to 180 game seconds.
+Saving the battle preserves the timers.
+
+Visit the Arms Exchange
+-----------------------
+Select a hero, soldier or worker and choose Shop or press F7. Let the unit
+walk to the shop. Check that visitor’s price before buying or selling.
+Choose Craft to modify gear you own. Open Bag to equip an item once the
+unit meets its level. Save the battle before closing the game.
+
+Loot and equipment
+------------------
+Select a soldier or worker, then right-click a glowing loot bag or tap it.
+Full bags leave excess items on the field. Move valuables to the vault
+before battle. Items carried or worn by a fallen unit can be recovered
+until the body disappears after 165 seconds of game time.
+
+Press U or choose Bag. Choose an item to equip it, sell it, salvage it
+or send it to the vault. Each completed storehouse adds 24 vault slots.
+Work, loot and combat earn XP. Open Skills to spend your points.
+
+SHA-256 checksums for complete downloads
+---------------------------------------
+9714fc369eb8ae289b615977ddefeb5220545e327da54fd89462f6444bd74687  Empire-Skirmish-Folk-Browser.zip
+ca4ace63c4ed70fb4cc14e35d5ecaee29f337d74c5a94c3f883b1db246e2658c  Empire-Skirmish-Folk-Windows.zip
+44ef3c92f58cae093bfeb19884d43b25621e578d8a4dcd115c73fce8e48350f8  Empire-Skirmish-Folk-Android.apk
+225588890d94b580bed15fd873423095a68467a64bd0fcb393fc32e8a9ea5e32  Empire-Skirmish-Folk-Source.zip

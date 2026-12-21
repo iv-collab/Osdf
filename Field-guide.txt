@@ -1,0 +1,57 @@
+Set up the map
+--------------
+In Match settings choose zero to four Viking tribes and zero to four
+volcanoes. Selecting a volcano expands a smaller map to 3x. On the field,
+Shift + V locates a crater and Shift + J opens the Viking report. Use
+Shift + N to switch between Short and Full navigation.
+
+Meet the villagers
+------------------
+Select People on the battle panel or press Shift + T. On a phone, open
+More and tap People. Pick a villager and try different builds, faces,
+hairstyles and clothing. Watch their work and movement in the preview.
+Save the battle to keep your village and its upgrades.
+
+Village upgrades
+----------------
+Spend village resources in People. Each upgrade has three ranks, available
+in Eras I, II and IV. Each new rank costs more than the last.
+
+Cartwrights       Carry 25% more and move 5% faster per rank.
+Quilted linen     Take 10% less damage from attacks per rank.
+Felling axes      Gather wood 15% faster per rank.
+Steel picks       Gather stone, iron and gold 15% faster per rank.
+Sickle blades     Gather food 10% faster per rank.
+Masons’ squares   Build and repair 15% faster per rank.
+Field dressings   Medics heal 20% faster per rank.
+Village watch     Armed villagers deal 15% more damage per rank.
+
+Give group orders
+-----------------
+Drag a box around units. Hold Shift to add more. On a phone, tap the
+dashed square and drag a box. With a group selected, choose Orders or
+press Shift + X. The panel shows how many can follow each command.
+Choose a unit type at the top to narrow the selection. Ctrl + 1 through
+Ctrl + 9 stores a group. Press its number to recall it.
+
+Attack       Select an enemy or choose open ground for an advance.
+Move         March in formation to the chosen point.
+Loot area    Mark a spot. Collectors split up to search bodies within
+             16 metres. Check the free bag slots before sending them.
+Hold ground  Defend the current position without pursuing enemies.
+Gather       Choose a resource, fish or livestock.
+Assist       Choose a friendly worksite, damaged or burning structure.
+Treat        Include a medic and at least one wounded companion.
+Stop         Cancel the current orders.
+
+Explore relics
+--------------
+Open Relics on the map, tap More and choose Relics, or press Shift + R.
+Open the book to inspect all nine illustrated entries. Choose a hero,
+soldier or worker and use Send unit. Keep the visitor within 5 metres
+for 120 to 180 game seconds. Leaving the circle resets the timer.
+
+Each site has one treasure for your side. Check your shared vault or
+the unit’s bag. Each unit can activate that site once. Fire, frost or
+poison may help or harm the visitor for another 120 to 180 game seconds.
+Saving the battle preserves the timers.

@@ -1,0 +1,4 @@
+9714fc369eb8ae289b615977ddefeb5220545e327da54fd89462f6444bd74687  Empire-Skirmish-Folk-Browser.zip
+ca4ace63c4ed70fb4cc14e35d5ecaee29f337d74c5a94c3f883b1db246e2658c  Empire-Skirmish-Folk-Windows.zip
+44ef3c92f58cae093bfeb19884d43b25621e578d8a4dcd115c73fce8e48350f8  Empire-Skirmish-Folk-Android.apk
+225588890d94b580bed15fd873423095a68467a64bd0fcb393fc32e8a9ea5e32  Empire-Skirmish-Folk-Source.zip
