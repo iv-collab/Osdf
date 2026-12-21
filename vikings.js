@@ -1,4 +1,6 @@
-import {clanLevy,deployRaider} from './clan-growth.js'
+import {patrolClan,endPatrols} from './clan-patrol.js'
+import {homePlots} from './fjord.js'
+import {clanLot,clanLevy,deployRaider} from './clan-growth.js'
 import {protectedRealm} from './viking-peace.js'
 import {solidStone,stoneStops} from './stone-combat.js'
 import {B,items,main,warrior,by,dist,clamp} from './world.js'
@@ -164,13 +166,29 @@ function fortify(s,p,spawn){
  }
 }
 
+// Found the village only once, after all clans have secured their halls.
+// A tight coast can support fewer cottages. Never force a blocked plot.
+function settle(s,p,spawn){
+ p.homesteads=[]
+ for(const key of ['hut','lodge','shed','cot']){
+  const q=clanLot(s,p,p,key,B[1])
+  if(!q)continue
+  for(const tree of q.clear)tree.amount=0
+  const b=spawn(s,p,B[1],q.x,q.z)
+  const hp=Math.round(b.max*q.scale)
+  Object.assign(b,{angle:q.angle,clanHome:key,nickname:p.banner+' '+homePlots[key].title,
+   townScale:q.scale,r:b.r*q.scale,max:hp,hp})
+  p.homesteads.push({x:b.x,z:b.z,r:b.r})
+ }
+}
+
 // Level the timber foundations. Store positions independently of destructible
 // objects so a reload after a tower falls leaves the hillside unchanged.
 function terrace(m,clans){
  if(m.ravenSite)return
  m.ravenSite=true
  const height=m.height
- const pads=clans.flatMap(p=>[p,...p.towers].map((q,i)=>({x:q.x,z:q.z,level:height(q.x,q.z),r:i?2.3:5.8})))
+ const pads=clans.flatMap(p=>[p,...p.towers,...p.homesteads||[]].map((q,i)=>({x:q.x,z:q.z,level:height(q.x,q.z),r:q.r||(i?2.3:5.8)})))
  m.height=(x,z)=>{
   for(const q of pads){
    const dx=x-q.x,dz=z-q.z
@@ -204,6 +222,7 @@ export function initVikings(s,spawn){
    fortify(s,p,spawn)
    clans.push(p)
   }
+  for(const p of clans)settle(s,p,spawn)
   s.vikings=clans[0]||null
   if(clans.length>1)s.vikings.others=clans.slice(1)
  }
@@ -219,6 +238,7 @@ export function initVikings(s,spawn){
 
 export function endRaids(s,message,p=s.vikings){
  if(!p||p.dead)return
+ endPatrols(s,p)
  p.active=false;p.dead=true;p.nextRaid=null;p.target=null
  s.nav=null
  message(s,p.banner+' Longhouse destroyed · '+(tribes(s).some(t=>!t.dead)?p.name+' raids have ended':'Winter raids have ended'))
@@ -354,6 +374,7 @@ function tickClan(s,p,spawn,order,message){
  if(!(s.index.get(p.hallId)?.hp>0)){endRaids(s,message,p);return}
  if(p.nextRaid-s.time===30)message(s,p.name+' · Viking sails in 30 seconds')
  raid(s,p,spawn,message)
+ patrolClan(s,p,order)
  if(!p.active)return
  if(p.norse)sailRaid(s,p,order,spawn,spawnViking,message)
  for(const u of s.things)if(u.team===p.id&&u.wave&&u.kind==='u'&&u.hp>0&&!u.embarked&&!items[u.def].ship&&!items[u.def].civ)march(s,u,order)

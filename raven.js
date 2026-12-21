@@ -3,7 +3,7 @@ import {sites} from "./vikingMuster.js"
 import {norsePanel} from './vikingCiv.js'
 import {VIKING_ROLES,tribes,clanInk} from './vikings.js'
 import {button,esc,ico,timeStr} from './ui.js'
-import {ravenArt} from './raven-stills.js'
+import {ravenArt} from './village-art.js'
 import {treatyStatus} from './viking-peace.js'
 import {YEAR} from './caldera.js'
 export const ravenMark='<svg viewBox="0 0 64 64" class="ravenMark" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#192531" stroke="#efcc8d" stroke-width="2"/><circle cx="32" cy="32" r="25" fill="#e1ceac"/><path fill="#9f3930" d="M32 7A25 25 0 0 0 7 32H32V57A25 25 0 0 0 57 32H32Z"/><g stroke="#3b241d" stroke-width="1" opacity=".42"><path d="M16 13v38m8-43v48m8-49v50m8-49v48m8-43v38"/></g><g fill="#e9c384">'+Array.from({length:12},(_,i)=>'<circle cx="32" cy="4.5" r="1.25" transform="rotate('+30*i+' 32 32)"/>').join('')+'</g><path fill="#18202c" stroke="#f6cf8e" stroke-width="1.1" d="M12 18l13 6 7 5 7-5 13-6-4 9-5 1 4 2-3 5-6 2-3 4 2 7-5-3-5 3 2-7-3-4-6-2-3-5 4-2-5-1z"/><circle cx="32" cy="32" r="8.5" fill="#4a3731" stroke="#edbe7e" stroke-width="1.5"/><circle cx="32" cy="32" r="6" fill="#9a6d3d"/><circle cx="30" cy="30" r="3.2" fill="#ffe1a0"/></svg>'
@@ -95,7 +95,7 @@ function villageCensus(s,a){
  const alive=u=>u.team===a.id&&u.hp>0&&!u.dead&&!u.gone
  function record(group,u,target=u){
   const i=items[u.def],b=u.kind==='b',main=b&&u.id===a.hallId
-  const key=main?'capital':u.clanRole||u.clanSite||u.viking||u.norse||u.def
+  const key=main?'capital':u.clanRole||u.clanHome||u.clanSite||u.viking||u.norse||u.def
   const category=b&&u.site?'site-'+u.id:key+'-'+(u.clanTier||0)
   if(!group.has(category)){
    const name=u.nickname||north[key]?.name||i?.title||(b?'Building':'Unit')
@@ -144,6 +144,16 @@ function villageProgress(data,research){
   fold('Research','anvil',research,techs,t=>study.has(t.name)?timeStr(study.get(t.name))+' left':'Era '+roman[t.era])+
   fold('Sagas','relic',stones,sagas,t=>t.count+' / '+t.goal)
 }
+function patrolRows(s,a){
+ const rows=[]
+ for(const g of a.patrols||[]){
+  const live=g.ids.map(id=>s.index.get(id)).filter(u=>u?.hp>0&&u.team===a.id&&u.clanPatrol===g.id)
+  if(!live.length)continue
+  const state=g.mode==='fight'?'Fighting':g.mode==='return'?'Returning':'Roaming'
+  rows.push({name:'Patrol '+g.id+' · '+state,icon:'shield',id:live[0].id,count:live.length})
+ }
+ return censusRows('On patrol',{rows,count:rows.reduce((n,r)=>n+r.count,0)})
+}
 function villageReport(s,a){
  if(a.dead)return ''
  const [land,aboard,fleet,buildings]=villageCensus(s,a),data=norsePanel(s,a)
@@ -154,7 +164,7 @@ function villageReport(s,a){
  return '<details class="rVillage"><summary>'+ico('fortplan')+'<span><strong>Village report</strong>'+status+'</span>'+
   '<span class="rvTotals">'+stat(land,'On land')+stat(aboard,'Aboard')+stat(fleet,'Ships')+stat(buildings,'Buildings')+'</span></summary>'+
   '<div class="rvBody"><p>Select a row to locate it on the map.'+(aboard.count?' Passengers link to their ship.':'')+'</p>'+
-  '<div class="rvCensus"><div>'+censusRows('On land',land)+censusRows('Aboard',aboard,true)+censusRows('Fleet',fleet)+
+  '<div class="rvCensus"><div>'+patrolRows(s,a)+censusRows('On land',land)+censusRows('Aboard',aboard,true)+censusRows('Fleet',fleet)+
   (!land.count&&!fleet.count?'<p>No units recruited yet.</p>':'')+'</div>'+censusRows('Village buildings',buildings)+'</div>'+
   villageProgress(data,research)+'</div></details>'
 }
@@ -163,7 +173,7 @@ export function ravenGuide(s,a=nextClan(s)){
  const treaties=clans.map(c=>treatyStatus(s,c)),current=treaties[clans.indexOf(a)]||treatyStatus(s,a)
  const label=a.dead?'Original longhouse destroyed':current.active?'At peace with your realm':group.length?'Raiding '+(target===0?'your realm':esc(s.players[target]?.nation)):a.raids?'Raid repelled':'First winter'
  const h=s.index.get(a.hallId)
- const desc=a.dead?esc(a.name)+' has fallen. Its raiders have withdrawn.':'Vikings fortify their villages and raid each winter. Destroy this clan’s original longhouse to stop raids. Burnt buildings can yield epic weapons, artifacts or Immortal Stones.'
+ const desc=a.dead?esc(a.name)+' has fallen. Its raiders have withdrawn.':'Patrols explore the map in groups of 2–4. Select a patrol in Village report to find it. Raids sail each winter. Destroy this clan’s original longhouse to stop raids. Burnt buildings can yield epic weapons, artifacts or Immortal Stones.'
  const population='<span class="rPopulation">'+ico('people')+'Population <b>'+current.count+' / '+current.cap+'</b></span>'
  const summary=a.dead?'':(group.length?group.length+' in the field · ':'')+(a.raids?'Next raid':'First raid')+' in <b>'+raidIn(s,a)+'</b>'
  const action=(act,glyph,tag)=>button(act,ico(glyph)+tag,'rAction')

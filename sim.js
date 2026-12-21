@@ -447,6 +447,9 @@ function offeredAt(p,b,i){
  const h=b.norse==='baugr'?B[26]:b.norse==='cathedral'?B[35]:items[b.def],lib=h.s==='castles'?'Castle':h.title
  if(norse(p)&&(i===worker||replacedByMuster(i)))return false
  if(roster.includes(i)||i===lord||!eligible(p,i)||i.req>b.era||p.tech.includes(i.id))return false
+ if(h.ukraineKey==='council')return i.s==='unique'
+ if(h.ukraineKey==='arsenal')return i.s==='machines'&&['Bombard','Field cannon','Mortar'].includes(i.n)
+ if(h.ukraineKey==='cathedral')return i.s==='ntechs'||isUnit(i)&&i.role==='religious'
  if(i.s==='upgrades')return i.k===h.n
  if(i.s==='ntechs')return h===B[39]||h.s==='ubuild'||h===main
  if(!isUnit(i))return false
@@ -1040,7 +1043,8 @@ function economy(s,p,credit=true){
   if(/trade/.test(i.role))inc.gold+=1
  }
  if(steam(p))inc.gold+=has('Rail depot')*2
- inc.faith+=2*has('Sun oracle')
+ inc.faith+=2*has('Sun oracle')+2*has('Pokrova Cathedral')
+ inc.influence+=.3*has('Rada Hall')
  inc.influence+=.3*has('Sun oracle')+.5*has('Hall of Glory')
  inc.influence+=has('Telegraph office')*(powered(p)?.6:.3)
  if(norse(p))norseIncome(s,p,inc)
@@ -1568,7 +1572,7 @@ function unitTick(s,u,p,i,dt){
  }
  // An explicit attack-move also enlists armed villagers and the ruler.
  // Their normal working and idle states still do not seek out enemies.
- if(!u.stoodDown&&u.atk>0&&(!i.civ&&!u.royal||u.team===0&&u.task==='march')&&!u.enemy&&!u.up&&(!u.task||['idle','march'].includes(u.task))&&(s.tick+u.id)%6===0){
+ if(!u.stoodDown&&!u.clanPatrol&&u.atk>0&&(!i.civ&&!u.royal||u.team===0&&u.task==='march')&&!u.enemy&&!u.up&&(!u.task||['idle','march'].includes(u.task))&&(s.tick+u.id)%6===0){
  let target=rangedFamily(i,u)?rangedTarget(s,p,u,canFight):near(u,s.things,t=>t.hp>0&&canFight(s,u,t)&&!s.players[t.team].dead&&!stoneStops(u,t)&&(t.kind==='u'||u.kind==='u'),u.kind==='b'?u.range+1:Math.max(9,u.range+1)*(i.ship&&p.mods.sunstones?1.5:1))
  if(target)u.enemy=target.id
  }
@@ -1702,6 +1706,7 @@ function rival(s,p){
  const priority=core.find(([k,n])=>count(k)<n&&(!norse(p)||k===52||B[k].req<=p.era))
  // Add civilian amenities while the long monument project is under way.
  const civic=[9,34,27,11,15,31,32,12,28,69,65,68,70,66,67,58,59,61,60,62,63,5]
+ const national=p.nation==='Ukraine'&&all('ubuild').find(i=>i.k===p.nation&&i.req<=p.era&&!buildings.some(b=>b.def===i.id))
  const secondary=civic.find(k=>B[k].req<=p.era&&!count(k))
  // A declining reserve takes priority over expansions and optional recruits.
  const shortage=p.stock.food<120&&p.food.net<0
@@ -1716,6 +1721,7 @@ function rival(s,p){
   else if(planning&&!missing(p,bank))place(next)
   else if(wounded&&!count(34))place(B[34])
   else if(needRecall>=0&&p.era>=2&&!count(65))place(B[65])
+  else if(national&&!planning&&!missing(p,fee(p,national)))place(national)
   else if(secondary!==undefined&&(!planning||p.stock.wood>=bank.wood+B[secondary].fee.wood||
     (p.era>s.cfg.era&&[9,32,34,27,31,28].includes(secondary))))place(B[secondary])
  }

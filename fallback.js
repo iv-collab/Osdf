@@ -1,3 +1,4 @@
+import {fjordStyle} from './fjord.js'
 import {hasSpringald} from './stone-combat.js'
 import {previewBay} from './stone-preview.js'
 import {lotSize} from './lot-sizes.js'
@@ -591,7 +592,7 @@ function villagers(){
 }
 function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
  const bridge=v.kind==='bridge',unit=v.kind==='u',p=s.players[v.team];
- const item=unit?rideModel(items[v.def],v):v.keep&&!byzantineKey(prefs,p,items[v.def],v)?B[47]:items[v.def];
+ const item=unit?rideModel(items[v.def],v):v.keep&&p.nation!=='Ukraine'&&!byzantineKey(prefs,p,items[v.def],v)?B[47]:items[v.def];
  const armed=v.kind==='b'&&!v.site&&(!!v.emplacement||hasSpringald(v));
  const fallen=v.kind==='ruin'&&stonePart(item);
  const fort=fallen||v.kind==='b'&&isFort(item),gate=fort&&!fallen&&isGate(item),span=fort?round((v.span||5.6)*100)/100:0;
@@ -604,7 +605,7 @@ function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
  const moving=action==='walk',working=action==='work'||action==='attack',climb=action==='climb',watch=action==='watch';
  const hull=unit&&isNorthShip(v.viking),raider=unit&&isVikingFigure(v.viking);
  const imperial=v.kind==='b'&&byzantineKey(prefs,p,item,v);
- const style=!unit&&(v.norse||v.viking),north=!!style||hull||raider,custom=unit&&!north&&bespoke(item);
+ const style=!unit&&(v.norse||v.viking||fjordStyle(v)),north=!!style||hull||raider,custom=unit&&!north&&bespoke(item);
  const articulated=unit&&!hull&&!item.ship&&!item.siege&&item.i!=='wagon';
  const mounted=articulated&&(raider?(v.riding??v.viking==='knight'):(item.rideOverride??nativeHorse(item))||item.i==='ox'||item.i==='camel'||item.i==='elephant');
  const rate=custom?gait(1,mounted):item?.i==='elephant'?5.4:mounted?10.46:11.85;
@@ -632,7 +633,7 @@ function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
  // firing on the move, independently of stationary archers and loose ranks.
  const pose=marching?['wall',gaitFrame,action,frame,guard,fury].join(':'):v.sheltering?'refuge':potatoes?v.crop:imperial?imperial+(floor(time*3.3)%5)+s.w.winter:raider||hull?[action,frame,guard,fury].join(':'):north?'camp'+s.w.winter:fort?[fallen?'ruin'+v.id%3:'fort',span,gatePhase,damage,s.w.winter].join(':'):
   mill?'mill'+frame:works?'steam'+frame:moving&&howitzer?'wheel'+frame:moving&&articulated?'march'+frame:working||climb||watch?action+frame:'rest';
- const key=bridge?['bridge',s.map.biome,s.map.seed,s.map.size,v.id,angle,tilt].join('/'): [v.def,!!v.bastion,armed,armed&&v.r,v.viking,v.norse,v.attachment,v.stones,v.onboard,v.gunners,v.spears,!!v.keep,v.townKeep,v.timber,v.townScale,v.plotVersion,v.plot,v.vineyard,v.era,p.nation,p.color,v.gear,outfitKey(v),v.gem||'',v.female,v.royalStyle,v.livery,v.wallPose,v.wallFront,v.wallStyle,v.wallPose&&v.supplyKit,item===main&&p.court?.crown,v.riding,angle,tilt,pose,!unit&&s.w.winter,round(cam.angle*sectors/tau)].join('/');
+ const key=bridge?['bridge',s.map.biome,s.map.seed,s.map.size,v.id,angle,tilt].join('/'): [v.def,!!v.bastion,armed,armed&&v.r,v.viking,style,v.attachment,v.stones,v.onboard,v.gunners,v.spears,!!v.keep,v.townKeep,v.timber,v.townScale,v.plotVersion,v.plot,v.vineyard,v.era,p.nation,p.color,v.gear,outfitKey(v),v.gem||'',v.female,v.royalStyle,v.livery,v.wallPose,v.wallFront,v.wallStyle,v.wallPose&&v.supplyKit,item===main&&p.court?.crown,v.riding,angle,tilt,pose,!unit&&s.w.winter,round(cam.angle*sectors/tau)].join('/');
  let pic=assets.get(key);
  if(pic){
   if(assets.size>150||memory>11000000){assets.delete(key);assets.set(key,pic)}

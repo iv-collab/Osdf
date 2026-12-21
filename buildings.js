@@ -6,11 +6,17 @@ import {cityBuilding} from './cityModels.js'
 import {armsShopModel} from './armsShopModel.js'
 import {royalRefugeModel} from './royal-refuge-model.js'
 import {vikingHall} from './vikingHall.js'
+import {fjordHouse} from './fjord-houses.js'
 import {charterHall} from './charterHall.js'
 import {rural} from './rural.js'
 import {estate} from './estate.js'
 import {potatoField,potatoAnimation} from './potato-field.js'
-import {buildingScale} from './scale.js'
+import {ukrainianKey} from './ukraine.js'
+import {ukrainianCourt} from './ukraine-court.js'
+import {ukrainianChurch} from './ukraine-church.js'
+import {ukrainianFarm} from './ukraine-farm.js'
+import {ukrainianForge} from './ukraine-forge.js'
+import {buildingScale,footprint} from './scale.js'
 import {towerDeck} from './tower-deck.js'
 import {layStone,layClay} from './masonry.js'
 import {prepareMasonryScans,masonryFinish} from './masonryScans.js'
@@ -3617,8 +3623,15 @@ function makeModel(item,era,nation,color,seat,keep,attachment,stones,crop,deck=0
   finish('masonry')
   return group // Map landmarks and their occupants use metres.
  }
- const cottageDone=imperial||district||item.civic||viking||farm||byre()||(n!=='Granary'&&rural({item,era,nation,local,face,box,tube,disc,beam,barrel,crate,hay,bouquet,chimney,windowAt,crest,paving,team,rand,east,slav,norway}))
- if(imperial){
+ const ua=!keep&&ukrainianKey(item,nation)
+ const cottageDone=ua||imperial||district||item.civic||viking||farm||byre()||(n!=='Granary'&&rural({item,era,nation,local,face,box,tube,disc,beam,barrel,crate,hay,bouquet,chimney,windowAt,crest,paving,team,rand,east,slav,norway}))
+ if(ua){
+  const kit={...northKit,PL,TI,CI,BR,gable,bouquet,chimney,paving,crest,oval,fence,glazing,clockFace,fleche}
+  if(ua==='church'||ua==='cathedral')ukrainianChurch(ua,era,kit)
+  else if(ua==='manor'||ua==='council')ukrainianCourt(ua,era,kit)
+  else if(ua==='forge'||ua==='barracks'||ua==='arsenal')ukrainianForge(ua,era,kit)
+  else ukrainianFarm(ua,era,kit)
+ }else if(imperial){
   const level=Math.max(1,Math.min(4,era))
   const build=keep==='byzantine'?byzantineCenter:byzantineBarracks
   build({...northKit,PL,TI,CI,BR,gable,bouquet,chimney,paving,crest,oval,fence},level)
@@ -3626,6 +3639,7 @@ function makeModel(item,era,nation,color,seat,keep,attachment,stones,crop,deck=0
  else if(item.artKey==='armsShop')armsShopModel({...northKit,PL,BR,bouquet,oval,pad})
  else if(item.civic)cityBuilding(item.civic,{...northKit,PL,TI,CI,BR,gable,bouquet,chimney,paving,crest})
  else if(district)burgh(item,keep.slice(6),{...northKit,PL,TI,CI,BR,bouquet,fence,oval,clockFace,fleche})
+ else if(viking&&keep.startsWith('viking-fjord-'))fjordHouse(keep.slice(13),northKit)
  else if(viking)vikingHall(keep.slice(7),northKit,attachment,stones)
  else if(keep)charterHall(keep==='timber',{face,local,box,tube,disc,beam,animated,barrel,crate,arch,pennant,stairs,hay,windowAt,hanging,bouquet,rand,team,chimney,cypress,hip,gable,parapet,turret,PL,ST,LO,WO,RU,PA,BL,SL,oak,wood,cream,gold,metal,thatch})
  else if(farm)estate(Math.min(5,Math.max(1,era)),{face,local,box,tube,disc,beam,animated,barrel,crate,arch,paving,hay,windowAt,hanging,bouquet,rand,team})
@@ -3668,8 +3682,8 @@ function makeModel(item,era,nation,color,seat,keep,attachment,stones,crop,deck=0
  else if(look(/Storehouse|Granary|Bakery|Lumber|Sawpit|Woodcutter|Bloomery|Hunting|Weaver|Tailor|Tannery|Cobbler|Malthouse|Brewery|Tavern|workshop|Forge|Armoury|Gem cutter|Infirmary|Apothecary|Mercenary|Courthouse|Royal Road|Brewhouse|Guildhall|Tithe barn|smithy/i))workshop()
  else if(!cottageDone)home()
  if(stones&&!viking)vikingHall('stones',northKit,'',stones)
- if(!industrial&&!keep&&!item.civic)artisanDetails()
- if(!industrial&&!viking&&!imperial&&!district&&era>=7&&look(/^House \(plot\)|^Market|Storehouse|Village hall|Barracks|Tavern|Court|Armoury|Scholarium|Infirmary/))lightPost(-2.539,2.25)
+ if(!ua&&!industrial&&!keep&&!item.civic)artisanDetails()
+ if(!ua&&!industrial&&!viking&&!imperial&&!district&&era>=7&&look(/^House \(plot\)|^Market|Storehouse|Village hall|Barracks|Tavern|Court|Armoury|Scholarium|Infirmary/))lightPost(-2.539,2.25)
  finish('masonry')
 
  let rad=0
@@ -3679,6 +3693,7 @@ function makeModel(item,era,nation,color,seat,keep,attachment,stones,crop,deck=0
   for(let i=0;i<p.count;i++)rad=Math.max(rad,Math.hypot(m.name==='mill'?Math.hypot(p.getX(i),p.getY(i)):p.getX(i)+m.position.x,p.getZ(i)+m.position.z))
  }
  group.scale.setScalar(1/rad)
+ if(viking&&keep.startsWith('viking-fjord-'))group.scale.x=group.scale.z=footprint(item)/(item.radius*buildingScale(item)*rad)
  // Leave enough daylight over the streets to see the next row of doors.
  // Mill rotors and clocks need uniform scale to keep their circular motion.
  const profile={'House (plot)':.955,Barracks:.925,'Archery range':.94,Market:era<2?1.04:.895,'Main building / Manor':.97,Castle:.93}

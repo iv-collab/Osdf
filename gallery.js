@@ -9,7 +9,9 @@ import {character} from './units.js'
 import {building} from './buildings.js'
 import {cityBuildings,cityTroops,items,B,heroDef,roster,elites,isUnit,clamp,roman} from './world.js'
 import {stills as baseArt} from './stills.js'
-import {ravenArt} from './raven-stills.js'
+import {ukrainianPlans,ukrainianArt} from './ukraine.js'
+import {homePlots} from './fjord.js'
+import {ravenArt} from './village-art.js'
 import {vikingShip,isNorthShip} from './vikingShip.js'
 import {north,traits,galleryOrder} from './raven.js'
 import {cityArt} from './city-stills.js'
@@ -74,8 +76,19 @@ for(const [key,def,title,copy] of [
 ])plates.push({key,imperial:true,title,copy,index:plates.length,def,era:1,levels:4,unit:false,role:'Byzantine architecture'})
 plates.push({key:'armsShop',def:B[71],index:plates.length,era:1,levels:1,unit:false,title:B[71].title,role:'Military trade',copy:B[71].t})
 plates.push({key:'royalRefuge',def:B[72],index:plates.length,era:4,levels:1,unit:false,title:B[72].title,role:'Defence',copy:B[72].t+' In Era IV, select a completed refuge and choose Shelter. Choose Leave to return to the field.'})
-export const plateId=(plate,level=1)=>plate.key+(level>1?level:'')
-const make=(item,level)=>item.imperial?building(item.def,level,'Rome','#2067ba',2,item.key):item.viking?
+for(const [key,home] of Object.entries(homePlots)){
+ plates.push({key:'fjord-'+key,home:key,def:B[1],era:3,index:plates.length,levels:1,unit:false,
+  title:home.title,role:'Viking settlement',copy:'Part of an independent settlement. These small plots face the Longhouse and leave paths between the buildings.',
+  facts:[[Math.round((Number(B[1].m.HP)||2300)*home.scale),'Health']]})
+}
+for(const {key,def,title,copy,era} of ukrainianPlans){
+ const epochs=key==='manor'?[4,6,8]:[era]
+ plates.push({key:'ua-'+key,epochs,def,era,index:plates.length,levels:epochs.length,unit:false,
+  title,copy,role:'Ukraine · Architecture'})
+}
+export const plateId=(plate,level=1)=>plate.epochs?ukrainianArt(plate.def,'Ukraine',plate.epochs[level-1]):plate.key+(level>1?level:'')
+const make=(item,level)=>item.epochs?building(item.def,item.epochs[level-1],'Ukraine','#205299'):
+ item.home?building(item.def,3,'Vikings','#864a2e',0,'viking-'+item.key):item.imperial?building(item.def,level,'Rome','#2067ba',2,item.key):item.viking?
  (item.ship?vikingShip('#b34832',item.viking==='ship'?6:0,item.viking):
   item.unit?character(item.def,3,'Vikings','#864a2e',0,null,item.female,0,item.viking):building(item.def,item.era,'Vikings','#864a2e',0,'viking-'+(item.style||item.viking),item.attachment)):
  item.wild?(item.key==='fish'?fish(0):animal(item.key,0,true)):
@@ -234,10 +247,10 @@ export function openGallery(host,back,def=heroDef,era=0,riding=undefined){
   const stats=p.def.m,ride=rideable()&&(!!gpu||p.viking==='knight')
   const stances=ride?'<nav class="plateRide" aria-label="Preview stance">'+toggles('ride',[ico('shield')+'On foot',ico('horse')+'Mounted <span>+10% attack</span>'],Number(mounted()))+'</nav>':''
   let facts=p.facts?ride?p.facts.map(([v,k])=>[k==='Attack'?previewAttack():v,k]):p.facts:p.unit?[[stats.HP,'Health'],[ride?previewAttack():parseInt(stats.Attack),'Attack'],[parseInt(stats['Armour (melee / ranged)'])||0,'Armour']]:
-    p.imperial?[[roman[level],'Era'],[stats.HP,'Base health']]:
+    p.imperial||p.epochs?[[roman[p.epochs?.[level-1]??level],'Era'],[stats.HP,'Base health']]:
     p.levels>1?[[level+' / '+p.levels,'Level'],[p.def===B[7]?(level===1?'Base':'+'+(level-1)*10+'%'):(level===1?'+8%':'+12%'),'Farm yield']]:
     [[roman[p.era],'Era'],[stats.HP||2300,'Health']]
-  const control=p.levels>1?'<div class="plateLevels">'+Array.from({length:p.levels},(_,j)=>'<button data-level="'+(j+1)+'" aria-label="Level '+(j+1)+'" aria-pressed="'+(level===j+1)+'"><img alt="" src="'+stills[plateId(p,j+1)]+'">'+roman[j+1]+'</button>').join('')+'</div>':
+  const control=p.levels>1?'<div class="plateLevels">'+Array.from({length:p.levels},(_,j)=>'<button data-level="'+(j+1)+'" aria-label="'+(p.epochs?'Era '+roman[p.epochs[j]]:'Level '+(j+1))+'" aria-pressed="'+(level===j+1)+'"><img alt="" src="'+stills[plateId(p,j+1)]+'">'+roman[p.epochs?.[j]??j+1]+'</button>').join('')+'</div>':
     (p.unit||p.wild)&&gpu?'<nav class="platePoses">'+toggles('pose',p.poses||unitPoses)+'</nav>':''
   details.classList.toggle('wildPlate',!!p.wild)
   details.classList.toggle('ridePlate',ride)
@@ -280,8 +293,8 @@ export function openGallery(host,back,def=heroDef,era=0,riding=undefined){
   if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();select(p.index+(e.key==='ArrowRight'?1:-1))}
  })
  on(canvas,'webglcontextlost',()=>{if(!discard&&gpu){fallback();select(p.index,level)}})
- const entry=plates.find(v=>v.viking||v.imperial||v.royal?v.key===def:v.def===def)||plates[0]
- select(entry.index,era?Math.min(entry.levels,era):undefined)
+ const entry=plates.find(v=>v.key===def||!v.viking&&!v.imperial&&!v.royal&&!v.epochs&&!v.home&&v.def===def)||plates[0]
+ select(entry.index,entry.epochs&&era?Math.max(1,entry.epochs.filter(e=>e<=era).length):era?Math.min(entry.levels,era):undefined)
  let lastPaint=0
  function animate(now){
   if(discard||!gpu)return

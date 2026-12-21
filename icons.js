@@ -101,7 +101,7 @@ export const SECS=[
  ["castles","Castle types","26 castle types by nation and era, each with its own 3D model and mechanic."],
  ["upgrades","Upgrades and technologies","Shared technologies for every nation, by building and era."],
  ["ntechs","Nation technologies","Five or more per faction."],
- ["ubuild","Unique buildings","One per nation."],
+ ["ubuild","Unique buildings","National buildings by era."],
  ["russet","Slavic timber set","Rus, Ukraine and Russia skins: log walls, thatch with ridge poles, red-trimmed plank roofs, watchtowers and fenced yards."],
  ["byzset","New Rome set","Banded brick-and-stone buildings with domes, arcades, aqueducts and a harbour chain for the New Rome era."],
  ["euroset","Western European set","Half-timbered and stone buildings with thatch, tile and slate roofs, and a main-building look for each era."],

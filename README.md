@@ -1,6 +1,6 @@
 # Empire Skirmish
 
-**Shield March · 2.14.1** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
+**Fjord · 2.15.0** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
 
 ## Download and play
 
@@ -11,6 +11,18 @@ For maximum visual detail on a capable computer, choose **Settings → Rendering
 [![Verdant citadel and river at 3840 × 2160](docs/verdant-citadel-4k.jpg)](docs/verdant-citadel-4k.jpg)
 
 [Field controls](docs/field-guide.txt) · [Villagers](docs/people.jpg) · [Group orders](docs/orders.jpg) · [Era progression](docs/progression.jpg) · [Volcanoes](docs/volcano.jpg)
+
+## Fjord 2.15.0
+
+[![Ukrainian town with Pokrova Cathedral and the Hetman’s residence](docs/ukraine.jpg)](docs/fjord.md)
+
+Choose **Ukraine** at the start or when Rus reaches Era IV. Open **Build → Ukraine** for the Sich fortress, Rada Hall, Cannon Foundry and Pokrova Cathedral. Modernize your manor to see the palace and, in Era VIII, the clock wing.
+
+[![Raven Longhouse, cottages and watchtowers](docs/fjord.jpg)](docs/fjord.md)
+
+Open **Vikings → Village report** with **Shift + J** or **More → Vikings**. Select a patrol to find its leader. Independent Viking clans send groups of 2–4 residents across the map and recruit at 70% of the former rate.
+
+[Era guide, patrol rules and screenshots](docs/fjord.md) · [Touch view](docs/fjord-touch.jpg)
 
 ## Shield March 2.14.1
 

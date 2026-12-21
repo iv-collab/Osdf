@@ -67,15 +67,79 @@ export function vikingHall(type,kit,attachment='',stones=0){
   })
  }
 
+ // Weather-bleached pine shingles and split ridge poles. Keep the much
+ // more formal slate roofs of the Saga landmarks separate from this kit.
+ const tar='#3c3430',pine='#84624a',oldPine='#76685a',rope='#c69862'
+ function plankRoof(D,small,p){
+  const wood=['#858176','#605d55','#736c61','#605c58','#766554','#686461','#827769']
+  const rows=small?3:5,columns=small?11:25
+  const eaves=small?.14:.19
+  for(const s of ends){
+   for(let i=0;i<columns;i++){
+    const a=D*(2*i/columns-1),b=D*(2*(i+1)/columns-1)
+    // The thin dark underlay stays visible in the seams, even after snow.
+    for(let k=0;k<rows;k++){
+     const l=k/rows,r=l+1/rows
+     const c=wood[(i*3+k*4+i*k)%wood.length]
+     const lap=r+.015*sin(i*7.9+3*k)
+     face(tar,p(s,r,a),p(s,r,b),p(s,l,b),p(s,l,a),WO)
+     const A=p(s,lap,a+.007,.054),B=p(s,lap,b-.007,.054)
+     face(c,A,B,p(s,l,b-.007,.017),p(s,l,a+.007,.017),WO,1.25,.78)
+     face(tar,A,B,p(s,lap,b-.007),p(s,lap,a+.007),WO)
+    }
+   }
+   for(let i=0;i<8;i++){
+    const a=D*(i/4-1),b=a+D/4
+    rod(p(s,1,a,-.087),p(s,1,b,-.087),eaves,tar)
+    if(s>0)rod(p(s,0,a,.052),p(s,0,b,.052),eaves,pine)
+   }
+   for(const z of small?[0]:[-3.048,1.083,3.048]){
+    rod(p(s,.995,z,-.11),p(s,0,z,-.12),eaves,pine)
+    // Short paired poles break up the skyline between the larger beasts.
+    rod(p(s,.128,z,.064),p(s,-.139,z,.064),small?.084:.137,tar)
+    if(!small)rod(p(s,-.095,z,.064),p(s,-.112,z,.064),.151,rope)
+   }
+   if(small)continue
+
+   // Three woven covers are pinned over the peak. The sag of each stripe
+   // and the folds down the length follow the same surface at every seam.
+   for(const panel of [-1,0,1]){
+    const stitch=(i,row,extra=0)=>{
+     const t=i/8,v=row/7
+     const z=panel*2.15+(t-.5)*(1.43-.39*v)+.06*v*sin(panel*6+v*5)
+     const sag=.07*v*sin(PI*t),fold=.048*cos(4*PI*t+2*v)
+     const u=v*(panel?.692:.796)+sag+extra
+     return p(s,u,z,.145+fold+.055*(1-v))
+    }
+    for(let i=0;i<8;i++){
+     for(let j=0;j<7;j++){
+      const c=j%2?'#ffedcd':'#cf382f'
+      const shade=i===0||i===7?.64:1
+      face(c,stitch(i,j+1),stitch(i+1,j+1),stitch(i+1,j),stitch(i,j),kit.TH,1.38*shade,1.09*shade)
+     }
+     face(rust,stitch(i,7),stitch(i+1,7),stitch(i+.5,7,.013+.021*(i%2)),null)
+    }
+    // Taut ropes run from each corner to pegs beyond the eaves.
+    for(const i of [0,8]){
+     const a=stitch(i,7),z=a[2]+(i-4)*.059
+     rod(a,p(s,1.014,z,.056),.033,rope)
+     rod(p(s,1.014,z,.064),p(s,1.014,z,-.19),.064,pine)
+    }
+   }
+  }
+ }
+
  // The ridge and eaves rise at the ends like the stem of a ship. Overhung
  // slate courses alternate with painted bands, copper bindings and stave
  // rafters. The cross braces continue past the ridge into paired beast heads.
  function roof(W,D,Y,H,small=false,tones){
   const count=small?5:9,runs=small?4:7
-  const p=(sg,u,z,lift=0)=>[sg*W*u,Y+H*(1-u-.19*u*(1-u))+.218*(small?.52:1)*(z/D)**4+lift,z]
-  for(const s of ends){
+  const bend=tones?.19:.075
+  const p=(sg,u,z,lift=0)=>[sg*W*u,Y+H*(1-u-bend*u*(1-u))+.218*(small?.52:1)*(z/D)**4+lift,z]
+  if(!tones)plankRoof(D,small,p)
+  else for(const s of ends){
    for(let i=0;i<count;i++){
-    const a=D*(2*i/count-1),b=D*(2*(i+1)/count-1),c=tones?tones[i%2]:i%2?linen:(i%4?rust:madder)
+    const a=D*(2*i/count-1),b=D*(2*(i+1)/count-1),c=tones[i%2]
     for(let k=0;k<runs;k++){
      const l=k/runs,r=(k+1)/runs
      const A=p(s,r,a,.015),B=p(s,r,b,.015),C=p(s,l,b,.002),E=p(s,l,a,.002)
@@ -98,22 +162,24 @@ export function vikingHall(type,kit,attachment='',stones=0){
   }
   for(const d of ends)local(0,0,0,d<0?PI:0,()=>{
    const lift=small?.113:.218
-   const post=(s,u,y=0,z=.01)=>[s*u*W,Y+H*(1-u-.19*u*(1-u))+lift+y,D+z]
-   face(logs,[-W*.88,Y,D-.087],[W*.88,Y,D-.087],[0,Y+H+lift,D-.087],null,WO)
-   box(0,Y-.09,D-.024,W*1.79,.15,.158,pitch,WO)
-   box(0,Y+.09,D+.037,W*1.47,.051,.056,brass)
-   box(0,Y,D,.173,H,.141,fir,WO)
+   const post=(s,u,y=0,z=.01)=>[s*u*W,Y+H*(1-u-bend*u*(1-u))+lift+y,D+z]
+   const sill=tones||small?Y:2.426,trim=tones?brass:rope
+   const span=tones||small?W*.88:W*.807
+   face(tones?logs:oldPine,[-span,sill,D-.087],[span,sill,D-.087],[0,Y+H+lift,D-.087],null,WO)
+   box(0,sill-.09,D-.024,tones||small?W*1.79:W*1.655,.15,.158,pitch,WO)
+   box(0,sill+.09,D+.037,W*1.47,.051,.056,trim)
+   box(0,sill,D,.173,Y+H-sill,.141,fir,WO)
    for(const s of ends){
     for(let j=1;j<=4;j++){
      const q=.145*j
-     box(s*q*W,Y,D,.082,H*(1-q-.19*q*(1-q))+.035,.074,fir,WO)
+     box(s*q*W,sill,D,.082,H*(1-q-bend*q*(1-q))+.035+Y-sill,.074,fir,WO)
     }
-    rod([0,Y+.085,D+.07],post(s,.49,-.13,.062),.102,pitch)
+    rod([0,sill+.085,D+.07],post(s,.49,-.13,.062),.102,pitch)
     const thickness=small?.117:.203
     for(let k=0;k<4;k++){
      const a=k*.25,b=(k+1)*.25
      rod(post(s,a),post(s,b),thickness,fir)
-     beam(post(s,a,.018,thickness*.56),post(s,b,.018,thickness*.56),thickness*.32,brass,.034)
+     beam(post(s,a,.018,thickness*.56),post(s,b,.018,thickness*.56),thickness*.32,trim,.034)
     }
     const h=H+Y+lift,f=small?.57:1
     const knot=(x,y,z=0)=>[s*x*f,h+y*f,D+z*f]
@@ -130,35 +196,46 @@ export function vikingHall(type,kit,attachment='',stones=0){
      face(brass,a,b,c,null)
     }
    }
-   shield(0,Y+.395*H,D+.172,small?.261:.512,blue,2)
+   shield(0,sill+.395*(Y+H-sill),D+.172,small?.261:.512,blue,2)
   })
  }
  function watch(){
-  // Bronze-shod corner posts run through both lifted platforms.
-  tube(0,-.69,0,2.025,.842,1.876,'#827361',RU,12)
-  box(0,.124,0,2.49,.54,2.49,ash,RU)
-  box(0,.657,0,2.36,1.316,2.36,logs,LO)
+  // An open, splayed trestle carries the fighting stage. The front bay
+  // is free of cross-bracing for the ladder through the hatch.
+  tube(0,-.69,0,2.025,.842,1.911,'#867965',RU,12)
   for(let j=0;j<4;j++)local(0,0,0,j*PI/2,()=>{
-   const a=[-1.046,.381,1.054],b=[1.046,3.456,1.054]
-   rod(a,b,.135,oak);rod([1.046,.381,1.054],[-1.046,3.456,1.054],.134,oak)
-   for(const x of ends)rod([x*.78,2.29,1.12],[x*1.21,3.23,1.375],.12,fir)
-   box(1.047,.18,1.054,.256,5.47,.256,fir,WO)
-   for(const y of [.57,1.69,3.34,4.35,5.31])box(1.047,y,1.054,.31,.135,.31,brass)
-   box(0,3.471,1.274,2.61,.87,.146,logs,LO)
-   box(0,4.303,1.292,2.773,.104,.18,pitch,WO)
-   for(const x of [-.937,0,.937])shield(x,3.901,1.367,.371,x?madder:blue,j)
-   box(0,2.066,1.102,2.42,.156,.189,pitch,WO)
+   box(1.19,.079,1.19,.535,.378,.535,ash,RU)
+   rod([1.197,.371,1.197],[.962,3.456,.962],.283,pine)
+   if(j)for(const d of ends)rod([d*1.139,.619,1.21],[-d*.965,3.23,1.027],.158,oldPine)
+   for(const x of ends)rod([x*1.012,2.368,1.059],[x*1.264,3.253,1.395],.162,tar)
+   for(const y of [.498,.597,3.03,3.121]){
+    const t=y<1?1.184:.98
+    box(t,y,t,.335,.072,.335,rope,WO)
+   }
+   box(0,.554,1.171,2.449,.173,.176,tar,WO)
+   box(0,3.188,1.288,2.87,.196,.201,pine,WO)
+   box(0,3.572,1.301,2.807,.126,.184,tar,WO)
+   for(let i=-5;i<=5;i++)box(i*.244,3.494,1.299,.234,.717,.102,i%2?pine:oldPine,WO)
+   box(0,4.189,1.301,2.795,.135,.18,tar,WO)
+   box(1.025,3.445,1.025,.222,2.541,.222,pine,WO)
+   rod([1.013,4.985,1.017],[.407,5.646,1.023],.127,pine)
+   rod([-1.013,4.985,1.017],[-.407,5.646,1.023],.127,pine)
+   for(const y of [4.041,5.388])box(1.025,y,1.025,.266,.112,.266,rope,WO)
+   box(0,5.578,1.064,2.877,.182,.193,tar,WO)
+   shield(0,3.891,1.377,.467,j%2?blue:madder,2*j)
   })
-  box(0,3.234,0,2.775,.24,2.775,fir,WO)
-  box(0,3.464,0,2.761,.073,2.761,brass)
-  box(0,.24,1.201,.93,1.72,.079,pitch,WO)
-  for(let j=0;j<6;j++)box((j-2.5)*.136,.26,1.262,.125,1.63,.045,oak,WO)
-  for(const y of [.52,1.52])box(0,y,1.3,.92,.106,.064,iron)
-  for(const d of ends)box(.77*d,1.034,1.195,.132,.52,.057,pitch)
-  tube(0,3.57,1.19,.079,1.125,.076,oak,WO,7)
-  hearth(0,4.77,1.22,.209,.265)
-  roof(1.42,1.435,5.43,1.79,true)
-  standard(-.54,6.42,-.45,1.771)
+  for(let i=0;i<12;i++){
+   const split=i>3&&i<8
+   box((i-5.5)*.232,3.366,split?-.431:0,.225,.153,split?1.909:2.771,i%2?oldPine:pine,WO)
+  }
+  for(const x of ends){
+   rod([x*.369,.136,1.636],[x*.369,3.578,.697],.106,pine)
+   rod([x*.935,3.694,1.331],[x*.935,4.426,1.634],.108,tar)
+   hearth(x*.935,4.473,1.634,.215,x>0?.265:0)
+  }
+  for(let i=0;i<10;i++)box(0,.365+i*.326,1.577-i*.089,.835,.082,.084,logs,WO)
+  roof(1.495,1.501,5.624,1.372,true)
+  standard(-.56,6.192,-.45,1.934)
  }
  if(type==='ship')return drakkar(kit,shield,stones,...attachment.split('/'))
  if(type==='tower'){watch();return}
@@ -455,10 +532,10 @@ export function vikingHall(type,kit,attachment='',stones=0){
   const a=cut+(tau-2*cut)*j/N,gate=j===0||j===N,post=gate||j%9===0
   const w=gate?.201:post?.174:.15
   const H=gate?2.54:.79+(1-cos(a))*.45+rand()*.21+(post?.303:0)
-  const log=post?fir:j%3===0?oak:j%3===1?'#ba7843':'#94512d'
+  const log=post?tar:j%3===0?pine:j%3===1?'#94806a':'#745543'
   const x=sin(a)*5.228,z=cos(a)*5.228
   tube(x,.058,z,w,H,w*.944,log,WO,6)
-  tube(x,H+.056,z,w*.94,post?.346:.232,0,post?brass:logs,WO,6)
+  tube(x,H+.056,z,w*.94,post?.346:.232,0,post?pine:oldPine,WO,6)
   if(post)for(const y of [H-.36,H-.093])tube(x,y,z,w*1.049,.087,w*1.049,iron,BL,8)
   if(!j)continue
   const b=a-(tau-2*cut)/N
@@ -475,7 +552,7 @@ export function vikingHall(type,kit,attachment='',stones=0){
  const mid=-.5
  box(0,.022,mid,4.59,.41,6.27,ash,RU)
  box(0,.368,mid,4.682,.156,6.342,pitch,WO)
- box(0,.492,mid,4.35,1.877,6.13,logs,LO,.61)
+ box(0,.492,mid,4.35,1.766,6.13,pine,LO,.61)
  for(const y of [.474,1.921,2.117])box(0,y,mid,4.54,.132,6.274,fir,WO)
  for(const s of ends)local(0,0,mid,s*PI/2,()=>{
   // Bowed braces support the sag of the long eaves.
@@ -494,7 +571,7 @@ export function vikingHall(type,kit,attachment='',stones=0){
    for(const k of [-.5,0,.5])box(x+k*.576,.889,2.269,.059,.742,.04,iron)
    box(x,1.252,2.271,.739,.064,.043,iron)
    box(x,.815,2.276,.91,.093,.149,oak)
-   shield(x,1.656,2.387,.363,j<0?madder:blue,j>0?2:0)
+   shield(x,1.434,2.465,.347,j<0?madder:blue,j>0?2:0)
   }
  })
  for(const s of ends)local(0,0,mid+s*3.07,s<0?PI:0,()=>{
@@ -520,6 +597,12 @@ export function vikingHall(type,kit,attachment='',stones=0){
    if(s>0){
     rod([d*.968,1.151,.41],[d*1.065,1.942,.574],.103,pitch)
     hearth(d*1.065,1.942,.574,.157,0)
+    // Carved lozenges at the foot of the doorposts.
+    for(let i=0;i<4;i++){
+     const tip=t=>[d*.959+.073*sin(t*PI/2),1.012+.289*cos(t*PI/2),.449]
+     rod(tip(i),tip(i+1),.027,rope)
+    }
+    disc(.959*d,1.012,.464,.039,brass,6)
    }
   }
   box(0,2.218,.239,2.462,.197,.409,pitch,WO)
@@ -531,13 +614,15 @@ export function vikingHall(type,kit,attachment='',stones=0){
  })
  // Roof vent in the central bay. Black iron louvers protect the hearth
  // from rain while letting the smoke drift across the ridge.
- local(0,0,mid,0,()=>roof(2.73,3.54,2.154,3.16))
- box(0,4.854,-.946,.76,.875,.773,pitch,LO)
- for(const y of [5.47,5.662])box(0,y,-.946,.888,.08,.916,brass,WO)
- for(const x of ends)for(const z of ends)box(.331*x,5.654,-.946+.313*z,.096,.337,.096,oak,WO)
- box(0,5.933,-.946,1.04,.113,1.094,fir,WO)
- box(0,6.021,-.946,.817,.092,.818,brass,WO)
- smoke(0,6.08,-.946,.913)
+ local(0,0,mid,0,()=>roof(2.758,3.54,1.649,3.823))
+ box(0,4.962,-1.567,.76,.875,.617,pitch,LO)
+ for(const y of [5.632,5.769])box(0,y,-1.567,.888,.08,.712,pine,WO)
+ for(const x of ends)for(const z of ends)box(.331*x,5.778,-1.567+.253*z,.096,.337,.096,oak,WO)
+ for(const x of ends){
+  beam([0,6.286,-1.567],[x*.548,5.978,-1.567],.778,oldPine,.131,WO)
+  rod([x*.548,5.957,-1.961],[x*.548,5.957,-1.174],.118,tar)
+ }
+ smoke(0,6.285,-1.567,.913)
 
  // Front steps, a stacked firewood rack and a stone-ringed cooking hearth.
  for(let i=0;i<4;i++){
@@ -577,9 +662,23 @@ export function vikingHall(type,kit,attachment='',stones=0){
     box(3.619+s*.531,1.619,.716,.217,.092,.818,iron)
    }
    box(3.619,1.823,.642,1.353,.117,.679,pitch)
-   box(3.465,.111,2.26,.621,.653,.573,oak,LO)
-   box(3.465,.741,2.26,.434,.453,.371,iron)
-   box(3.465,1.161,2.26,.687,.104,.459,'#a4a8ae')
+   // Bellows, a banded stump and the tapered horn of a smith's anvil.
+   for(let k=0;k<4;k++){
+    const r=k%2?.334:.293
+    tube(3.591,.51,-1.341,r,.107,r+.045,k%2?tar:pine,WO,8)
+   }
+   rod([3.591,.713,-1.351],[3.57,1.163,-.887],.133,iron)
+   rod([3.591,.904,-1.334],[3.591,.987,-2.059],.094,pine)
+   tube(3.465,.102,2.254,.34,.708,.321,pine,WO,8)
+   for(const y of [.356,.683])tube(3.465,y,2.254,.347,.077,.347,iron,BL,8)
+   box(3.465,.794,2.254,.521,.098,.403,iron)
+   box(3.465,.862,2.254,.283,.345,.328,iron)
+   box(3.465,1.121,2.254,.617,.13,.336,'#99a1aa')
+   const horn=[4.157,1.236,2.254]
+   for(const z of ends){
+    face(iron,[3.762,1.099,2.254+z*.149],[3.762,1.247,2.254+z*.149],horn,null)
+   }
+   face('#bcc6cf',[3.762,1.247,2.105],[3.762,1.247,2.403],horn,null)
    return
   }
   if(kind==='loom'){

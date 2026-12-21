@@ -86,6 +86,8 @@ plot(9,9,.94,'Beacon Tower')
 plot(14,14,.91,'World Assembly')
 
 // National buildings
+plot(9,9,.88,'Rada Hall','Cannon Foundry')
+plot(11,11,.90,'Pokrova Cathedral')
 plot(10,11,.92,'Cathedral')
 plot(7,6,.88,'Imperial Forge')
 plot(8,7,.90,'Stud Farm')

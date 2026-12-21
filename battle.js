@@ -41,7 +41,8 @@ import {discount,inReach as exchangeReach,tradeShop,visitShop} from './smith.js'
 import {formations,spacing,facing,centre,arrange} from './formations.js'
 import {tactician,emblemFor} from './formation-board.js'
 import {north,traits,ravenMark,ravenButton,updateRaven,raiders,ravenGuide,drawRaven,tribes,clanInk,nextClan} from './raven.js'
-import {ravenArt} from './raven-stills.js'
+import {ukrainianArt,ukrainianKey} from './ukraine.js'
+import {ravenArt} from './village-art.js'
 import {HORSE_COST,HORSE_HP,canRide,cavalry,changeRide,nearbyHorse,nearbyStable,planRide} from './mounts.js'
 import {vents,eruption,exposed} from './caldera.js'
 import {updateSite} from './placement.js'
@@ -68,7 +69,7 @@ import {ledgerPage} from './city-ledger.js'
 import {warehouse} from './warehouse.js'
 import {supplyOrder} from './supply.js'
 import refugeArt from './assets/royal-refuge.png'
-const stills={royalRefuge:refugeArt,...baseStills,...cityArt,...byzantineArt}
+const stills={royalRefuge:refugeArt,...baseStills,...cityArt,...byzantineArt,...ravenArt}
 import {warcry,recallHero,lineBuild,fieldInfo} from './sim.js'
 import {potatoWood} from './settlement.js'
 import {armsShop,royalRefuge,roster,elites,items,eras,ranks,rank,R,B,worker,main,all,by,maps,modes,goal,roman,clamp,dist,isBuild,isUnit,isTech,passive,nations} from './world.js'
@@ -141,6 +142,7 @@ function describe(i){
  if(i.s==='buildings')return benefits[B.indexOf(i)]||i.t
  if(isTech(i)||i.s==='monuments')return resultText(i)
  if(i.s==='castles')return 'Defends the area, houses 6 and trains a garrison.'
+ if(i.ukraineKey)return i.t
  if(i.s==='ubuild')return 'Unlocks national research and recruitment.'
  return i.m.HP+' HP'+(parseInt(i.m.Attack)?' · '+parseInt(i.m.Attack)+' attack':'')+' · '+i.pop+' population'
 }
@@ -273,7 +275,7 @@ export function battle(s,prefs,api){
  function jump(v){if(v){focus.x=clamp(v.x,1,size-1);focus.z=clamp(v.z+1.8,1,size-1);dirty=true}}
  if(!document.getElementById('skArt')){
   const sheet=document.createElement('style');sheet.id='skArt'
-  sheet.textContent=Object.entries({...stills,...ravenArt}).map(([k,v])=>'.ftFigure.'+k+',.pic.renderPic.'+k+'::before{background-image:url('+v+')}').join('')
+  sheet.textContent=Object.entries(stills).map(([k,v])=>'.ftFigure.'+k+',.pic.renderPic.'+k+'::before{background-image:url('+v+')}').join('')
   document.head.append(sheet)
  }
  hud.classList.remove('layingRoad')
@@ -558,6 +560,8 @@ export function battle(s,prefs,api){
  relicHUD.update(!!(mode||drawerMode||ui.plan||roads))
  }
  function realmPic(i,era=p.era,u){
+  const ua=i&&ukrainianArt(i,u?s.players[u.team]?.nation:p.nation,era)
+  if(ua)return pic({artKey:ua})
   const key=i&&(!u||u.team===0)&&byzantineKey(prefs,p,i,u)
   return key?pic({artKey:key+(era>1?Math.min(4,era):'')}):pic(i,era)
  }
@@ -661,10 +665,12 @@ export function battle(s,prefs,api){
   const clan=s.players[u.team]
   const role=modelKey(u),entry=north[role]
   title=u.nickname||entry?.name||i.title
-  const portraitArt=ravenArt['raven-'+role]
+  const portraitArt=ravenArt[u.clanHome?'fjord-'+u.clanHome:'raven-'+role]
   icon='<span class="pic rFace">'+(portraitArt?'<img alt="" src="'+portraitArt+'"/>':ravenMark)+'</span>'
   sub=u.shieldUntil>s.time?'Shield wall · −30%':u.skillUntil>s.time&&traits[role]?traits[role]+' active':traits[role]||clan.name
+  if(u.clanPatrol)sub=clan.banner+' patrol '+u.clanPatrol+' · '+(u.task==='attack'?'Fighting':clan.patrols?.find(g=>g.id===u.clanPatrol)?.mode==='return'?'Returning':'Roaming')
   actions=cmd('ravens','shield',clan.name,clan.name+' · Village, peace and raids')
+  if(u.clanHome)actions+=cmd('inspect','guide','Inspect','View this dwelling in the 3D Gallery')
   if(entry&&!u.palisade)actions+=cmd('inspect','guide','Inspect',entry.description)
   if(raiders(s,clan).length)actions+=cmd('rwave','battle','Find raid','Find the newest raiding party')
   actions+=cmd('base','keep','Home','Return to the manor')
@@ -739,7 +745,7 @@ export function battle(s,prefs,api){
  if(f&&i===B[65]&&!u.site)actions=cmd('hero','shield','Heroes','Recruit Dorian or recall fallen heroes · F1')+actions
  if(fullNav()&&(!u||f&&n===1&&i===main))actions+=cmd('road-earth','hammer','Roads','Lay a road · R')
  else if(!u||f&&n===1&&(i===main||u.hero||elites.includes(i)))actions+=cmd('hero','shield','Heroes','Heroes, elite troops and honours · F1')
- if(f&&b&&n===1&&!u.site&&(artFor(i)||i===main||byzantineKey(prefs,p,i,u)))actions+=cmd('inspect','guide','Inspect','View this model in the 3D Gallery')
+ if(f&&b&&n===1&&!u.site&&(artFor(i)||i===main||ukrainianKey(i,p.nation)||byzantineKey(prefs,p,i,u)))actions+=cmd('inspect','guide','Inspect','View this model in the 3D Gallery')
  if(!u||f&&n===1&&(i===main||i===B[16]||i===B[17]||i===B[18]||i===B[30]||i?.civ&&!i.ship||i?.role==='fishing'))actions+=cmd('wildlife',{artKey:i?.role==='fishing'?'fish':'deer'},'Wildlife','Find sheep, deer and fishing spots · Shift + G')
  if(f&&u.kind==='u'&&duty.length<n){
   const ready=units().filter(v=>!v.post&&canRide(items[v.def]))
@@ -1011,7 +1017,7 @@ export function battle(s,prefs,api){
  if(t==='council'){$('.dlist').innerHTML=council(s,p,people(),pic,weatherKey).replace('<article class="council">','<article class="council"><div class="stockJump">'+button('supply',ico('wagon')+' Supplies')+button('book',ico('guide')+' Building guide')+'</div>');return}
  const tile=(a,k,title,desc,cost='',hint='',locked=false)=>{
   const tech=typeof k!=='string'&&isTech(k)
-  const symbol=typeof k==='string'?'<span class="pic">'+ico(k)+'</span>':byzantineKey(prefs,p,k)?realmPic(k,p.era):galleryIcon(k,pic(k,p.era),p.era)
+  const symbol=typeof k==='string'?'<span class="pic">'+ico(k)+'</span>':byzantineKey(prefs,p,k)?realmPic(k,p.era):galleryIcon(k,realmPic(k,p.era),p.era)
   const queued=tech&&u?.queue?.some(q=>q.def===k.id)
   const body='<div><b>'+esc(title)+'</b><small>'+esc(desc)+'</small>'+(queued?'<em class="study">'+ico('clock')+' Research queued</em>':cost?'<em class="materials">'+bill(cost)+'</em>':'')+'</div>'
   return button(a,symbol+body,'tile'+(tech?' science':'')+(locked&&!queued?' locked':''),hint)
@@ -1022,6 +1028,7 @@ export function battle(s,prefs,api){
  }else{
  if(t==='build'){
  if(!buildEpoch&&!v&&filter==='Common')html+=tile('book','book','Building guide','Requirements and unlocks')+tile('supply','wagon','Supplies','Stores and production')
+ if(p.nation==='Ukraine'&&!buildEpoch&&!v&&filter==='Common')html+=tile('tab-Castles','banner','Ukraine','Sich fortress, Rada Hall, foundry and cathedral')
  if(nordic()&&!buildEpoch&&!v&&filter==='Common')html+=tile('ntobuild','shield','Norse buildings','Longhouse and Viking landmarks')
  if(!buildEpoch)html+=roadCatalog(v,phone)
  $('#tabs').innerHTML=Object.keys(categories).map(k=>button('tab-'+k,categoryIcon(k)+k,'tab'+(filter===k&&!v&&!buildEpoch?' active':'') )).join('')
@@ -1054,7 +1061,7 @@ export function battle(s,prefs,api){
    const img='<span class="pic rFace"><img src="'+(ravenArt['raven-'+key]||'')+'" alt=""/></span>'
    html+=button('place-'+i.id,img+'<div><b>'+esc(site.name)+'</b><small>'+esc(block||(locked?'Requires Era '+roman[site.req]:site.description))+'</small><em class="materials">'+bill(costMini(fee(p,i)))+'</em></div>','tile'+(locked?' locked':''),hint(i,p));continue
   }
-  html+=tile((isBuild(i)?'place-':'make-')+i.id,i,i.title,block?block:i.req>p.era?'Requires Era '+roman[i.req]:i.s==='monuments'&&p.era===eras.length&&s.cfg.mode==='wonder'?'Complete to win':i.civic||isTech(i)||i.s==='monuments'?describe(i):B.indexOf(i)>=58&&B.indexOf(i)<=63?['Iron +25%','Steam · Training −15%','Freight · +5 housing','Electricity','Influence','Heals within 14 m'][B.indexOf(i)-58]:i.seconds+' s · '+(isUnit(i)?i.pop+' pop':i.s==='ubuild'?p.nation:i.k),costMini(fee(p,i)),hint(i,p)+(block?'<br>'+esc(block):''),!!block||i.req>p.era||!!missing(p,fee(p,i)))
+  html+=tile((isBuild(i)?'place-':'make-')+i.id,i,i.title,block?block:i.req>p.era?'Requires Era '+roman[i.req]:i.s==='monuments'&&p.era===eras.length&&s.cfg.mode==='wonder'?'Complete to win':i.civic||i.ukraineKey||isTech(i)||i.s==='monuments'?describe(i):B.indexOf(i)>=58&&B.indexOf(i)<=63?['Iron +25%','Steam · Training −15%','Freight · +5 housing','Electricity','Influence','Heals within 14 m'][B.indexOf(i)-58]:i.seconds+' s · '+(isUnit(i)?i.pop+' pop':i.s==='ubuild'?p.nation:i.k),costMini(fee(p,i)),hint(i,p)+(block?'<br>'+esc(block):''),!!block||i.req>p.era||!!missing(p,fee(p,i)))
  }
  }
  $('.dlist').innerHTML=html||'<p>No matching entries.</p>';$('.dlist').scrollTop=0;hideTip()
@@ -1721,7 +1728,7 @@ export function battle(s,prefs,api){
   if(['smode','sgroup','sgood','sback','sstock','snext'].includes(a))return showStock(a==='sstock')
  }
  if(a==='drill'){notify(drill(s,p,ui.sel,k));sound('order');refresh();return}
- if(a==='displayhero'||a==='inspect'&&!k){api.showGallery(u?.royal?royalPlateId(u):modelKey(u)?'raven-'+modelKey(u):u?.species||byzantineKey(prefs,p,items[u?.def],u)||items[u?.def],u?.era,u?.riding);return}
+ if(a==='displayhero'||a==='inspect'&&!k){const ua=ukrainianKey(items[u?.def],s.players[u?.team]?.nation);api.showGallery(ua?'ua-'+ua:u?.clanHome?'fjord-'+u.clanHome:u?.royal?royalPlateId(u):modelKey(u)?'raven-'+modelKey(u):u?.species||byzantineKey(prefs,p,items[u?.def],u)||items[u?.def],u?.era,u?.riding);return}
  if(a==='wildlife'){
    const species=['sheep','deer','fish']
    if(u?.species)wildCursor=(species.indexOf(u.species)+1)%3

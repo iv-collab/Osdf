@@ -1,3 +1,4 @@
+import {fjordStyle} from './fjord.js'
 import {hasSpringald} from './stone-combat.js'
 import {previewBay,previewKey,stoneGhost} from './stone-preview.js'
 import {stonePart,wallProgress} from './stone-kit.js'
@@ -305,12 +306,13 @@ export function view(s,prefs,f){
  return Math.max(1.3,objects.get(u.id)?.height||(u.viking==='tower'?8.55:u.viking==='hall'?6.5:u.townKeep?(u.timber?10.93:12.83):u.r*1.35))*progress(u)
  }
  function makeModel(u){
- const p=s.players[u.team],i=u.keep&&!byzantineKey(prefs,p,items[u.def],u)?B[47]:rideModel(items[u.def],u)
+ const p=s.players[u.team],i=u.keep&&p.nation!=='Ukraine'&&!byzantineKey(prefs,p,items[u.def],u)?B[47]:rideModel(items[u.def],u)
  const b=u.kind==='b'||u.kind==='ruin',wall=fort(u)
- const style=u.norse?'viking-'+u.norse:b&&['hall','tower','grove','konungr'].includes(u.viking)?'viking-'+u.viking:districtStyle(u,i)||byzantineKey(prefs,p,i,u)
+ const skin=u.norse||fjordStyle(u)
+ const style=skin?'viking-'+skin:b&&['hall','tower','grove','konungr'].includes(u.viking)?'viking-'+u.viking:districtStyle(u,i)||byzantineKey(prefs,p,i,u)
  const detailed=ultra||inPhoto
  const m=folkRole(u)?folkModel(u,p,detailed?0:low?2:1):u.kind==='ruin'?ruinModel(u,i,low):u.village?villageModel(p.color,u.villageScale):u.stronghold?strongholdModel(u.style,p.color):wall?fortModel(i,u.era,p.nation,p.color,u.span||5.6,!!u.bastion,!!u.emplacement||hasSpringald(u)):b?building(i,u.era,p.nation,p.color,i===main?p.court?.crown?2:1:0,style,u.attachment,u.stones,u.crop,!!u.emplacement,!!u.sheltering):isNorthShip(u.viking)?vikingShip(u.livery||p.color,u.onboard,u.viking,u.gunners,u.spears):!u.viking&&bespoke(i)?modelFor(i,u.livery||p.color,detailed):character(royalModel(i,u),u.era,p.nation,u.livery||p.color,u.gear,u.gem,u.female,undefined,u.viking)
- if(b&&!wall&&!u.stronghold&&!u.village&&u.kind!=='ruin')m.scale.multiplyScalar(u.keep&&(!u.plotVersion||i===B[47])?6.55:u.viking||u.norse||u.town||u.plotVersion||s.cfg.layout===2?i.radius*buildingScale(i)*(u.townScale||1)*(u.plotVersion?lotSize(i).scale:1):u.r)
+ if(b&&!wall&&!u.stronghold&&!u.village&&u.kind!=='ruin')m.scale.multiplyScalar(u.keep&&(!u.plotVersion||i===B[47])?6.55:u.viking||skin||u.town||u.plotVersion||s.cfg.layout===2?i.radius*buildingScale(i)*(u.townScale||1)*(u.plotVersion?lotSize(i).scale:1):u.r)
  if(u.kind==='u'){dress(m,u);if(u.wallPose)readyWall(m,u,u.livery||p.color,unitScale(i,u))}
  if(!b)m.scale.multiplyScalar(unitScale(i,u))
  else if(!wall&&!u.stronghold&&!u.village&&u.kind!=='ruin')m.scale.y*=storeyHeightFactor(i,u)
@@ -356,7 +358,7 @@ export function view(s,prefs,f){
  continue
  }
  const p=pose(u),pos=project(p.x,p.z,p.lift)
- const sig=[u.kind,u.def,folkRole(u)?folkKey(u,s.players[u.team]):'',!ultra&&inPhoto&&(folkRole(u)||bespoke(items[u.def])),outfitKey(u),u.viking,u.norse,u.attachment,u.stones,u.crop,u.onboard,u.gunners,u.spears,u.riding,u.era,u.gear,u.gem,u.female,u.royalStyle,u.livery,u.wallPose,u.wallStyle,u.wallPose&&u.supplyKit,u.span,u.bastion,u.emplacement,!!u.sheltering,u.emplacement&&u.ammo,u.townKeep,u.timber,u.townScale,u.plot,u.vineyard,u.def===main.id&&s.players[u.team].court?.crown,prefs.architecture,s.players[u.team].nation].join('-')
+ const sig=[u.kind,u.def,folkRole(u)?folkKey(u,s.players[u.team]):'',!ultra&&inPhoto&&(folkRole(u)||bespoke(items[u.def])),outfitKey(u),u.viking,u.norse,u.clanHome,u.clanSite,u.attachment,u.stones,u.crop,u.onboard,u.gunners,u.spears,u.riding,u.era,u.gear,u.gem,u.female,u.royalStyle,u.livery,u.wallPose,u.wallStyle,u.wallPose&&u.supplyKit,u.span,u.bastion,u.emplacement,!!u.sheltering,u.emplacement&&u.ammo,u.townKeep,u.timber,u.townScale,u.plot,u.vineyard,u.def===main.id&&s.players[u.team].court?.crown,prefs.architecture,s.players[u.team].nation].join('-')
  if(inPhoto?!inspect.visible(p.x,ground(p.x,p.z)+p.lift,p.z,u.kind==='b'||u.kind==='ruin'?Math.max(7,u.r*1.6):4):(pos.x< -scale*7||pos.x>w+scale*7||pos.y< -scale*7||pos.y>h+scale*13)){if(obj)obj.o.visible=false;continue}
  if(obj&&obj.sig!==sig){sunKey='';disposeModel(obj);objects.delete(u.id);obj=null}
  if(!obj){obj=makeModel(u);obj.sig=sig;objects.set(u.id,obj)}

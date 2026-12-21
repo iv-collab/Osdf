@@ -1,5 +1,5 @@
-Empire Skirmish · Shield March
-Windows x64   /   Version 2.14.1
+Empire Skirmish · Fjord
+Windows x64   /   Version 2.15.0
 
 PLAY
 1. Right-click the downloaded ZIP file and choose Extract All.
@@ -324,6 +324,18 @@ in 45 seconds. Sun Aegis blocks enemy attacks against all your units
 for 6 seconds and recharges in 150 seconds. Buildings remain exposed
 and environmental hazards still cause damage.
 
+UKRAINIAN SETTLEMENTS
+
+Start as Rus and choose Ukraine on reaching Era IV. Modernize your
+manor to turn the timber court into a whitewashed palace with green
+roofs. The clock tower appears in Era VIII.
+
+Open Build and select Ukraine. The Era V Rada Hall earns influence
+and trains Cossack riders. Complete the market first. For artillery,
+build a smithy and a siege workshop, then add a Cannon Foundry.
+From Era VI, a timber church lets you add Pokrova Cathedral for
+faith and clergy.
+
 VIKING TRIBES AND VOLCANOES
 
 Choose up to four Viking tribes for a new skirmish. Each tribe sends
@@ -333,6 +345,11 @@ press Shift + J, then select a tribe. Find camp locates its longhouse.
 Destroy the original longhouse to stop that tribe's raids. Burnt clan
 buildings can leave epic weapons, artifacts or Immortal Stones. Free
 Build stays peaceful even when your settings include Viking tribes.
+
+Look for steep timber roofs and striped cloth to spot a Viking camp.
+Small patrols roam the map between raids. Watch the approaches to
+your farms and trade routes. Villages now recruit 30% fewer Vikings
+per season on average.
 
 Viking villages grow, research upgrades, fortify their borders and
 raise fleets. Each clan can support up to 100 units, including ships
@@ -594,12 +611,11 @@ For a wall, tap its two endpoints or drag from start to finish.
 
 SAVES
 Use Save game in the battle menu before quitting.
-To upgrade from 2.14.0, 2.13.0, 2.12.0, 2.11.4, 2.11.3, 2.11.2, 2.11.1,
-2.11.0, 2.10.0, 2.9.0, 2.8.0, 2.7.0, 2.6.0, 2.5.0, 2.4.2,
-2.4.1 or 2.4.0,
-close the game and extract the new ZIP to a fresh folder. Choose
-Continue on the same Windows account. This edition shares a local
-save with earlier Windows editions of Epochs of Empire.
+To upgrade from 2.14.1, 2.14.0, 2.13.0, 2.12.0, 2.11.4, 2.11.3, 2.11.2,
+2.11.1, 2.11.0, 2.10.0, 2.9.0, 2.8.0, 2.7.0, 2.6.0, 2.5.0, 2.4.2,
+2.4.1 or 2.4.0, close the game and extract the new ZIP to a fresh
+folder. Choose Continue on the same Windows account. This edition
+shares a local save with earlier Windows editions of Epochs of Empire.
 You can move the game folder without moving the save.
 
 %LOCALAPPDATA%\Epochs of Empire\WebView

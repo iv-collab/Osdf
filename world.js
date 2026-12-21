@@ -77,6 +77,17 @@ royalRefuge.m.Function=royalRefuge.t
 names.push(royalRefuge.n)
 dims.push(3.6)
 items.push(royalRefuge)
+// Append national sites after every historical ID so saves retain their roster.
+export const ukrainianSites=[
+ ['council','Rada Hall',5,'banner',2600,'210 wood, 120 stone, 80 gold',70,
+  'Earns 0.3 influence per second. Trains Cossack riders 25% faster here.'],
+ ['arsenal','Cannon Foundry',5,'foundry',2850,'200 wood, 130 stone, 90 iron, 90 gold',85,
+  'Builds bombards from Era V and field cannons and mortars from Era VI. Artillery trains 25% faster here.'],
+ ['cathedral','Pokrova Cathedral',6,'temple',3700,'240 wood, 360 stone, 180 gold',105,
+  'Earns 2 faith per second. Trains clergy and researches national technologies.']
+].map(([ukraineKey,n,e,i,HP,Cost,seconds,t])=>({ukraineKey,n,e,i,t,s:'ubuild',k:'Ukraine',x:'',r:[],
+ artKey:'ua-'+ukraineKey,m:{Function:t,Cost,Build:seconds+' s',HP,'Armour class':'Heavy',Sight:'22 m'}}))
+items.push(...ukrainianSites)
 export const honours=[
  {family:'wolf',name:'Wolf of the realm',goal:'supplies delivered',levels:[0,200,600,1400,3000],value:p=>Math.floor(p.delivered||0)},
  {family:'helm',name:'Helm of valour',goal:'enemies defeated',levels:[0,3,10,25,50],value:p=>p.kills}
@@ -91,7 +102,7 @@ items.forEach((i,j)=>{
  i.seconds=Math.max(2,Math.round(parseFloat(i.m?.Build||i.m?.Train||i.m?.Time||'40')*.28))
  if(i.s==='monuments') {i.seconds=24+i.req*4; i.fee={stone:3*(180+i.req*95),wood:3*(150+i.req*55),gold:3*(80+i.req*60)}; i.m.Cost=Object.entries(i.fee).map(([k,v])=>v+' '+k).join(', ')}
  if(i.title==='Sacred site')i.fee={stone:120,gold:45}
- if(i.s==='ubuild')i.req=i.k==='Normans'||i.k==='Ukraine'||i.k==='Russia'?4:2
+ if(i.s==='ubuild'&&!i.ukraineKey)i.req=i.k==='Normans'||i.k==='Ukraine'||i.k==='Russia'?4:2
  if(i.s==='unique'&&i.k==='Vikings')i.req=1
  if(i.title==='Town levy')i.fee={food:24}
  if(i.title==='Landed lord')i.fee={gold:120}

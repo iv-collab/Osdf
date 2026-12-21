@@ -1,6 +1,6 @@
 // Construction needs are checked when the site is founded. A burned supplier
 // may stop a workshop recipe but never invalidates a building already paid for.
-import {B,all,dist} from './world.js'
+import {B,all,dist,items} from './world.js'
 import {norseBuildings} from './vikingMuster.js'
 import {supplyRecipes} from './supply.js'
 
@@ -97,6 +97,11 @@ const unique={
  'Thing assembly hall':[4,'Raises base civic influence by 10%.']
 }
 for(const i of all('ubuild')){
+ if(i.ukraineKey){
+  const needs={council:[4],arsenal:[31,29],cathedral:[35]}
+  register(i,needs[i.ukraineKey],[],i.t)
+  continue
+ }
  const [base,text]=unique[i.title]||[26,'Guards the district with ranged fire.']
  register(i,[base],[39],text+' Offers national research and recruitment.')
 }
@@ -130,6 +135,7 @@ export function rule(s,p,i){
 }
 const active=(s,p,i)=>s.things.filter(b=>b.def===i.id&&b.team===p.id&&b.hp>0&&b.kind==='b'&&!b.site)
 export function trainingRate(s,p,b){
+ if(['council','arsenal'].includes(items[b.def]?.ukraineKey))return 1.25
  if(b.def===B[53].id)return 1/.85
  if(b.def===B[28].id)return (p.counts?.['Stud Farm']||s.things.some(v=>v.team===p.id&&v.hp>0&&!v.site&&v.def===B[54].id&&dist(v,b)<=14))?1.2:1
  if(b.def===B[30].id)return s.things.some(v=>v.team===p.id&&v.hp>0&&!v.site&&v.def===B[55].id&&dist(v,b)<=18)?1.1:1

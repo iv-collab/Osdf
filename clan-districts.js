@@ -79,7 +79,7 @@ function place(s,p,spawn,item,key,cost,post,landmark){
   hp:b.max*.1585,nickname:landmark?.name||p.banner+' '+(names[key]||item.title)})
  if(landmark)b.norse=key
  if(key==='dock')b.berth=post.berth
- if(key==='gate'){b.span=5.6;b.palisade=true}
+ if(key==='gate'){b.span=5.6;b.palisade=true;delete p.norse.gateLot}
  if(key==='valdemar'||key==='rikets'){
   b.atk=key==='rikets'?31:24
   b.range=18

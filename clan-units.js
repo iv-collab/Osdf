@@ -3,6 +3,16 @@ import {canFight} from './alliance.js'
 import {clanContract} from './vikingMuster.js'
 import {CLAN_CAP} from './clan-growth.js'
 
+// The independent village runs all recurring recruitment clocks at 70%.
+// Progress stays in ordinary training seconds for existing saves. Keep
+// fractional overrun on success, but never bank more than one blocked recruit.
+export const CLAN_RECRUIT_RATE=.7
+export function clanClock(progress,interval,dt){
+ if(progress>=interval)return interval
+ // Snap decimal tick sums to keep the seventh recruit on the tenth cycle.
+ return Math.round(((progress||0)+dt*CLAN_RECRUIT_RATE)*1e9)/1e9
+}
+
 // The core levy is always available to a Longhouse. Guild specialists
 // need the correct workshop, and shipwrights need an open launch slip.
 const levy=['bondi','bow','shield','axe','berserk','hird','skane','carl','bow','maiden','knight','bondi']
@@ -32,7 +42,7 @@ function volunteer(g){
  let best,score=1
  for(const u of g.own){
   if(!u.resident||!levy.includes(u.viking)||u.riding||items[u.def].horse||u.hp<u.max||
-   u.kills||u.enemy||u.wave||u.post||u.windTarget||u.up||u.fall||u.task!=='hold')continue
+   u.kills||u.enemy||u.wave||u.clanPatrol||u.post||u.windTarget||u.up||u.fall||u.task!=='hold')continue
   const size=1+(count.get(u.viking)||0)
   count.set(u.viking,size)
   if(size>score){best=u;score=size}
@@ -48,12 +58,15 @@ export function recruitClan(s,p,g,dt,recruit){
   if(n[field]>0&&p.pop<CLAN_CAP&&recruit(key))n[field]--
  }
  const interval=n.baugr?12:15
- n.drill=Math.min(interval,(n.drill||0)+dt)
+ const work=clanClock(n.drill,interval,dt)
+ n.drill=Math.min(interval,work)
  if(!g.workers.length||n.drill<interval||p.pop>CLAN_CAP)return
  if(p.pop===CLAN_CAP&&n.specialistAt>s.time)return
- n.specialistAt=s.time+interval
+ // Only throttle failed searches at the cap. A completed drill already
+ // controls the next appointment, including shipyard bonuses.
+ n.specialistAt=s.time+interval/CLAN_RECRUIT_RATE
  const count=n.trained||0
- const done=()=>{n.trained=count+1;n.drill=0}
+ const done=()=>{n.trained=count+1;n.drill=work-interval;n.specialistAt=0}
  if(count>=3){
   const roles=new Set(g.own.filter(u=>u.kind==='u'&&u.hp>0&&!u.wave).map(u=>u.clanRole||u.viking))
   // On rapid expansion the temple or a royal retinue can claim the last
@@ -82,8 +95,7 @@ export function recruitClan(s,p,g,dt,recruit){
    pay(p,c.cost);done()
    if(c.unit.ship&&p.mods.leding){
     const influence=Math.min(4,g.halls.filter(h=>dist(h,at)<=20).length)
-    n.drill=interval-interval/(1+.05*influence)
-    n.specialistAt-=n.drill
+    n.drill+=interval-interval/(1+.05*influence)
    }
    return
   }

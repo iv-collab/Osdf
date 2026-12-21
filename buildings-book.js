@@ -3,7 +3,7 @@ import {eligible,fee,missing} from './sim.js'
 import {links,rule} from './building-rules.js'
 import {supplyRecipes} from './supply.js'
 import {norseBuildings} from './vikingMuster.js'
-import {ravenArt} from './raven-stills.js'
+import {ravenArt} from './village-art.js'
 import {ico,esc} from './ui.js'
 
 const groups=[

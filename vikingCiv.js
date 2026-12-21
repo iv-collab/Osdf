@@ -7,7 +7,7 @@ import {spawnViking,VIKING_ROLES,VIKINGS} from './vikings.js'
 import {royalOptions,royalOrder,sites} from './vikingMuster.js'
 import {CLAN_CAP,clanPopulation,clanBuild} from './clan-growth.js'
 import {clanDistricts} from './clan-districts.js'
-import {recruitClan,clanDuties} from './clan-units.js'
+import {recruitClan,clanDuties,CLAN_RECRUIT_RATE,clanClock} from './clan-units.js'
 import {foot,isWall,clearance} from './walls.js'
 import {hostile} from './alliance.js'
 
@@ -184,8 +184,9 @@ function powers(s,p,g){
 export function norsePanel(s,p){
  if(!enabled(p)||!p.norse)return null
  const n=p.norse,g=snapshot(s,p)
+ const rate=p.id<=VIKINGS?CLAN_RECRUIT_RATE:1
  return {
-  villagers:g.villagers,capacity:g.capacity,seconds:Math.max(0,Math.ceil(g.seconds-n.recruit)),maximum:ceiling(p),stones:stoneCount(p),
+  villagers:g.villagers,capacity:g.capacity,seconds:Math.max(0,Math.ceil((g.seconds-n.recruit)/rate-1e-8)),maximum:ceiling(p),stones:stoneCount(p),
   groves:g.groves.length,volur:g.priests.length,boosted:g.halls.filter(h=>h.boosted).length,
   halls:g.halls.map((h,j)=>{
    const study=technology.find(a=>a.key===h.study&&!p.mods[a.key])
@@ -261,6 +262,7 @@ function freeRecruit(s,p,b,key,spawn,contract){
  const near=q=>Math.abs(q.x-b.x)<neighborhood&&Math.abs(q.z-b.z)<neighborhood
  const obstacles=s.things.filter(v=>v.hp>0&&near(v))
  const resources=s.nodes.filter(v=>v.amount>0&&near(v))
+ const gate=clan&&p.norse.gateLot
  if(clan)for(const v of s.wild)if(v.amount>0&&near(v))resources.push(v)
  // The outer rings have more circumference. Sample them densely enough
  // for the final recruits even on a crowded one-hall coastal headland.
@@ -270,6 +272,8 @@ function freeRecruit(s,p,b,key,spawn,contract){
   const q={x:b.x+Math.sin(a)*d,z:b.z+Math.cos(a)*d}
   if(Math.min(q.x,q.z,m.size-q.x,m.size-q.z)<r+1)continue
   if(Math.abs(q.x-m.river(q.z))<m.half(q.z)+r+.4||crater(m,q.x,q.z,1))continue
+  // Match clanLot's clearance so an idle recruit cannot block gate construction.
+  if(gate&&dist(gate,q)<gate.r+r+.26)continue
   if(obstacles.some(v=>(isWall(v)?clearance(v,q):dist(v,q)-v.r)<r+.15))continue
   if(resources.some(v=>dist(v,q)<v.r+r+.1))continue
   if(clan&&(m.dry?.(q.x,q.z,r+.15)===false||s.sites?.some(v=>dist(v,q)<v.r+r+.2)||m.bases.some(v=>dist(q,v)<18)))continue
@@ -340,9 +344,11 @@ function nurture(s,p,b,dt,spawn){
  b.quietSince??=s.time
  if(s.time-b.quietSince>=30)b.hp=Math.min(b.max,b.hp+5*dt)
  if(!p.norse.berserkers)return
- b.growth=Math.min(60,(b.growth||0)+dt*(p.norse.done.temple?1.1:1))
+ const time=dt*(p.norse.done.temple?1.1:1)
+ const growth=p.id<=VIKINGS?clanClock(b.growth,60,time):Math.min(60,(b.growth||0)+time)
+ b.growth=Math.min(60,growth)
  if(b.growth>=60&&freeRecruit(s,p,b,'berserk',spawn)){
-  b.growth=0
+  b.growth=growth-60
   notify(s,p,'Berserker joined from the Sacred Grove')
  }
 }
@@ -496,8 +502,10 @@ export function norseTick(s,p,dt,spawn){
  for(const h of g.halls)study(s,p,h,dt)
  for(const b of g.groves)nurture(s,p,b,dt,spawn)
  if(n.villagers&&g.capital&&g.villagers<g.capacity){
-  n.recruit=Math.min(g.seconds,n.recruit+dt)
-  if(n.recruit>=g.seconds&&(p.id<=VIKINGS?settle(s,p,g,'villager',spawn):freeRecruit(s,p,g.capital,'villager',spawn)))n.recruit=0
+  const clan=p.id<=VIKINGS
+  const work=clan?clanClock(n.recruit,g.seconds,dt):Math.min(g.seconds,n.recruit+dt)
+  n.recruit=Math.min(g.seconds,work)
+  if(n.recruit>=g.seconds&&(clan?settle(s,p,g,'villager',spawn):freeRecruit(s,p,g.capital,'villager',spawn)))n.recruit=work-g.seconds
  }
  tend(s,p,g,dt)
  if(p.id>0)manageRival(s,p,g)

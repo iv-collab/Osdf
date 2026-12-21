@@ -4,7 +4,7 @@ import {B} from './world.js'
 // an independent encampment or a Viking-specific landmark.
 export function byzantineKey(prefs,p,item,u){
  if(item!==B[0]&&item!==B[26])return ''
- if(u?.town||u?.norse||u?.viking||u?.team<0||p?.id<0)return ''
+ if(p?.nation==='Ukraine'||u?.town||u?.norse||u?.viking||u?.team<0||p?.id<0)return ''
  if(prefs?.architecture==='byzantine'&&p?.nation!=='Vikings')
   return item===B[0]?'byzantine':'barracks'
  return ''

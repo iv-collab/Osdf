@@ -1,5 +1,6 @@
 import {items,B,dist} from './world.js'
 import {footprint} from './scale.js'
+import {homePlots} from './fjord.js'
 import {crater} from './caldera.js'
 
 // Independent Viking towns count people and vessels, not the weighted
@@ -25,7 +26,7 @@ export function clanLevy(s,p,roles,berths=0){
  p.pop=clanPopulation(s,p)
  let room=CLAN_CAP-p.pop-berths
  if(berths&&room<0)return []
- const reserve=s.things.filter(u=>u.team===p.id&&u.kind==='u'&&u.hp>0&&u.resident&&
+ const reserve=s.things.filter(u=>u.team===p.id&&u.kind==='u'&&u.hp>0&&u.resident&&!u.clanPatrol&&
   u.viking&&u.atk&&!items[u.def].civ&&!items[u.def].ship&&!items[u.def].siege&&!u.enemy&&!u.wave&&!u.windTarget&&!u.post&&!u.fall&&!u.up)
  const plan=[]
  for(const key of roles){
@@ -57,12 +58,18 @@ export function clanLot(s,p,anchor,kind,item){
  const district=kind==='district',dock=kind==='dock'
  // Fit workshops and shrines to village plots like those in free towns.
  // Ship berths, Longhouses and walls keep their original footprints.
- const scale=district?(m.mapScale===1?.64:.74):1
+ const home=homePlots[kind]
+ const scale=home?home.scale:district?(m.mapScale===1?.64:.74):1
  const radius=wall?3.04:footprint(item||(hall?B[52]:B[49]))*scale
- const max=dock?Math.max(46,m.size*.24):district?m.mapScale===1?31:72:hall?31:17
+ const max=home?16:dock?Math.max(46,m.size*.24):district?m.mapScale===1?31:72:hall?35:17
  const buffer=max+radius+11
  const nearby=v=>Math.abs(v.x-anchor.x)<buffer&&Math.abs(v.z-anchor.z)<buffer
  const obstacles=s.things.filter(v=>v.hp>0&&nearby(v))
+ const lot=p.norse?.gateLot
+ if(lot&&!gate){
+  if(s.index.get(lot.wall)?.hp>0)obstacles.push({...lot,team:p.id})
+  else delete p.norse.gateLot
+ }
  const resources=s.nodes.filter(v=>v.amount>0&&nearby(v))
  const reserved=new Set()
  for(const u of s.things)if(u.hp>0&&u.kind==='u'){reserved.add(u.harvest);reserved.add(u.target)}
@@ -74,16 +81,18 @@ export function clanLot(s,p,anchor,kind,item){
  for(const r of s.roads||[])roads.push([r.a,r.b,r.width/2])
  let best
  // Save the inner ring for Longhouses and palisades on large maps.
- const start=gate?max:dock?0:district?m.mapScale===1?15:32:hall?13:wall?10:9
+ const start=home?10:gate?max:dock?0:district?m.mapScale===1?15:20:hall?13:wall?10:9
  for(let d=start;d<=max;d+=2){
   const steps=dock||gate?2:district?54:36
   for(let i=0;i<steps;i++){
    // Face walls and sentries toward the interior. Place annexes on either flank.
-   const a=gate?anchor.angle:axis+(hall?1.52:wall?.51:.26)+(i%2?1:-1)*Math.ceil(i/2)*Math.PI*2/steps
+   const a=gate?anchor.angle:axis+(home?home.bearing:hall?1.52:wall?.51:.26)+(i%2?1:-1)*Math.ceil(i/2)*Math.PI*2/steps
+   // Leave the central approach passable for newly mustered warriors.
+   if(home&&Math.cos(a-axis)>.91)continue
    const end=(i?1:-1)*5.6
    const z=anchor.z+(gate?-end*Math.sin(a):dock?(i?d:-d):Math.cos(a)*d)
    const x=dock?m.river(z)+bank*(m.half(z)+1.55):anchor.x+(gate?end*Math.cos(a):Math.sin(a)*d)
-   const q={x,z,scale,angle:dock?-bank*Math.PI/2:hall||district?a+Math.PI:a}
+   const q={x,z,scale,angle:dock?-bank*Math.PI/2:hall||district||home?a+Math.PI:a}
    if(Math.min(x,z,m.size-x,m.size-z)<radius+1||crater(m,x,z,radius+2)||m.bases.some(v=>dist(v,q)<31))continue
    if(dock){
     if(dist(q,anchor)>max||m.wet(x,z)||m.bridges.some(v=>Math.abs(v-z)<radius+3))continue
@@ -150,6 +159,10 @@ export function clanBuild(s,p,g,spawn,hallCost){
    if(hall)Object.assign(b,{viking:'hall',nickname:p.banner+' District Longhouse'})
    else if(tower)Object.assign(b,{viking:'tower',nickname:p.banner+' Watch',hp:1250,max:1250,range:14,atk:15})
    else Object.assign(b,{viking:'palisade',palisade:true,span:5.6,nickname:p.banner+' Palisade'})
+   if(kind==='wall'&&!n.gateLot&&!g.own.some(v=>v.clanSite==='gate')){
+    const next=clanLot(s,p,b,'gate',B[56])
+    if(next)n.gateLot={x:next.x,z:next.z,r:3.04,wall:b.id}
+   }
    n.buildAt=s.time+Math.max(32,i.seconds)
    s.nav=null
    return b

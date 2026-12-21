@@ -1,4 +1,4 @@
-Empire Skirmish · Shield March 2.14.1
+Empire Skirmish · Fjord 2.15.0
 ==================================
 
 Protect the ruler
@@ -474,6 +474,24 @@ Attack     Red crossed swords show strikes in the last 6 seconds.
 Wall       Gold shields flag enemies within 20 m of a wall or gate.
 Building   Purple diamonds flag enemies within 10 m of a building.
 
+Build as Ukraine
+----------------
+Choose Ukraine before a match or follow the Rus succession in Era IV.
+Open Build → Ukraine or Build → Castles. In the full command deck,
+choose an era to see the prerequisites and costs.
+
+IV    Sich fortress. Requires Barracks.
+V     Rada Hall. Requires Market. Generates 0.3 influence/s and trains
+      Cossack riders 25% faster here.
+V     Cannon Foundry. Requires Forge and Siege workshop. Builds bombards,
+      then field cannons and mortars in Era VI, at 125% training speed.
+VI    Pokrova Cathedral. Requires Temple. Generates 2 faith/s and offers
+      clergy and national research.
+
+Modernize an old building to bring it to the current era. The Hetman’s
+residence starts in timber, becomes a plastered palace in Era V and adds
+a clock wing in Era VIII. Inspect a completed manor for the gallery views.
+
 Visit Viking villages
 ---------------------
 Press Shift + J or choose More → Vikings. Select a clan and open Village
@@ -481,6 +499,12 @@ report. Choose a row to locate a unit or building. Clans build districts,
 fortify their villages and launch fleets. Each can support 100 units,
 including ships and passengers. Destroy the original Longhouse to stop
 that clan’s raids. Burning clan buildings can leave hoards.
+
+Select a patrol row to find its leader. A clan can send up to two groups
+of 2–4 residents across the map, keeping guards at home. They use bridges,
+fight hostile troops and return after a loss or an alarm. The On land
+total includes patrol members. Independent villages now recruit at 70%
+of the previous rate. Winter raids and playable Vikings keep their pace.
 
 From Era IV, Buy peace protects your realm from the selected clan for
 one season (2 minutes 15 seconds). It costs 1,000 treasury gold. Turn

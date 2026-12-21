@@ -10,6 +10,7 @@ const {outputFiles}=require('esbuild').buildSync({
   '\nexport {spawn,destroy,items,B,dist,norseTick,norseCap,tribes,spawnViking,vikingTick}'+
   '\nexport {sites as royalDistricts} from "./vikingMuster.js"'+
   '\nexport {norsePanel} from "./vikingCiv.js"'+
+  '\nexport {recruitClan} from "./clan-units.js"'+
   '\nexport {CLAN_CAP,clanPopulation} from "./clan-growth.js"'},
  bundle:true,platform:'node',format:'cjs',write:false
 })
@@ -37,6 +38,87 @@ const raid=(s,t)=>{
  s.time=t;s.tick=t*10;s.w=weather(t,s.cfg)
  vikingTick(s,spawn,order,()=>{})
 }
+test('Independent villages accrue seven recruits per ten cycles across seasons and saves',()=>{
+ const s=start({...cfg}),p=s.vikings
+ // Isolate recurring sources from new landmarks, attachment perks and costs.
+ for(const k of Object.keys(p.stock))p.stock[k]=10000
+ p.norse.buildAt=p.norse.districtAt=p.norse.studyAt=1000
+ const {norsePanel}=mod.exports
+ assert.equal(norsePanel(s,p).seconds,18)
+ grow(s,17)
+ assert.equal(norsePanel(s,p).villagers,0)
+ assert.equal(norsePanel(s,p).seconds,1)
+ grow(s,1)
+ assert.equal(norsePanel(s,p).villagers,1)
+ grow(s,102)
+ assert.equal(norsePanel(s,p).villagers,7) // 10 × 12 s
+ assert.equal(p.norse.recruit,0)
+ grow(s,15) // season change must not round progress away
+ const saved=resume(s)
+ grow(saved,15)
+ assert.equal(saved.vikings.norse.trained,7) // 10 × 15 s
+ assert.equal(saved.vikings.norse.drill,0)
+})
+
+test('Independent Sacred Groves retain fractional cycles and cannot stockpile blocked recruits',()=>{
+ const s=start({...cfg}),p=s.vikings
+ p.norse.villagers=false
+ const b=spawn(s,p,B[41],p.x+15,p.z+10)
+ b.viking='grove'
+ const warriors=()=>own(s,p).filter(u=>u.viking==='berserk').length
+ grow(s,599)
+ assert.equal(warriors(),6)
+ grow(s,1)
+ assert.equal(warriors(),7) // 10 × 60 s
+ const dry=s.map.dry
+ s.map.dry=()=>false
+ grow(s,180)
+ assert.equal(warriors(),7)
+ assert.equal(b.growth,60)
+ s.map.dry=dry
+ grow(s,2)
+ assert.equal(warriors(),8)
+ assert.equal(b.growth,.7)
+})
+
+test('Player and rival Norse workers and groves retain the original rate',()=>{
+ const s=start({...cfg,rival:'Vikings'})
+ const {norsePanel}=mod.exports
+ for(const p of s.players){
+  const home=s.map.bases[p.id]
+  const grove=spawn(s,p,B[41],home.x+15,home.z+10)
+  grove.viking='grove'
+  p.cap=200
+  const initial=norsePanel(s,p).villagers
+  const warriors=()=>own(s,p).filter(u=>u.viking==='berserk').length
+  const before=warriors()
+  assert.equal(norsePanel(s,p).seconds,12)
+  for(let j=0;j<60;j++)norseTick(s,p,1,spawn)
+  assert.equal(norsePanel(s,p).villagers,initial+5)
+  assert.equal(warriors(),before+1)
+ }
+})
+
+test('A patrol on hold cannot be retired to fill a specialist vacancy at the cap',()=>{
+ const s={time:30,index:new Map()}
+ const p={id:-3,nation:'Vikings',pop:100,era:1,mods:{},norse:{drill:15,trained:3},
+  stock:{food:500,wood:500,gold:500,iron:500}}
+ const def=items.find(i=>i.title==='Isles levy spearman').id
+ const soldier={kind:'u',id:1,def,viking:'bondi',task:'hold',resident:true,hp:330,max:330}
+ const patrol={...soldier,id:2,clanPatrol:1}
+ const g={capital:{},workers:[{}],own:[soldier,patrol]}
+ const recruit=()=>{p.pop++;return true}
+ mod.exports.recruitClan(s,p,g,1,recruit)
+ assert.equal(p.norse.trained,3)
+ assert.equal(patrol.hp,330)
+ delete patrol.clanPatrol
+ s.time+=30
+ mod.exports.recruitClan(s,p,g,1,recruit)
+ assert.equal(p.norse.trained,4)
+ assert.equal(p.pop,100)
+ assert.ok(patrol.gone)
+})
+
 test('An independent clan grows to 100 real units, with paid Longhouses and defenses',()=>{
  const s=start({...cfg,vikingCount:4})
  assert.equal(CLAN_CAP,100)
@@ -129,7 +211,7 @@ test('Normal simulation initializes older clans and leaves free-build settlement
  delete s.vikings.norse
  s.vikings.cap=200
  const restored=resume(s)
- for(let i=0;i<130;i++)step(restored)
+ for(let i=0;i<180;i++)step(restored)
  assert.equal(restored.vikings.cap,100)
  assert.ok(restored.vikings.pop>=2)
  const free=start({...cfg,mode:'free'})

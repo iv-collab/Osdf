@@ -1,8 +1,8 @@
-Empire Skirmish · Shield March
-Android 12 or later   /   Version 2.14.1   /   Build 21401
+Empire Skirmish · Fjord
+Android 12 or later   /   Version 2.15.0   /   Build 21500
 
 INSTALL OR UPDATE
-To update from 2.14.0 or an earlier version, save your battle and close
+To update from 2.14.1 or an earlier version, save your battle and close
 the app. Open the new APK on the same device and Android profile, then
 choose Update. For a first installation, choose Install. Only install
 software from a source you trust. The game runs offline and requests
@@ -336,6 +336,18 @@ in 45 seconds. Sun Aegis blocks enemy attacks against all your units
 for 6 seconds and recharges in 150 seconds. Buildings remain exposed
 and environmental hazards still cause damage.
 
+UKRAINIAN SETTLEMENTS
+
+Start as Rus and choose Ukraine on reaching Era IV. Modernize your
+manor to turn the timber court into a whitewashed palace with green
+roofs. The clock tower appears in Era VIII.
+
+Open Build and select Ukraine. The Era V Rada Hall earns influence
+and trains Cossack riders. Complete the market first. For artillery,
+build a smithy and a siege workshop, then add a Cannon Foundry.
+From Era VI, a timber church lets you add Pokrova Cathedral for
+faith and clergy.
+
 VIKING TRIBES AND VOLCANOES
 
 Choose up to four Viking tribes for a new skirmish. Each tribe sends
@@ -345,6 +357,11 @@ press Shift + J, then select a tribe. Find camp locates its longhouse.
 Destroy the original longhouse to stop that tribe's raids. Burnt clan
 buildings can leave epic weapons, artifacts or Immortal Stones. Free
 Build stays peaceful even when your settings include Viking tribes.
+
+Look for steep timber roofs and striped cloth to spot a Viking camp.
+Small patrols roam the map between raids. Watch the approaches to
+your farms and trade routes. Villages now recruit 30% fewer Vikings
+per season on average.
 
 Viking villages grow, research upgrades, fortify their borders and
 raise fleets. Each clan can support up to 100 units, including ships

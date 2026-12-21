@@ -3,7 +3,7 @@ import {musterOptions,norseBuildings} from './vikingMuster.js'
 import {button,esc,ico} from './ui.js'
 import {B,roman,items} from './world.js'
 import {ravenMark,north} from './raven.js'
-import {ravenArt} from './raven-stills.js'
+import {ravenArt} from './village-art.js'
 import {bill} from './insignia.js'
 const tabs={muster:'Muster',hall:'Halls',powers:'Orders',tech:'Research',sagas:'Sagas',build:'Build'}
 const titles={muster:'Viking muster',hall:'Longhouses',powers:'Realm orders',tech:'Viking research',sagas:'The seven sagas',build:'Norse buildings'}
