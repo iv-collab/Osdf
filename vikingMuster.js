@@ -1,3 +1,4 @@
+import {incomeFactor} from './succession.js'
 import {crater} from './caldera.js'
 import {B,by,items,dist} from './world.js'
 import {VIKING_ROLES} from './vikings.js'
@@ -215,13 +216,13 @@ function landmark(s,p,u,halls,spawnViking,spawn){
  if(u.norse==='konungr'){
   if(a.callPending)a.callPending=dispatch(s,p,u,'maiden',a.callPending,spawnViking,spawn)
   if(s.time>=u.feastAt){
-   p.stock.food+=10+5*halls.length
+   p.stock.food+=(10+5*halls.length)*incomeFactor(p)
    u.feastAt+=60
   }
  }
  if(u.norse==='cathedral'&&s.time>=u.titheAt){
   const n=halls.filter(h=>dist(h,u)<=u.parish+(a.procession?15:0)).length
-  p.stock.gold+=Math.min(n,20)*12.5
+  p.stock.gold+=Math.min(n,20)*12.5*incomeFactor(p)
   u.titheAt+=30
   u.parish=Math.min(s.map.size*1.5,u.parish+3)
  }

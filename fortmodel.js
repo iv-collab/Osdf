@@ -54,12 +54,24 @@ function grain(){
  return map
 }
 const climate={value:new T.Vector4()}
-// The same wind deformation runs in the depth pass, keeping pennant shadows attached.
-function fly(shader){
+// The sail channel also carries lamp colours (-1, -2) and the damage
+// threshold of each vulnerable merlon (below -3). The deck never sinks.
+// Canvas projects these vertices on the CPU. Both GPU passes use the
+// matching displacement, including the shadows cast by broken stone.
+export function damageMerlon(p,sail,damage){
+ if(sail>=-3)return
+ const loss=clamp((damage+sail+3)*10)
+ p.y-=max(0,p.y-3.52)*loss*(.78+.17*sin(5*p.x+7*p.z))
+}
+function fly(shader,hurt){
  shader.uniforms.uAir=climate
- shader.vertexShader='uniform vec4 uAir; attribute float sail;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+ shader.uniforms.uHurt=hurt
+ shader.vertexShader='uniform vec4 uAir; uniform float uHurt; attribute float sail;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
   #include <begin_vertex>
-  if(sail>0.){
+  if(sail< -3.){
+   float loss=clamp((uHurt+sail+3.)*10.,0.,1.);
+   transformed.y-=max(0.,position.y-3.52)*loss*(.78+.17*sin(5.*position.x+7.*position.z));
+  }else if(sail>0.){
    float t=uAir.x*4.75+.66*modelMatrix[3].x+.14*modelMatrix[3].z+position.x*.57;
    float ripple=sin(sail*7.9-t+position.y);
    float gust=.84+.16*sin(.39*t);
@@ -74,12 +86,11 @@ function surface(hurt){
  const mat=new T.MeshStandardMaterial({map:atlas,bumpMap:atlas,bumpScale:.023,roughness:.87,vertexColors:true,side:T.DoubleSide})
  mat.customProgramCacheKey=()=>scans?'fort_scans':'fort_atlas'
  mat.onBeforeCompile=s=>{
-  fly(s)
-  s.uniforms.uHurt=hurt
+  fly(s,hurt)
   s.vertexShader='varying vec3 vBlock; varying float vRise,vLamp;\n'+s.vertexShader.replace('#include <project_vertex>',`
    vBlock=position+modelMatrix[3].xyz*vec3(.633,0.,.157);vRise=normal.y;
    vLamp=0.;
-   if(sail<0.){
+   if(sail<0.&&sail>=-2.){
     float t=uAir.x*9.6+vBlock.x*1.6;
     vLamp=(1.+.17*sin(t)+.15*cos(1.73*t))*(sail< -1.5?-1.:1.);
    }
@@ -109,6 +120,14 @@ function surface(hurt){
     float wear=.54*blockNoise(p*1.23)+.32*patina+.14*blockNoise(p*11.);
     float scorch=smoothstep(.72,.99,wear+.42*uHurt)*min(1.,uHurt*3.);
     diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.059,.035,.021),scorch*.91);
+    // Fractures follow rough mortar seams, fading into the scorched
+    // surface when the wall projects to just a handful of pixels.
+    if(vMapUv.y>.5&&vMapUv.x<.5&&uHurt>.22){
+     float drift=(vBlock.x+vBlock.z)*.41+.38*patina+.19*wear+.101*vBlock.y;
+     float fault=abs(fract(drift)-.5);
+     float split=1.-smoothstep(.002,.003+.022*uHurt,fault);
+     diffuseColor.rgb*=1.-split*.84*smoothstep(.22,.64,uHurt)*smoothstep(.26,.64,wear);
+    }
    }
    diffuseColor.rgb*=1.-uAir.w*(.14+.09*max(0.,vRise));
    if(uAir.z>.01&&vRise>.18){
@@ -134,7 +153,7 @@ function make(item,era,nation,team,L,bastion,armed,draw){
  const name=item.n||item.title
  const gate=/gate/i.test(name),drum=name==='Wall tower',timber=/palisade/i.test(name),heavy=timber&&name!=='Palisade'
  const east=/Egypt|Persia|Caliphate|India/.test(nation),northern=/Vikings|Rus|Ukraine/.test(nation)
- const deck=timber?2.15:3.25,R=L*.5,X=-.31*L
+ const deck=timber?2.15:3.25,R=L*.5,X=gate&&!timber?-max(1.615,.31*L):-.31*L
  const limestone=east?'#e4bc88':northern?'#c6c2b9':'#dbccaf',cap=east?'#ffde9e':'#f2e3c9'
  const brown=east?'#ac603b':'#9d876f',mortar=east?'#88634b':'#7c7770'
  const elm=northern?'#a16a42':'#ad7141',oak='#d99955',dark='#633a25',end='#e7b774'
@@ -302,9 +321,9 @@ function make(item,era,nation,team,L,bastion,armed,draw){
   })
  }
  // A quoin bonded to the core has no visible rear or underside.
- function block(x,y,z,w,h,d,c,shade){
+ function block(x,y,z,w,h,d,c,shade,batter=0){
   const u=x-w/2,v=x+w/2,k=Math.sign(z),r=z+k*d,Y=y+h
-  const a=[u,y,r],b=[v,y,r],f=[v,Y,r],g=[u,Y,r]
+  const a=[u,y,r],b=[v,y,r],f=[v,Y,r-k*batter],g=[u,Y,r-k*batter]
   face(c,a,b,f,g,STONE,shade*.82,shade)
   face(c,[u,y,z],a,g,[u,Y,z],STONE,.61,.8)
   face(c,b,[v,y,z],[v,Y,z],f,STONE,.61,.8)
@@ -314,15 +333,17 @@ function make(item,era,nation,team,L,bastion,armed,draw){
  function spur(x){
   frame(x,0,0,Math.PI,()=>{
    for(let j=0;j<9;j++){
-    const d=.39-j*.025
+    const d=.266-j*.009
     block(0,j*.316,.939,.44+(j%2)*.1,.307,d,j<2?brown:limestone,.86+.18*rand())
    }
-   for(const [y,w,d] of [[.592,.584,.412],[1.847,.538,.328],[2.812,.596,.309],[2.947,.666,.378]]){
+   for(const [y,w,d] of [[.592,.584,.293],[1.847,.538,.261],[2.812,.596,.267],[2.947,.666,.277]]){
     box(0,y,.94+d/2,w,.124,d,cap,STONE)
    }
   })
  }
+ let crenel=0
  function merlon(w,depth=.41,h=.78){
+  const first=sail.length
   box(0,.27,0,w,.085,depth,cap,STONE)
   box(0,.355,0,w*.925,h-.4,depth*.94,limestone,STONE)
   box(0,h-.065,0,w*.95,.079,depth,brown,STONE)
@@ -335,48 +356,87 @@ function make(item,era,nation,team,L,bastion,armed,draw){
     if(east)bolt(0,.356+(h-.4)*.5,k*(z+.002),min(.103,w*.24),'#248682')
    }
   }
+  // Alternate intact and chipped coping. A fraction of the parapet
+  // remains standing even on a section at the brink of collapse.
+  if(origin[1]===deck){
+   const threshold=[.51,0,.225,.77,.44,0,.26][crenel++%7]
+   if(threshold)sail.fill(-3-threshold,first)
+  }
+ }
+ // The walk projects beyond the ashlar. A row of recessed arches
+ // beneath it keeps a dark underside between the carrying corbels.
+ function gallery(a,b,k){
+  const W=b-a,n=max(1,Math.round(W/.89)),pitch=W/n
+  for(let i=0;i<n;i++){
+   const x=a+(i+.5)*pitch
+   const c=east&&i%2?brown:limestone
+   const l=x-pitch*.5,r=x+pitch*.5
+   const half=.33*pitch
+   const u=1.156*k,t=.947*k
+   const arch=[[l,2.58],[x-half,2.58],[x-half,2.716],[x-half*.67,2.862],[x,east?3.014:2.931],
+    [x+half*.67,2.862],[x+half,2.716],[x+half,2.58],[r,2.58]]
+   for(let j=0;j<8;j++){
+    const [x0,y0]=arch[j],[x1,y1]=arch[j+1]
+    if(x1>x0)face(c,[x0,y0,u],[x1,y1,u],[x1,3.088,u],[x0,3.088,u],STONE,.7,1.08)
+    face(brown,[x0,y0,t],[x1,y1,t],[x1,y1,u],[x0,y0,u],STONE,.35,.72)
+   }
+  }
+  for(const x of [a,b])face(limestone,[x,2.58,k*.947],[x,2.58,k*1.156],[x,3.088,k*1.156],[x,3.088,k*.947],STONE)
  }
  function curtain(a,b){
   const W=b-a,x=(a+b)*.5
   if(W<=.025)return
   box(x,-1,0,W,4.145,1.904,mortar,STONE)
-  box(x,-1,0,W,1.13,2.088,brown,STONE)
+  box(x,-1,0,W,1.13,2.359,brown,STONE)
   for(const k of sides){
-   for(let j=0;j<9;j++){
-    const step=.326,wide=j===0?.81:.66
+   for(let j=0;j<7;j++){
+    const step=.326,wide=j<2?.893:.66
     for(let i=a;i<b-.01;){
      let w=wide*((i===a&&j%2)?.57:.85+rand()*.32)
      if(b-i-w<.31)w=b-i
-     const c=j===0?brown:rand()<.11?cap:limestone,shade=.81+rand()*.31
-     block(i+w/2,.132+j*step,k*.946,w-.014,step-.014,(j?.065:.092)+.021*rand(),c,shade)
+     const c=j<2?brown:rand()<.11?cap:limestone,shade=.81+rand()*.31
+     const depth=j<2?.224-.067*j:.065+.021*rand()
+     block(i+w/2,.132+j*step,k*.946,w-.014,step-.014,depth,c,shade,j<2?.065:0)
      i+=w
     }
    }
-   box(x,2.686,k*1.003,W,.083,.086,brown,STONE)
-   box(x,2.765,k*1.009,W,.115,.057,team)
-   box(x,2.884,k*1.01,W,.052,.086,cap,STONE)
-   const n=max(1,Math.round(W/.97))
-   for(let i=0;i<n;i++){
-    const u=a+(i+.5)*W/n
-    box(u,2.892,k*.99,.166,.11,.123,brown,STONE)
-    box(u,2.992,k*.999,.207,.097,.135,cap,STONE)
-   }
+   block(x,.706,k*.949,W,.092,.166,limestone,.92,.034)
+   block(x,2.322,k*.948,W,.081,.121,brown,.91)
+   block(x,2.406,k*.948,W,.147,.116,team,1.13)
+   block(x,2.551,k*.948,W,.067,.141,cap,1)
+   gallery(a,b,k)
   }
-  box(x,3.072,0,W,drum?.174:.178,2.10,cap,PAVING)
+  // Recess the wings by 4 mm where the round tower floor overlaps.
+  box(x,3.07,0,W,drum?.176:.18,2.4,cap,PAVING)
  }
  function parapet(a,b,k){
   const w=b-a,x=(a+b)/2
   if(w<.07)return
   const n=max(1,Math.round(w/1.055))
   const narrow=armed&&!drum&&k===1
-  const edge=narrow?.942:.86*k
-  box(x,deck,edge,w,.275,narrow?.232:.37,limestone,STONE)
-  box(x,deck+.221,edge,w,.058,narrow?.253:.391,cap,STONE)
+  const edge=narrow?1.062:.98*k
+  box(x,deck,edge,w,.275,narrow?.232:.398,limestone,STONE)
+  box(x,deck+.221,edge,w,.058,narrow?.253:.434,cap,STONE)
   for(let i=0;i<n;i++){
    if(armed&&!drum&&k<0&&Math.abs(a+(i+.5)*w/n)<1.07)continue
-   const h=k<0?.85:.678
-   frame(a+(i+.5)*w/n,deck,narrow?edge:.835*k,0,()=>merlon(min(.69,w/n*.594),narrow?.245:.383,h))
+   const h=k<0?.944:.715
+   frame(a+(i+.5)*w/n,deck,edge,0,()=>merlon(min(.702,w/n*.598),narrow?.226:.392,h))
   }
+ }
+ // Pendants identify the owner on both sides of the fortified approach.
+ // Folded stripes and the fringe follow the same cloth profile.
+ function pendant(size){
+  const p=(u,v)=>[u*size,v*size,.036*cos(u*13)-v*.023]
+  const stripe=[-.5,-.455,-.416,-.288,-.094,.094,.288,.416,.455,.5]
+  for(let j=1;j<stripe.length;j++){
+   const a=stripe[j-1],b=stripe[j]
+   const hem=u=>-1.024+.71*Math.abs(u)
+   const thread=j===2||j===8
+   face(thread?gold:team,p(a,hem(a)),p(b,hem(b)),p(b,.74),p(a,.74),IRON,.74,1.18)
+   face(gold,p(a,hem(a)-.071),p(b,hem(b)-.071),p(b,hem(b)),p(a,hem(a)))
+  }
+  box(0,.747*size,.029,size+.17,.061,.092,brass)
+  arms(0,.065,.063,size*.671)
  }
  function arch(){
   const r=1.275,m=15
@@ -386,7 +446,7 @@ function make(item,era,nation,team,L,bastion,armed,draw){
    const x=r*sin(a),X=r*sin(b)
    face(brown,p(a,-1),p(b,-1),p(b,1),p(a,1),STONE,.56,.58)
    for(const k of sides){
-    const l=a+.006,h=b-.006,t=k*(i===7?1.088:1.034),o=i===7?.393:.287
+    const l=a+.006,h=b-.006,t=k*(i===7?1.218:1.133),o=i===7?.41:.293
     face(limestone,p(a,k),p(b,k),[X,3.112,k],[x,3.112,k],STONE)
     const c=i===7?brass:east&&i%2?brown:cap
     face(c,p(l,t),p(h,t),p(h,t,o),p(l,t,o),STONE,.75+rand()*.25,1.12)
@@ -403,33 +463,41 @@ function make(item,era,nation,team,L,bastion,armed,draw){
     box(s*(r+.172),1.89,k*.967,.36,.119,.23,brown,STONE)
    }
   }
-  box(0,3.065,0,2*r,.185,2.1,cap,PAVING)
+  box(0,3.07,0,2*r,.18,2.4,cap,PAVING)
  }
  function gateFrame(){
-  const top=timber?2.135:3.18,h=timber?2.76:3.88
-  const z=-1.108
-  for(const s of sides){
-   const x=1.382*s
-   box(x,-.64,z,.18,h+.64,.223,dark,OAK)
-   box(x,-.09,z-.088,.124,h+.07,.096,elm,OAK)
-   box(x,h,z,.239,.116,.281,iron)
-   if(timber)frame(x,0,z-.118,Math.PI,()=>lantern(0,1.836,0))
-   tube(x,h+.116,z,.098,.192,0,brass,IRON,4)
-   for(const y of [.23,top-.538,h-.28]){
-    box(x,y,z,.214,.152,.252,iron)
-    bolt(x,y+.075,z-.134,.045,gold)
+  if(timber){
+   const h=2.76,z=-1.108
+   for(const s of sides){
+    const x=1.382*s
+    box(x,-.64,z,.18,h+.64,.223,dark,OAK)
+    box(x,-.09,z-.088,.124,h+.07,.096,elm,OAK)
+    box(x,h,z,.239,.116,.281,iron)
+    frame(x,0,z-.118,Math.PI,()=>lantern(0,1.836,0))
+    tube(x,h+.116,z,.098,.192,0,brass,IRON,4)
+    for(const y of [.23,1.597,h-.28]){
+     box(x,y,z,.214,.152,.252,iron)
+     bolt(x,y+.075,z-.134,.045,gold)
+    }
    }
+   box(0,h-.265,z,2.83,.23,.231,elm,OAK)
+   box(0,h-.217,z-.114,2.77,.118,.053,team)
+   box(0,h-.039,z,2.86,.079,.296,iron)
+   frame(0,h-.125,z-.159,Math.PI,()=>arms(0,0,0,.58))
+   lantern(1.411,1.488,.844)
+  }else{
+   const z=-1.259
+   // Gatehouse lintel and overhanging shield above the keystone.
+   box(0,3.108,z+.118,2.71,.133,.36,brown,STONE)
+   box(0,3.233,z+.114,2.77,.076,.4,cap,STONE)
+   box(0,3.305,z+.135,2.75,.171,.392,team)
+   box(0,3.478,z+.115,2.76,.069,.407,cap,STONE)
+   frame(0,3.46,z-.159,Math.PI,()=>arms(0,0,0,.699))
+   lantern(1.503,2.359,1.021)
   }
-  box(0,h-.265,z,2.83,.23,.231,elm,OAK)
-  box(0,h-.217,z-.114,2.77,.118,.053,team)
-  box(0,h-.039,z,2.86,.079,.296,iron)
-  frame(0,h-.125,z-.159,Math.PI,()=>arms(0,0,0,.58))
-  // Keep the protected side's ladder clear and leave the arch unobstructed.
-  if(timber)lantern(1.411,1.488,.844)
-  else lantern(1.503,2.359,1.021)
  }
  function bars(){
-  const h=timber?2.143:2.759,z=-1.114
+  const h=timber?2.143:2.759,z=timber?-1.114:-.785
   for(let i=-5;i<=5;i++){
    const x=i*.237
    box(x,.139,z,.107,h-.15,.106,timber?elm:iron,timber?OAK:IRON)
@@ -477,7 +545,7 @@ function make(item,era,nation,team,L,bastion,armed,draw){
  }
  function flankingTurret(x,r){
   // Polygonal flanking bays project outwards, leaving the full wall walk open.
-  const z=-1.122
+  const z=-1.291
   tube(x,-.64,z,r+.058,1.108,r+.013,brown,STONE,10)
   tube(x,.463,z,r,3.682,r,mortar,STONE,10)
   const p=(a,d,y)=>[x+d*sin(a),y,z+d*cos(a)]
@@ -510,19 +578,16 @@ function make(item,era,nation,team,L,bastion,armed,draw){
    gateFrame()
    for(const s of sides){
     const x=(R+1.275)*.5*s
-    if(R>2.42){
-     flankingTurret(x,min(.627,(R-1.275)*.39))
-     if(s>0)slit(x,1.68,1.035)
-    }
+    flankingTurret(x,min(.47,(R-1.275)*.39))
+    if(s>0)slit(x,1.68,1.035)
    }
-   if(R<=2.42)standard(-1.38,3.943,-1.108,1.22,1.115,true)
   }else{
    for(const k of sides)spur(k*(R-.505))
-   frame(0,1.888,-1.045,Math.PI,()=>arms(0,0,0,.683))
+   frame(0,1.802,-1.119,Math.PI,()=>pendant(.933))
    for(const s of sides)frame(s*L*.296,1.7,-1.038,Math.PI,()=>slit(0,0,0))
    slit(R*.488,1.725,1.04)
   }
-  ladder(X,1.2,0)
+  ladder(X,1.35,0)
  }
  function tower(){
   // Join the curtain at deck level. The circular drum has clear routes at both ends.
@@ -561,6 +626,8 @@ function make(item,era,nation,team,L,bastion,armed,draw){
   for(let j=0;j<8;j++){
    ring(20,.323+j*.337,.322,radius-(j?.112:.068),radius-.271,j===0?cap:limestone,(j%2)*Math.PI/20,true)
   }
+  ring(32,.598,.132,radius-.023,0,limestone)
+  ring(32,.731,.051,radius-.05,0,cap)
   ring(28,2.611,.11,radius-.078,0,brown)
   ring(28,2.72,.16,radius-.081,0,team)
   ring(28,2.879,.052,radius-.054,0,cap)
@@ -587,7 +654,7 @@ function make(item,era,nation,team,L,bastion,armed,draw){
     })
    }
    for(const side of sides){
-    standard(side*1.614,deck,-1.28,2.38,1.13,true)
+    if(side>0)standard(1.614,deck,-1.28,2.62,1.24,true)
     // Open arrow tubs flank the crenels, leaving the central socket free.
     frame(side*.542,deck,1.858,side*.312,()=>{
      tube(0,0,0,.119,.404,.141,elm,OAK)
@@ -622,18 +689,21 @@ function make(item,era,nation,team,L,bastion,armed,draw){
    frame(...p(a,radius-.216,deck),a,()=>{
 
     if(i===18||i===17)return
-    box(0,0,0,.585,.298,.36,limestone,STONE)
-    if((i%2===0&&i!==2)||i===3)merlon(.63,.39,.932)
+    box(0,0,0,.585,.322,.36,limestone,STONE)
+    box(0,.294,0,.59,.056,.392,cap,STONE)
+    if((i%2===0&&i!==2)||i===3)merlon(.63,.39,.96)
    })
   }
   for(const i of [1,3,7,9,11,13,19]){
    const a=i*TAU/20;frame(...p(a,radius-.094,1.818),a,()=>slit(0,0,0))
   }
   for(const s of sides){
-   frame(0,1.77,s*(radius-.072),s<0?Math.PI:0,()=>arms(0,0,0,.824))
+   frame(0,1.848,s*(radius+.001),s<0?Math.PI:0,()=>pendant(.948))
   }
   ladder(-1.26,bastion?1.91:1.81,-.608)
-  if(!bastion)standard(.515,3.39,-1.778,2.45,1.38)
+  // The inward ladder defines the right side. Keep a single standard
+  // on the rim, clear of the rotating machinery and both deck entrances.
+  if(!bastion)standard(1.438,deck,-1.096,2.56,1.26,true)
   for(const i of [2,8,12]){
    const a=i*TAU/20
    frame(...p(a,radius-.094,1.93),a,()=>lantern(0,0,0))
@@ -763,9 +833,9 @@ function assemble(item,era,nation,color,length,bastion,armed,draw){
   const piece=new T.Mesh(g,mat)
   piece.name=label;piece.castShadow=piece.receiveShadow=true
   if(label==='portcullis')gate=piece
-  if(label==='rampart'&&/tower|gate/i.test(item.n||item.title)){
+  if(label==='rampart'&&/wall|tower|gate/i.test(item.n||item.title)){
    depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
-   depth.onBeforeCompile=fly
+   depth.onBeforeCompile=s=>fly(s,hurt)
    piece.customDepthMaterial=depth
   }
   model.add(piece)

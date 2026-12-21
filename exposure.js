@@ -18,6 +18,7 @@ const soldier=u=>{
 // An approach order by itself cannot shelter a soldier across the battlefield.
 export function shelter(s,u,nearby=s.things){
  if(!u||!alive(u))return ''
+ if(u.refuge)return 'Royal refuge'
  if(isHero(u))return 'Hero'
  for(const v of nearby){
   if(v.team!==u.team||!alive(v))continue

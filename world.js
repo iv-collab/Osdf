@@ -12,7 +12,7 @@ export const passive=['Cavalry deals 10% more charge damage.','Bows have 15% lon
 export const maps={valley:'Crown Valley',highlands:'The Highlands',oasis:'Sunlit Oasis',amber:'Amberwood',alpine:'Frostpeak Pass',delta:'Reedwater Delta',steppe:'Golden Steppe',sakura:'Blossom Vale',crag:'Crowncliff',weald:'Hartwood'}
 export const modes={conquest:'Conquest',regicide:'Regicide',wonder:'Era race',survive:'Last stand',free:'Free build'}
 export const goal={free:'Grow your settlement without rival attacks.',conquest:'Destroy every rival manor.',regicide:'Defeat the rival sovereigns. Protect your own.',wonder:'Complete either Era VIII monument first or defeat every rival.',survive:'Defend your manor for 12 minutes or destroy the rival manors.'}
-export const names=['Manor','House','Storehouse','Granary','Market','Trading post','Hitching post','Farm','Mill','Bakery','Lumber camp','Sawpit','Woodcutter','Quarry','Mine','Bloomery','Hunting camp','Fishing hut','Sheep farm','Weaver','Tailor','Tannery','Cobbler','Malthouse','Brewery','Tavern','Barracks','Archery range','Stable','Siege workshop','Dock','Forge','Armoury','Gem cutter','Infirmary','Temple','Burial ground','Burning pit','Apothecary','Scholarium','Mercenary house','Sacred site','Outpost','Palisade','Stone wall','Gate','Tower','Castle','Star fort','Watchtower','Fortified palisade','Wall tower','Village hall','Military academy','Horse pasture','Lighthouse','Palisade gate','Courthouse','Coal yard','Steamworks','Rail depot','Power station','Telegraph office','Field hospital']
+export const names=['Manor','House','Storehouse','Granary','Market','Trading post','Hitching post','Farm','Mill','Bakery','Lumber camp','Sawpit','Woodcutter','Quarry','Mine','Bloomery','Hunting camp','Fishing hut','Sheep farm','Weaver','Tailor','Tannery','Cobbler','Malthouse','Brewery','Tavern','Barracks','Archery range','Stable','Siege workshop','Dock','Forge','Armoury','Gem cutter','Infirmary','Temple','Burial ground','Burning pit','Apothecary','Scholarium','Mercenary house','Sacred site','Outpost','Palisade','Stone wall','Stone gate','Tower','Castle','Star fort','Watchtower','Fortified palisade','Wall tower','Village hall','Military academy','Horse pasture','Lighthouse','Palisade gate','Courthouse','Coal yard','Steamworks','Rail depot','Power station','Telegraph office','Field hospital']
 const dims=[4.9,2.4,2.6,2.5,2.9,2.7,1.9,3.8,2.5,2.1,2.2,2.3,2.1,2.3,2.6,2.6,2,2,2.7,2.1,2.1,2,2,2.2,2.3,2.6,3.55,3.3,3.5,3.3,2.9,2.5,2.4,2.2,2.8,3.2,2.4,2,2.1,2.9,2.6,2.2,1.8,1.6,1.6,2.25,1.95,4.4,5,1.85,1.7,1.9,3,3,3,2.1,1.75,2.6,3.2,3.8,4,3.75,2.7,3.4]
 export const isBuild=i=>/^(buildings|castles|monuments|ubuild)$/.test(i.s), isUnit=i=>/^(warriors|civilians|newunits|unique|machines|ships)$/.test(i.s),isTech=i=>i.s==='upgrades'||i.s==='ntechs'
 export function cost(s=''){let c={};for(let m of s.matchAll(/([\d,]+)\s+(food|wood|stone|iron|gold|faith|influence)/gi))c[m[2].toLowerCase()]=+m[1].replace(/,/g,'');return c}
@@ -67,6 +67,16 @@ export const dorian={
 dorian.t='Recruit at the Hall of Glory. Allies within 8 m take 15% less damage. '+dorian.ability+' · '+dorian.summary
 roster.push(dorian)
 items.push(dorian)
+// Append after Dorian to keep saved item and building indices stable.
+export const royalRefuge={
+ n:'Royal refuge',s:'buildings',k:'Defence',e:4,x:'',r:[],i:'keep',artKey:'royalRefuge',
+ t:'Shelter your king inside this small castle. The king is protected while the refuge stands.',
+ m:{Cost:'100 wood, 300 stone, 75 gold',Build:'90 s',HP:3500,Garrison:1}
+}
+royalRefuge.m.Function=royalRefuge.t
+names.push(royalRefuge.n)
+dims.push(3.6)
+items.push(royalRefuge)
 export const honours=[
  {family:'wolf',name:'Wolf of the realm',goal:'supplies delivered',levels:[0,200,600,1400,3000],value:p=>Math.floor(p.delivered||0)},
  {family:'helm',name:'Helm of valour',goal:'enemies defeated',levels:[0,3,10,25,50],value:p=>p.kills}

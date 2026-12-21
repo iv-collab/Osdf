@@ -1,5 +1,35 @@
-Empire Skirmish · Townwright 2.13.0
-=================================
+Empire Skirmish · Battlements 2.14.0
+==================================
+
+Protect the ruler
+------------------
+Your king, queen or city ruler has 700 base HP. From Era IV, choose
+Build → Defence → Royal refuge. Allow a 6 × 6 m plot and a clear path
+to the steps. The refuge costs 100 wood, 300 stone and 75 gold.
+
+Select the completed refuge and choose Shelter. Protection begins when
+the ruler steps inside. Banners and a stair runner mark an occupied
+refuge. Press K to find it or use Find ruler in Court. Choose Leave
+on the building to use royal powers or return to the field. The ruler
+still eats while sheltered. A destroyed refuge releases its occupant.
+
+Outside Regicide, losing the ruler cuts taxes and gross production by
+20–35% until you appoint a successor in Court → Household. The game
+rolls once per death and keeps the result across saves. Check Court
+for the exact loss. Existing stock, wages and rations stay unchanged.
+In Regicide, the fallen ruler’s side loses immediately.
+
+Launch hero skills
+-------------------
+Army opens the hero panel on the right. To keep your current selection,
+choose Skills beside Army or press Shift + H. Click or tap a power.
+The hero acts from the current position. Your camera stays put.
+A green dot marks active effects. The circular arrow shows seconds
+until the next use. Scroll for additional equipped powers or stones.
+
+Aveline rallies allies within 12 m. Ostap protects troops within 10 m.
+Mira needs a target within 16 m for Volley. Dorian heals and strengthens
+allies within 8 m. Use Heroes to recruit him or recall a fallen hero.
 
 Planning a town
 ---------------
@@ -63,6 +93,29 @@ The settlement camera adapts to your screen and the open controls.
 Zoom or pan to keep your own view. In winter, watch food stocks as
 your population grows. A sheep farm or a hunting camp can feed troops
 while ordinary fields are frozen.
+
+Fit a gate or tower
+--------------------
+Choose Build → Defence → Stone wall. Draw a 4–68 m line. Sections cost
+25 stone each and share the length evenly. R or Flip reverses the
+ladders. A finished wall resists ordinary arrows and fire.
+
+Select a completed plain stone section to add a gate for 50 stone,
+or a wall tower for 250 stone from Era II. You can also choose these
+in Defence and point at a wall. Extending an open end adds 25 stone.
+Refitting keeps stationed troops, weapons and the fraction of health
+remaining. Cancelling returns 75% of the upgrade cost, rounded down.
+
+A stone gate opens automatically for friendly traffic. Choose Hold open
+to keep the bars raised, Automatic to restore normal operation or Lock
+once the passage clears. Enemies must breach the wall or go around.
+Posted shooters gain 3 m of base reach. Stone cover cuts ranged damage
+by 25% and siege damage by 50%. Timber cuts ranged damage by 15%.
+
+A wall tower comes with a rooftop springald. It fires automatically at
+up to 16 m for 60 base damage, plus 50 against ships, every 3.9 s.
+A workshop weapon replaces the springald. Removing it brings the
+springald back. The flag flies on the right as seen from the ladder.
 
 Arm the ramparts
 ----------------
@@ -429,6 +482,11 @@ keeps your current season paid. Other clans remain independent.
 
 Approach a free city
 --------------------
+New free cities start with 12 wall archers and double health on walls,
+gates and wall towers. Rebuilt sections get the full reinforcement.
+Older saves keep existing casualties and damage. Independent castles
+retain their separate six-archer watch.
+
 Press Shift + I or open More → Free cities to trade or hire troops.
 Send civilians to visit peacefully. Within 10 m of the defences, armed
 troops and siege engines draw fire from archers and catapults. The

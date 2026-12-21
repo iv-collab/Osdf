@@ -75,6 +75,10 @@ export function foodBudget(s,p,net,stats,credit,destroy,message){
  if(!credit)return
  p.stock.food=Math.max(0,p.stock.food)
  budget.seconds=starving?budget.seconds+1:0
- if(starving||was)budget.lost+=applyRations(s,p,starving,destroy)
+ if(starving||was){
+  // Losing a ruler refreshes the forecast, replacing the budget object.
+  const lost=applyRations(s,p,starving,destroy)
+  p.food.lost+=lost
+ }
  if(!p.id&&starving!==was)message(s,starving?'Food exhausted · Assign gatherers':'Food restored · Rations paid')
 }

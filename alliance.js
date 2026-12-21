@@ -32,7 +32,7 @@ export function hostile(s,a,b){
  return town.id<=-3&&town.active||atWar(town,other)||!!(active(town.contract)&&town.contract.target===other)
 }
 export function canFight(s,u,v){
- if(!u||!v||u.team===v.team||u.village||v.village)return false
+ if(!u||!v||u.refuge||v.refuge||u.team===v.team||u.village||v.village)return false
  const castle=s.players[u.team]
  if(castle?.stronghold)return v.kind==='u'&&!v.hidden&&!v.embarked&&wallDistance(castle,v)<=10+1e-8&&hostile(s,u.team,v.team)
  if(s.players[v.team]?.stronghold)return hostile(s,u.team,v.team)

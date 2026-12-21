@@ -1,3 +1,4 @@
+import {incomeFactor} from './succession.js'
 import {returnGear} from './treasure.js'
 import {groupFood,rations} from './food.js'
 import {B,items,worker,elites,main} from './world.js'
@@ -154,7 +155,7 @@ export function feed(s,p,inc,credit,stats,spawn){
   d.milk++
   if(d.milk>=20){d.milk=0;d.cheeseUntil=s.time+20}
  }
- const cheese=d.cheeseUntil>s.time?.25:0
+ const cheese=d.cheeseUntil>s.time?.25*incomeFactor(p):0
  // Keep the real net rate even at zero stock. The economy settles any
  // shortage after all production, including fixed civic output, is added.
  inc.food+=cheese-stats.demand

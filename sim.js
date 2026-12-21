@@ -1,6 +1,6 @@
 import {plotFor,existingPlot,snapPoint,rowLots} from './plots.js'
 import {foundationIssue,touchesNode} from './foundations.js'
-import {batteryTick} from './siege-works.js'
+import {batteryTick,springaldTick} from './siege-works.js'
 import {initVillages,villageIncome,settleVillages} from './villages.js'
 import {initStrongholds} from './stronghold-sites.js'
 import {defensiveKill,patrolLoot,defenderTrip,releaseDefenderLoot,awaitingPatrol} from './defender-loot.js'
@@ -13,6 +13,9 @@ import {deployWall,leaveShieldWall,updateWalls,wallGuard} from './shield-wall.js
 export {breakWall} from './shield-wall.js'
 import {advanceService} from './lifespan.js'
 import {royalGlory,invoke,aegis} from './glory.js'
+import {isRefuge,shelterOf,approachRefuge,refugeTick,breakShelter,restoreRefuges} from './royal-refuge.js'
+export {isRefuge,shelterOf,releaseRuler} from './royal-refuge.js'
+export function sendRuler(s,p,b){return approachRefuge(s,p,b,task)}
 import {settleOrder} from './smith.js'
 import {protection,matchup,attackTiming,reachOf,rangedTarget} from './combat.js'
 import {tradeBonus} from './trades.js'
@@ -38,6 +41,7 @@ import {YEAR,PERIOD,WARNING,DURATION,exposed,vents,crater} from './caldera.js'
 import {attachWild,advanceWild,bankSpot} from './foraging.js'
 import {footprint} from './scale.js'
 import {armsShop,heroDef,dorian,roster,elites,cityTroops,honours,degree,items,eras,by,all,main,worker,warrior,R,B,dist,clamp,rank,ranks,rankSteps,geography,spawnNodes,nations,isUnit,isBuild,isTech,passive} from './world.js'
+import {incomeFactor,recordVacancy} from './succession.js'
 import {alive,guard,inaugurate,decree,govern,materialRate,region,lord} from './realm.js'
 export function recruitGuards(s,p,castle){return recruitSurvivors(s,p,castle,recount)}
 export function sign(s,p,code,farm){
@@ -69,7 +73,7 @@ function advisor(s,p){
  if((s.time+16)>p.wave&&p.stock.stone>225&&p.stock.wood>180)sign(s,p,'mend')
 }
 const near=(u,l,ok,d=Infinity)=>{let v;for(let t of l)if(t.hp!==0&&ok(t)){let r=dist(t,u);if(r<d){v=t;d=r}}return v}
-const hit=(u,v)=>(v.stronghold?wallDistance(v,u):dist(u,v)-v.r)-u.r
+const hit=(u,v)=>(v.stronghold?wallDistance(v,u):isWall(v)?clearance(v,u):dist(u,v)-v.r)-u.r
 const schemes=['#2464c3','#c22c2c','#813fad','#10876c']
 const bonus=(p,key)=>p.mods[key]||0
 const mod=(p,key,val)=>p.mods[key]=bonus(p,key)+val
@@ -108,7 +112,7 @@ export function attach(s){
  // Upgrade old battles once. Lost captains keep their slots in saved rosters.
  if(!s.result)for(const p of s.players.slice(1))if(!p.dead&&!p.heroIds)deployHeroes(s,p)
  if(s.players.length){attachWild(s);s.towns??=[];initTowns(s,spawn);s.vikings??=null;initVikings(s,spawn);for(const clan of tribes(s))initNorse(s,clan);attachHorses(s);attachShips(s);recount(s)}
- setupPacks(s);setupSites(s)
+ setupPacks(s);setupSites(s);restoreRefuges(s)
  if(s.players.length){
   initStrongholds(s,spawn);initVillages(s,spawn)
   for(let p of s.players)economy(s,p,false)
@@ -267,21 +271,51 @@ function siegeStart(s){
  s.raid=group.map(u=>u.id)
  message(s,'Siege · Stop the rams at the gate')
 }
+import {stoneKit,anchorIssue,kitPrice,refitIssue,workTime,wallProgress} from './stone-kit.js'
+import {validWallRun,adjustPosts} from './walls.js'
 export function lineBuild(s,p,i,plan,builders=[]){
- if(!isFort(i)||!plan||!plan.parts?.length||!eligible(p,i)||p.era<i.req)return 'Unavailable'
+ if(!p||s.players[p.id]!==p||p.id<0||p.dead||p.split||s.result||!isFort(i)||!plan?.parts?.length||!eligible(p,i)||p.era<i.req)return 'Unavailable'
  if(plan.issue)return plan.issue
- const paid=fee(p,i),cost=Object.fromEntries(Object.entries(paid).map(([k,q])=>[k,q*plan.parts.length]))
+ const first=plan.parts[0],source=plan.refit!=null?s.index.get(plan.refit):null
+ let addition=false
+ if(plan.refit!=null){
+  const reason=refitIssue(s,p,i,source)
+  if(reason)return reason
+  if(plan.parts.length!==1||first?.def!==i.id||first.x!==source.x||first.z!==source.z||first.angle!==source.angle||first.span!==span(source))return 'The wall has changed'
+ }else{
+  if(!validWallRun(i,plan.parts,s,p))return 'Choose a valid wall run'
+  if(stoneKit(i)){
+   const old=s.index.get(plan.rebuild)
+   const rebuild=old?.kind==='ruin'&&old.dead&&!old.gone&&old.team===p.id&&old.def===i.id&&old.x===first.x&&old.z===first.z&&old.angle===first.angle&&span(old)===first.span
+   if(!rebuild){
+    const reason=anchorIssue(s,p,first)
+    if(reason)return reason
+    addition=true
+   }
+  }
+  for(const b of plan.parts){const msg=obstruction(s,p,b);if(msg)return msg}
+ }
+ const paid=kitPrice(fee(p,i),fee(p,B[44]),addition)
+ const cost=Object.fromEntries(Object.entries(paid).map(([k,q])=>[k,q*plan.parts.length]))
  const lack=missing(p,cost);if(lack)return 'Need '+lack
- for(let b of plan.parts){const msg=obstruction(s,p,b);if(msg)return msg}
  const available=v=>constructionWorker(s,p,v)
  let hands=[...new Set(builders)].filter(available)
- if(!hands.length)hands=s.things.filter(v=>available(v)&&!v.stoodDown&&v.task!=='build'&&v.task!=='upgradeSite').sort((a,b)=>Number(a.task!=='idle')-Number(b.task!=='idle')||dist(a,plan.a)-dist(b,plan.a)).slice(0,1)
+ if(!hands.length)hands=s.things.filter(v=>available(v)&&!v.stoodDown&&v.task!=='build'&&v.task!=='upgradeSite').sort((a,b)=>Number(a.task!=='idle')-Number(b.task!=='idle')||dist(a,first)-dist(b,first)).slice(0,1)
  if(!hands.length)return 'Assign a worker to build this line'
  spend(p,cost)
+ const duration=workTime(p,i,addition)
+ if(source){
+  // A refit is a job on the existing wall. Until it finishes, the old
+  // section still blocks the ground and supports its defenders and mounts.
+  source.wallWork={def:i.id,paid,duration,progress:.001}
+  delete source.batch
+  for(const u of hands)order(s,[u],source)
+  return [source]
+ }
  const batch=s.id+1
  const jobs=plan.parts.map(t=>{
  let b=spawn(s,p,i,t.x,t.z)
- Object.assign(b,{site:.01,foundationPaid:paid,hp:b.max*.15,span:t.span,angle:t.angle,batch,duration:Math.max(3,i.seconds)*(p.nation==='Normans'?.7:1)})
+ Object.assign(b,{site:.01,foundationPaid:paid,hp:b.max*.15,span:t.span,angle:t.angle,batch,duration})
  for(let tree of s.nodes)if(tree.amount&&tree.type==='wood'&&clearance(b,tree)<tree.r+.26)tree.amount=0
  return b
  })
@@ -346,6 +380,11 @@ export function recallHero(s,p,b,slot=0){
  }else summon(s,p,slot)
  p.stock.gold-=price;recount(s)
 }
+// Preview and release must agree about range, diplomacy and passengers.
+export function validVolleyTarget(s,u,v){
+ return v?.kind==='u'&&v.hp>0&&!v.dead&&!v.gone&&!v.hidden&&!v.embarked&&
+  v.team!==u.team&&!s.players[v.team]?.dead&&dist(v,u)<=items[u.def].radiusM&&canFight(s,u,v)
+}
 export function warcry(s,u){
  if(u?.team!==0)return 'Select a living hero first'
  return teamWarcry(s,u)
@@ -361,7 +400,7 @@ function teamWarcry(s,u){
    v.dawnUntil=s.time+12
   }
  }else if(slot===2){
-  const foes=s.things.filter(v=>v.hp>0&&canFight(s,u,v)&&v.kind==='u'&&!s.players[v.team]?.dead&&dist(v,u)<=h.radiusM)
+  const foes=s.things.filter(v=>validVolleyTarget(s,u,v))
    .sort((a,b)=>dist(u,a)-dist(u,b)).slice(0,5)
   if(!foes.length)return 'Volley needs an enemy within 16 m'
   u.angle=Math.atan2(foes[0].x-u.x,foes[0].z-u.z)
@@ -637,10 +676,11 @@ export function build(s,p,i,x,z,angle=0,builders=[]){
 // the footprint immediately and restore interrupted gathering orders.
 export function cancelFoundation(s,p,b){
  if(!p||p.dead||s.result||s.players[p.id]!==p||!b||b.team!==p.id||s.index.get(b.id)!==b||
-    b.kind!=='b'||b.dead||!(b.hp>0)||!(b.site>0))return false
- const cost=b.foundationPaid||fee(p,items[b.def])
+    b.kind!=='b'||b.dead||!(b.hp>0)||!(wallProgress(b)>0))return false
+ const cost=b.wallWork?.paid||b.foundationPaid||fee(p,items[b.def])
  for(const k in cost)p.stock[k]+=Math.floor(cost[k]*.75)
- Object.assign(b,{kind:'ruin',at:s.time,hp:0,site:0,dead:true,gone:true})
+ if(b.wallWork){delete b.wallWork;delete b.chosenCrew}
+ else Object.assign(b,{kind:'ruin',at:s.time,hp:0,site:0,dead:true,gone:true})
  delete b.foundationPaid
  s.nav=null
  for(const u of s.things)if(u.team===p.id&&u.hp>0&&u.task==='build'&&u.target===b.id)finishWork(s,u)
@@ -648,9 +688,11 @@ export function cancelFoundation(s,p,b){
 }
 export function modernCost(p,u){let f=1+.25*Math.max(0,p.era-u.era-1);return u.kind==='u'?{gold:Math.round(20*f),iron:Math.round(12*f)}:{wood:Math.round(50*f),stone:Math.round(30*f)}}
 export function modern(s,u){
+ if(u.refuge)return 'Leave the refuge before modernizing'
  if(u.post)return 'Stand down from the wall before modernizing'
  let p=s.players[u.team],c=modernCost(p,u),lack=missing(p,c)
  if(lack)return 'Need '+lack
+ if(u.wallWork)return 'Finish changing this section first'
  if(u.up||u.era>=p.era||u.site)return
  let v=u.kind==='b'?near(u,s.things,t=>items[t.def].civ&&!items[t.def].ship&&t.team===p.id&&t.task!=='build'&&t.task!=='upgradeSite'&&!t.up):near(u,s.things,t=>t.team===p.id&&!t.site&&[main,B[26],B[31]].includes(items[t.def]))
  if(!v)return 'Needs an available worker or a manor'
@@ -681,7 +723,22 @@ export function lineage(s,p,choice){
 }
 function complete(s,p,b){
  delete b.chosenCrew;delete b.foundationPaid
+ if(b.wallWork){
+  const target=items[b.wallWork.def],next=stats(target,p)
+  const fraction=b.hp/b.max
+  // Keep the modernisation bonus, existing damage, ID and wall links.
+  b.max=Math.max(b.max,Math.round(b.max*next.max/stats(B[44],p).max))
+  b.hp=b.max*fraction
+  Object.assign(b,{def:target.id,atk:next.atk,range:next.range,r:next.r,armor:next.armor})
+  delete b.wallWork
+  if(target===B[45]&&!isReady(s.index.get(p.frontGate)))p.frontGate=b.id
+  for(const tree of s.nodes)if(tree.amount&&tree.type==='wood'&&clearance(b,tree)<tree.r+.26)tree.amount=0
+  adjustPosts(s,b);s.nav=null;s.paths.clear()
+  if(!p.id)message(s,target.title+' completed')
+  recount(s);return
+ }
  const i=items[b.def];b.site=0;b.hp=b.max
+ if(i===B[45]&&!isReady(s.index.get(p.frontGate)))p.frontGate=b.id
  if(isFort(i))s.nav=null
  if(!p.id&&(!b.batch||!s.things.some(v=>v.batch===b.batch&&v.site&&v.hp>0)))message(s,(b.nickname||i.title)+' completed')
  if(i.s==='monuments'){
@@ -697,6 +754,7 @@ function complete(s,p,b){
  recount(s)
 }
 function task(u,kind,target){
+ if(u.task==='refuge')delete u.door
  delete u.stoodDown
  if(u.wallOrder)leaveShieldWall(u)
  delete u.tradeOrder
@@ -758,7 +816,12 @@ export function order(s,units,t,attackMove=false,visit=false){
  const slots=n>1&&t&&units[0]?.team===0?arrange(s,units,t):null
  if(isReady(t)&&units.some(v=>v&&v.team===t.team&&foot(v)))manWall(s,units.filter(v=>v&&v.team===t.team),t)
  units.forEach((v,j)=>{
- if(!v||v.hp<=0||v.up&&v.kind==='u')return
+ if(!v||v.refuge||v.hp<=0||v.up&&v.kind==='u')return
+ if(v.royal&&v.team===t?.team&&isRefuge(t)&&v.id===s.players[v.team]?.court?.lord){
+  const error=sendRuler(s,s.players[v.team],t)
+  if(error&&!v.team)message(s,error)
+  return
+ }
  if(t)delete v.stoodDown
  if(collecting&&!activeCarrier(s,s.players[0],v))return
  delete v.tradeOrder
@@ -828,6 +891,7 @@ function unload(s,u,next){
  else task(u,'idle')
 }
 function deposit(s,p,job,n,species){
+ n*=incomeFactor(p)
  if(job==='food'&&n>0&&species)(p.court.fresh??={})[species]=s.time+60
  const prev=degree(p,honours[0])
  p.delivered=(p.delivered||0)+n
@@ -981,12 +1045,13 @@ function economy(s,p,credit=true){
  const stats=govern(s,p,inc,credit,spawn)
  // Fixed outputs from civic buildings. A town's merchants have a separate
  // treasury, so only a player's own completed buildings appear in counts.
- inc.gold+=.3*has(B[66].title)
- inc.iron+=.2*has(B[67].title)
- inc.food+=.3*has(B[68].title)
+ const factor=incomeFactor(p)
+ inc.gold+=.3*has(B[66].title)*factor
+ inc.iron+=.2*has(B[67].title)*factor
+ inc.food+=.3*has(B[68].title)*factor
  if(credit)for(let k in inc)p.stock[k]+=inc[k]
  // Directed fishing is credited when the catch is removed. Show its rate once.
- if(!s.w.winter)for(const v of s.things)if(v.hp>0&&v.team===p.id&&v.action==='work'&&v.task==='gather'&&items[v.def].role==='fishing')inc.food+=fishRate(p)
+ if(!s.w.winter)for(const v of s.things)if(v.hp>0&&v.team===p.id&&v.action==='work'&&v.task==='gather'&&items[v.def].role==='fishing')inc.food+=fishRate(p)*factor
  // Settlement has its own clock. Show both rates without paying twice.
  inc.gold+=villageIncome(s,p)
  inc.food+=villageIncome(s,p,'food')
@@ -999,6 +1064,7 @@ function experience(s,u,n){
 }
 function destroy(s,v,byUnit){
  if(v.dead)return
+ if(v.refuge||v.sheltering)breakShelter(s,v,message)
  if(v.wallOrder)leaveShieldWall(v)
  if(v.kind==='u'){delete v.omen;delete v.vigil;delete v.venom;releaseHorse(s,v);if(v.onboard)sinkShip(s,v,byUnit,message)}
  if(isFort(items[v.def])&&v.kind==='b'&&!v.site){
@@ -1010,6 +1076,7 @@ function destroy(s,v,byUnit){
  s.breach={x:v.x,z:v.z,t:s.time}
  }
  if(v.post||v.fall){unpost(v);v.fall=0}
+ if(v.wallWork)delete v.wallWork
  v.hp=0;v.dead=true
  const p=s.players[v.team],i=items[v.def]
  if(v.viking==='knight')p.stock.gold+=p.mods.valdemar||p.norse?.valdemar?25:10
@@ -1055,7 +1122,11 @@ function destroy(s,v,byUnit){
   }
   return
  }
- if(v.royal&&!p.id&&s.cfg.mode!=='regicide')message(s,'Ruler fallen · Open court with L to appoint a successor')
+ if(v.royal&&p.court?.lord===v.id&&!p.dead&&s.cfg.mode!=='regicide'){
+  const loss=recordVacancy(s,p)
+  economy(s,p,false)
+  if(!p.id)message(s,'Ruler fallen · Taxes and income −'+loss+'% · Appoint a successor in Court → Household')
+ }
  if((s.cfg.mode==='regicide'?i.n==='Sovereign':i===main&&!count(s,p,main))){
  p.dead=true;s.nav=null;message(s,p.nation+' has fallen')
  if(!p.id)finish(s,s.players.find(a=>!a.dead),i.n==='Sovereign'?'Your sovereign has fallen':'Your last manor has fallen')
@@ -1090,6 +1161,7 @@ export function convert(s,u){
  recount(s)
  message(s,'Monk converted '+n+(n===1?' warrior':' warriors'))
 }
+import {solidStone,stoneStops,deckScale,siegePayload} from './stone-combat.js'
 // The swing covers the entire cooldown. Starting a draw consumes no
 // ammunition, and no damage occurs before the scheduled release frame.
 function beginSwing(s,u,id,ranged){
@@ -1117,12 +1189,12 @@ function launch(s,u,v,damage,extra={}){
  const a={source:u.id,end:v?.id,team:u.team,victimTeam:v?.team,gem:u.gem,
    x,z,y:u.kind==='b'?4:(u.riding?2.1:1.4)+(u.lift||0),tx:v?.x,tz:v?.z,
    ty:(v?.lift||0)+(v?.kind==='b'?1.9:v?.riding?1.69:1),
-   ranged:true,wallPower:u.wallDamage,t:s.time,duration,relic:attackOmen(u,s.time),...infusion(u),...extra,hitPower:damage,pending:!!v}
+   ranged:true,siegePayload:siegePayload(u,extra),wallPower:u.wallDamage,t:s.time,duration,relic:attackOmen(u,s.time),...infusion(u),...extra,hitPower:damage,pending:!!v}
  s.fx.push(a)
  return a
 }
 function impact(s,u,v,n,shot){
- if(v.hp<=0||!canFight(s,u,v))return
+ if(v.hp<=0||!canFight(s,u,v)||stoneStops(u,v,shot))return
  if(shot?.ice)v.frozen=Math.max(v.frozen||0,s.time+2.6)
  if(shot?.net){
   v.nettedUntil=s.time+4
@@ -1139,7 +1211,7 @@ function resolveShots(s){
   const u=s.index.get(a.source),v=s.index.get(a.end)
   // Never transfer a shot to a new owner or hit a disembarked replacement.
   // An arrow already released by a fallen archer can still reach its target.
-  if(!u||!(v?.hp>0)||a.battery&&(v.hidden||v.embarked)||u.team!==a.team||v.team!==a.victimTeam||!canFight(s,u,v)){
+  if(!u||!(v?.hp>0)||(a.battery||a.hero)&&(v.hidden||v.embarked)||u.team!==a.team||v.team!==a.victimTeam||!canFight(s,u,v)){
    a.pending=false;continue
   }
   a.tx=v.x;a.tz=v.z
@@ -1152,11 +1224,10 @@ function resolveShots(s){
 function fireVolley(s,u){
  u.action='attack'
  if(s.time<u.releaseAt)return
- const reach=items[u.def].radiusM
  release(s,u)
  for(const id of u.volleyTargets){
   const v=s.index.get(id)
-  if(v?.hp>0&&canFight(s,u,v)&&dist(u,v)<=reach){
+  if(validVolleyTarget(s,u,v)){
    const kit=packStats(u,s.time,s),raw=40*(1+kit.attack)*(u.weakenedUntil>s.time?.8:1)
    launch(s,u,v,armamentDamage(raw,0,kit,infusion(u),kit.crit?rnd(s):1),{y:(u.riding?2.29:1.55)+(u.lift||0),hero:true})
   }
@@ -1167,6 +1238,25 @@ function attack(s,p,u,dt){
  let v=s.index.get(u.enemy||u.target),i=items[u.def]
  if(!v||v.hp<=0||s.players[v.team]?.dead||!canFight(s,u,v)){if(u.enemy)u.enemy=0;else task(u,'idle');return}
  const ranged=u.range>4
+ if(stoneStops(u,v)){
+  if((u.mark===v.id||u.target===v.id)&&!p.id&&!(s.stoneTip>s.time)){
+   message(s,'Stone blocks ordinary shots · Aim at defenders or bring a ram')
+   s.stoneTip=s.time+4
+  }
+  if(u.mark===v.id)u.mark=0
+  // Navigation can request a breach while marching toward a deeper target.
+  // Cover allied rams instead of shooting the obstruction. Recheck the
+  // route periodically in case a nearby section falls first.
+  if(u.enemy===v.id&&u.target!==v.id&&(u.task==='attack'||u.task==='march')){
+   if((s.tick+u.id)%5===0){
+    const threat=rangedTarget(s,p,u,canFight,true)
+    if(threat)u.enemy=threat.id
+    else if((s.tick+u.id)%30===0)u.enemy=0
+   }
+  }else if(u.task==='attack')task(u,'idle')
+  else u.enemy=0
+  return
+ }
  if(!ranged&&v.rampart){
   const keep=s.index.get(s.players[v.team].keepId)
   if(!keep?.hp)return
@@ -1178,15 +1268,16 @@ function attack(s,p,u,dt){
  }
  const j=items[v.def]
  let reach=reachOf(u,p,s.w,Math.sign(v.x-u.x),s.time)
- if(norse(p)&&p.mods.forester&&v.kind==='b'&&!ranged&&foot(u))reach+=1
- if((u.post||u.rampart||u.task==='hold'||u.task==='brace')&&hit(u,v)>reach){u.enemy=0;return}
- if(hit(u,v)>reach){
- if(u.kind==='b'||u.enemy&&hit(u,v)>Math.max(14,reach+2)*(i.ship&&p.mods.sunstones?1.5:1)){u.enemy=0;return}
- if(u.kind==='u'&&(u.viking||norse(p))&&!ranged)charge(s,u,hit(u,v))
- const charging=u.viking==='berserk'&&u.charging&&(u.chargeEnd??u.skillUntil)>s.time
- // Contact at a square tower lies farther from the centre than a flat wall.
- const radius=v.stronghold?dist(u,v)-wallDistance(v,u):v.r
- walk(s,p,u,v,dt*(charging?1.65:1),reach+u.r+radius);return
+ if(norse(p)&&p.mods.forester&&v.kind==='b'&&!solidStone(v)&&!ranged&&foot(u))reach+=1
+ const gap=hit(u,v)
+ if(gap>reach){
+  if(u.post||u.rampart||u.task==='hold'||u.task==='brace'||u.kind==='b'||
+     u.enemy&&gap>Math.max(14,reach+2)*(i.ship&&p.mods.sunstones?1.5:1)){u.enemy=0;return}
+  if((u.viking||norse(p))&&!ranged)charge(s,u,gap)
+  const charging=u.viking==='berserk'&&u.charging&&(u.chargeEnd??u.skillUntil)>s.time
+  // Navigation needs a centre-to-centre distance. Derive it from the actual
+  // contact gap so a projecting corner and a flat wall use the same reach.
+  walk(s,p,u,v,dt*(charging?1.65:1),dist(u,v)-gap+reach);return
  }
  if(!ranged&&!u.post&&u.kind==='u'){
  let wall=contactBlocker(s,u,v)
@@ -1211,12 +1302,12 @@ function attack(s,p,u,dt){
  if(cavalry(u)&&p.nation==='France')mult*=1.1
 
  if(i.title==='Ram'&&isFort(items[v.def]))mult*=isGate(items[v.def])?2.45:1.55
- if(ranged&&v.lift>1.3&&!i.siege)mult*=.62
+ if(ranged&&v.rampart&&v.lift>1.3&&!i.siege)mult*=.62
  if(u.post&&!ranged)mult*=.65
  if(v.kind==='b'&&!i.siege)mult*=i.s==='warriors'&&i.x==='5'&&i.e>=7?2:ranged?.7:1.3
  if(u.era+2<=v.era)mult*=.85
  if(u.gem==='Power')mult*=1.35
- if(u.gem==='Fire')mult*=s.w.rain?1.11:1.22
+ if(u.gem==='Fire'&&!solidStone(v))mult*=s.w.rain?1.11:1.22
  if(u.kind==='b'&&p.court.crown&&p.court.edict===2)mult*=1.3
  const ruler=alive(s,p)
  if(!p.court.crown&&ruler&&ruler!==u&&u.kind==='u'&&dist(u,ruler)<12)mult*=1.1
@@ -1238,6 +1329,8 @@ function attack(s,p,u,dt){
  }
  const aim=(v.lift||0)+(v.kind==='b'?1.9:v.riding?1.69:1)
  if(u.viking||norse(p))damage=vikingHit(s,u,v,damage,strike,launch)
+ // Hacking at masonry remains a slow last resort when a force loses its ram.
+ if(solidStone(v)&&!siegePayload(u))damage*=.25
  if(v.danevirke&&(!ranged&&!i.siege||u.gem==='Fire'))damage=Math.max(1,damage-5)
  const splash=i.x==='5'||i.siege&&ranged,ice=u.gem==='Ice'
  if(!ranged){
@@ -1258,7 +1351,7 @@ function volcanicActivity(s){
  if(elapsed===(PERIOD-WARNING)*10)message(s,(count>1?count+' volcanoes · Evacuate all '+s.map.volcano.r+' m rings':'Volcano · Evacuate the '+s.map.volcano.r+' m ring')+' in '+WARNING+' s')
  if(s.tick<PERIOD*10||elapsed>=DURATION*10)return
  for(const v of s.things){
-  if(v.village||v.hp<=0||s.players[v.team].dead||!exposed(s.map,v))continue
+  if(v.village||v.refuge||v.hp<=0||s.players[v.team].dead||!exposed(s.map,v))continue
   if(v.kind==='b'){
    // Stone resists secondary fire. Even wet or unfinished structures suffer direct heat.
    if(!v.site){
@@ -1277,7 +1370,7 @@ function volcanicActivity(s){
  if(!elapsed)message(s,(count>1?count+' volcanoes':'Volcano')+' erupting · Move beyond ' + s.map.volcano.r + ' m')
 }
 function ignite(s,v,heat,duration,quiet=false){
- if(v.hp<=0||v.kind!=='b'||v.site||v.damp>s.time)return
+ if(v.hp<=0||v.kind!=='b'||v.site||v.damp>s.time||solidStone(v))return
  if(!(v.burn>0)){
   v.burnAt=s.time;v.nextSpark=s.time+(s.w.kind==='Drought'?5.4:8.6)
   if(!quiet&&v.team===0&&!isFort(items[v.def]))message(s,'Fire · '+items[v.def].title+' · Shift + F')
@@ -1285,6 +1378,8 @@ function ignite(s,v,heat,duration,quiet=false){
  v.burn=Math.max(v.burn||0,heat);v.burnUntil=Math.max(v.burnUntil||0,s.time+duration)
 }
 function burnTick(s,v,dt){
+ // Put out fires carried by saves from before stone became fireproof.
+ if(solidStone(v)){v.burn=v.burnUntil=0;return}
  const i=items[v.def],stone=v.stronghold||isFort(i)||i.s==='castles'||i.s==='monuments',rain=s.w.rain+.35*s.w.snow
  const risk=(s.w.kind==='Drought'?1.32:1)*(1-.83*rain)
  const q=v.dousing>s.time
@@ -1304,13 +1399,15 @@ function hurt(s,v,damage){
  if(absorbHit(s,v,damage)&&!v.team)message(s,(v.nickname||items[v.def].title)+' lost a horse · Fighting on foot')
 }
 function strike(s,u,v,n,shot){
- if(v.hp<=0||!canFight(s,u,v))return
+ if(v.hp<=0||!canFight(s,u,v)||stoneStops(u,v,shot))return
  // Resolve the two reigns once per impact, including volleys, explosive ships,
  // siege splash and tower shots. Weather, illness and lava are not strikes.
  if(v.kind==='u'&&aegis(s,s.players[v.team]))return
  const wallPower=shot?.ranged?shot.wallPower:u.wallDamage
  n*=(1+royalGlory(s,s.players[u.team]))*(1+(wallPower||0)/100)
  if(v.kind==='u'){
+  // Old in-flight missiles already include their release-time elevation modifier.
+  if(shot?.hitPower==null||shot.siegePayload!=null)n*=deckScale(s,u,v,shot)
   v.hitFrom=Math.atan2(u.x-v.x,u.z-v.z)
   v.struck=s.time
   v.hitForce=clamp(n/v.max*4,.3,1)
@@ -1359,6 +1456,10 @@ function finishWork(s,u){let src=s.index.get(u.resume);if(src&&src.amount>0)orde
 function finishConstruction(s,u,b){if(!continueWall(s,u,b))finishWork(s,u)}
 function unitTick(s,u,p,i,dt){
  if(u.village)return
+ if(u.refuge){
+  if(!shelterOf(s,p))breakShelter(s,u,message)
+  else{u.cd=Math.max(0,u.cd-dt);return}
+ }
  if(u.aimBurnNext<=s.time+1e-7){
   const source=s.index.get(u.aimBurnSource)
   if(source?source.team!==u.aimBurnTeam||!canFight(s,source,u):!hostile(s,u.aimBurnTeam,u.team))u.aimBurnUntil=0
@@ -1379,6 +1480,7 @@ function unitTick(s,u,p,i,dt){
  let v=s.index.get(u.target)
  u.cd-=dt;u.action='idle'
  if(u.fall){u.lift=Math.max(0,u.fall-5*(s.time-u.fallAt)**2);if(!u.lift)u.fall=0;return}
+ if(u.task==='refuge')return refugeTick(s,p,u,dt,task,message)
  if(u.lootRun&&defenderTrip(s,p,u,dt,walk))return
  if(p.stronghold){
   if(u.stronghold&&u.burn>0){burnTick(s,u,dt);if(u.hp<=0)return}
@@ -1394,6 +1496,12 @@ function unitTick(s,u,p,i,dt){
  if(u.site)return
  if(u.burn>0){burnTick(s,u,dt);if(u.hp<=0)return}
  if(u.emplacement)batteryTick(s,u,canFight,launch)
+ // A wall tower's socket replaces the generic building bow. No double
+ // volley when a player swaps its springald for a workshop engine.
+ if(i===B[51]){
+  if(!u.emplacement)springaldTick(s,u,canFight,launch)
+  return
+ }
  if(isGate(i))gateTick(s,u,dt)
  let q=u.queue[0]
  const district=q&&isUnit(items[q.def])&&(u.def!==B[28].id||items[q.def].horse||q.viking==='knight')?trainingRate(s,p,u):1
@@ -1450,7 +1558,7 @@ function unitTick(s,u,p,i,dt){
  // An explicit attack-move also enlists armed villagers and the ruler.
  // Their normal working and idle states still do not seek out enemies.
  if(!u.stoodDown&&u.atk>0&&(!i.civ&&!u.royal||u.team===0&&u.task==='march')&&!u.enemy&&!u.up&&(!u.task||['idle','march'].includes(u.task))&&(s.tick+u.id)%6===0){
- let target=rangedFamily(i,u)?rangedTarget(s,p,u,canFight):near(u,s.things,t=>t.hp>0&&canFight(s,u,t)&&!s.players[t.team].dead&&(t.kind==='u'||u.kind==='u'),u.kind==='b'?u.range+1:Math.max(9,u.range+1)*(i.ship&&p.mods.sunstones?1.5:1))
+ let target=rangedFamily(i,u)?rangedTarget(s,p,u,canFight):near(u,s.things,t=>t.hp>0&&canFight(s,u,t)&&!s.players[t.team].dead&&!stoneStops(u,t)&&(t.kind==='u'||u.kind==='u'),u.kind==='b'?u.range+1:Math.max(9,u.range+1)*(i.ship&&p.mods.sunstones?1.5:1))
  if(target)u.enemy=target.id
  }
  if(u.enemy||u.task==='attack'){attack(s,p,u,dt);return}
@@ -1504,7 +1612,7 @@ function unitTick(s,u,p,i,dt){
  }
  else if(u.task==='upgrade'){if((u.up-=dt)<=0){updateEra(s,u,p);task(u,'idle')}}
  else if(v.up){if((v.up-=dt)<=0){updateEra(s,v,p);finishWork(s,u)}}
- else if(v.site)joinConstruction(s,v,u)
+ else if(wallProgress(v))joinConstruction(s,v,u)
  else if(v.hp<v.max&&p.stock.wood>0){v.burnUntil=0;v.scorch=Math.max(0,(v.scorch||0)-dt*.13);p.stock.wood-=Math.min(dt,p.stock.wood);v.hp=Math.min(v.max,v.hp+dt*36*tradeBonus(p,u,'build')*(1+packStats(u,s.time).gather))}
  else if(!continueWall(s,u,v))finishWork(s,u)
  }break
@@ -1528,7 +1636,7 @@ function rival(s,p){
  const foe=s.cfg.mode==='survive'?s.players[0]:others.find(v=>c.ids.length&&v.id===c.target)||
   others.sort((a,b)=>dist(home,base(s,a))-dist(home,base(s,b))||a.id-b.id)[0]
  if(!foe)return
- const target=near(home,s.things,t=>t.team===foe.id&&items[t.def]===(s.cfg.mode==='regicide'?by('newunits','Sovereign'):main)&&t.hp>0)
+ const target=s.cfg.mode==='regicide'?shelterOf(s,foe)||alive(s,foe):near(home,s.things,t=>t.team===foe.id&&items[t.def]===main&&t.hp>0)
  const buildings=ai.filter(v=>v.kind==='b')
  const built=i=>buildings.find(v=>v.def===i.id&&!v.site)
  const workers=ai.filter(v=>v.kind==='u'&&items[v.def].civ&&!items[v.def].ship)
@@ -1646,7 +1754,7 @@ function upkeep(s){
  for(let u of hazards)if(auras.some(b=>[B[36],B[37]].includes(items[b.def])&&dist(u,b)<11)){if(u.spoils?.length){u.sanitized=true;u.diseaseAt=u.at+166}else u.gone=true}
  for(let u of s.things){
  if(u.kind!=='u'||u.hp<=0)continue
- if(hazards.some(v=>!v.gone&&dist(v,u)<(s.w.kind==='Drought'?4:2.7)))u.sick=s.time+6
+ if(!u.refuge&&hazards.some(v=>!v.gone&&dist(v,u)<(s.w.kind==='Drought'?4:2.7)))u.sick=s.time+6
  for(let v of auras)if(v!==u&&v.team===u.team&&dist(v,u)<10){
  if(['Medic','Infirmary','Stepwell','Apothecary'].includes(items[v.def].title)){
   if(items[v.def].title==='Medic'&&(u.hp<u.max||u.sick>s.time||u.exposure))v.treatUntil=s.time+1.30
@@ -1676,7 +1784,7 @@ function upkeep(s){
  s.things=s.things.filter(v=>s.index.has(v.id)&&(!s.players[v.team].dead||v.stronghold&&v.kind==='ruin'||awaitingPatrol(s,v)))
  for(let p of s.players)if(!p.dead){
  let vacant=owned(s,p,u=>constructionWorker(s,p,u)&&!u.stoodDown&&(!u.task||u.task==='idle'))
- for(let t of owned(s,p,t=>t.kind==='b'&&!t.chosenCrew&&(t.site||t.up))){
+ for(let t of owned(s,p,t=>t.kind==='b'&&!t.chosenCrew&&(wallProgress(t)||t.up))){
   if(!vacant.length)break
   const staffed=s.things.some(v=>v.target===t.id&&(v.task==='build'||v.task==='upgradeSite')&&constructionWorker(s,p,v)&&!v.stoodDown)
   if(!staffed)order(s,[vacant.pop()],t)

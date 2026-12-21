@@ -277,12 +277,12 @@ for(const [key,range,ticks] of [['ballista',17,28],['firepot',13,45],['oil',3,50
  test(key+' respects the wall edge, advertised range and reload interval',()=>{
   const ctx=fixture(),{s,b}=ctx
   fit(ctx,key)
-  // The firing line is the front face, 1.05 m from this wall's centre line.
-  const u=target(ctx,1.05+range+.01)
+  // The firing line is the front face, 1.2 m from this wall's centre line.
+  const u=target(ctx,1.2+range+.01)
   advance(s,15)
   assert.equal(u.hp,u.max)
   assert.ok(!shots(s,b).length)
-  u.z=b.z-(1.05+range)
+  u.z=b.z-(1.2+range)
   until(s,()=>shots(s,b).length>0,ticks+4,'Did not fire inside range')
   const [first]=shots(s,b)
   assert.equal(first.battery,key)
@@ -293,3 +293,55 @@ for(const [key,range,ticks] of [['ballista',17,28],['firepot',13,45],['oil',3,50
   until(s,()=>shots(s,b).some(a=>a.t>first.t),2,'Did not resume firing')
  })
 }
+
+test('A wall tower tracks the ram, fires one springald bolt per cycle and persists the reload',()=>{
+ const ctx=fixture(51,false),{s,b}=ctx
+ target(ctx,5)
+ const ram=spawn(s,s.players[1],items.find(i=>i.s==='machines'&&i.n==='Ram'),b.x,b.z-13)
+ Object.assign(ram,{task:'hold',atk:0,hp:50000,max:50000})
+ until(s,()=>b.springTarget===ram.id,5,'No springald aim')
+ assert.equal(shots(s,b).length,0)
+ const copy=reload(s),tower=copy.index.get(b.id)
+ until(copy,()=>shots(copy,tower).length,6,'No bolt after save')
+ const [bolt]=shots(copy,tower)
+ assert.equal(bolt.battery,'springald')
+ assert.equal(bolt.hitPower,60)
+ assert.equal(bolt.end,ram.id)
+ assert.ok(Math.abs(bolt.y-4.38)<.001)
+ const live=reload(copy),def=live.index.get(b.id)
+ advance(live,38)
+ assert.ok(live.index.get(ram.id).hp<50000)
+ assert.equal(shots(live,def).length,0)
+ advance(live,1)
+ assert.equal(shots(live,def).length,1)
+ assert.equal(shots(live,def)[0].battery,'springald')
+})
+test('Springald never hits a target that leaves before release, and trades places with the fitted engine',()=>{
+ const ctx=fixture(51),{s,b}=ctx
+ const victim=target(ctx,11)
+ until(s,()=>b.springTarget===victim.id,5,'No springald aim')
+ victim.z-=30
+ advance(s,8)
+ assert.equal(shots(s,b).length,0)
+ assert.equal(b.springTarget,undefined)
+ victim.z+=30
+ fit(ctx,'ballista')
+ until(s,()=>shots(s,b).length,9,'No replacement')
+ assert.equal(shots(s,b).length,1)
+ assert.ok(shots(s,b).every(a=>a.battery==='ballista'))
+ fit(ctx,'dismantle')
+ advance(s,15)
+ assert.equal(shots(s,b).length,0)
+ until(s,()=>shots(s,b).length,26,'No automatic springald after dismantling')
+ assert.equal(shots(s,b)[0].battery,'springald')
+})
+test('Tower springald has a naval bonus and respects friendly ships',()=>{
+ const ctx=fixture(51,false),{s,b}=ctx
+ const ship=items.find(i=>i.s==='ships')
+ const friendly=spawn(s,s.players[0],ship,b.x,b.z-6)
+ const other=spawn(s,s.players[1],ship,b.x,b.z-13)
+ for(const v of [friendly,other])Object.assign(v,{task:'hold',atk:0})
+ until(s,()=>shots(s,b).length,8,'Ship ignored')
+ assert.equal(shots(s,b)[0].end,other.id)
+ assert.equal(shots(s,b)[0].hitPower,110)
+})

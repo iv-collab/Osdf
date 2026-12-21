@@ -59,7 +59,7 @@ function quick(key,label,disabled=false){
 }
 function gauge(target,kind){
  const hp=Math.max(0,Math.ceil(target.hp||0)),max=Math.ceil(target.max||0)
- const pct=kind==='finish'?target.site:kind==='upgrade'?1-target.up/6:max?hp/max:0
+ const pct=kind==='finish'?(target.wallWork?.progress||target.site):kind==='upgrade'?1-target.up/6:max?hp/max:0
  const amount=Math.max(0,Math.min(100,Math.floor(100*pct)||0))
  const text=kind==='rebuild'?'Ruins':kind==='finish'||kind==='upgrade'?amount+'% complete':hp+' / '+max+' HP'
  return '<div class="crewHealth"><span><i style="width:'+amount+'%"></i></span>'+text+'</div>'

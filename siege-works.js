@@ -1,3 +1,4 @@
+import {hasSpringald,springald} from './stone-combat.js'
 import {B,items,dist} from './world.js'
 import {isFort,obstruction,clearance,adjustPosts,at} from './walls.js'
 import {engineMount} from './engine-mount.js'
@@ -36,7 +37,7 @@ export function batteryOptions(s,p,b){
   choices.push({key,name,detail,cost:{...cost},reason})
  }
  const i=items[b.def]
- if(!b.bastion&&(i===B[44]||i===B[51])){
+ if(!b.wallWork&&!b.bastion&&(i===B[44]||i===B[51])){
   const wider={...b,bastion:true,def:B[51].id}
   add('bastion','Round bastion','Six guard posts and +1,400 HP.',{stone:160,wood:50,gold:55},obstruction(s,p,wider,b))
  }
@@ -67,7 +68,7 @@ export function fitBattery(s,p,b,key){
   note='Round bastion ready · Six guard posts'
  }else if(key==='dismantle'){
   disarm(b)
-  note='Weapon removed'
+  note=hasSpringald(b)?'Tower springald restored':'Weapon removed'
  }else if(Object.prototype.hasOwnProperty.call(batterySpecs,key)){
   disarm(b)
   b.emplacement=key;b.ammo=key==='ballista'?'iron':'fire'
@@ -77,6 +78,7 @@ export function fitBattery(s,p,b,key){
   b.ammo=key
   note=q.name+' ammunition loaded'
  }
+ delete b.springTarget;delete b.springRelease
  adjustPosts(s,b)
  return {ok:true,note}
 }
@@ -107,4 +109,32 @@ export function batteryTick(s,b,canFight,launch){
   if(b.ammo==='frost')Object.assign(shot,{slow:3,element:'frost',conversion:.7})
   launch(s,b,v,m.damage*(siege?2:1),shot)
  }
+}
+
+// A stone tower carries one engine. The free springald and replaceable
+// workshop engines share the same socket, animation clock and reload.
+export function springaldTick(s,b,canFight,launch){
+ if(!hasSpringald(b)||b.site||b.hp<=0||s.players[b.team].dead||b.batteryReady>s.time+1e-7)return
+ const spec=springald
+ const legal=v=>v&&exposed(v)&&v.team!==b.team&&!s.players[v.team]?.dead&&
+  Math.abs(v.x-b.x)<=spec.range+5&&Math.abs(v.z-b.z)<=spec.range+5&&
+  clearance(b,v)<=spec.range+1e-8&&canFight(s,b,v)
+ let target=s.index.get(b.springTarget)
+ if(!legal(target)){
+  delete b.springTarget;delete b.springRelease
+  let best=Infinity
+  for(const v of s.things)if(legal(v)){
+   const score=clearance(b,v)-(items[v.def].siege?spec.range+1:0)
+   if(score<best){best=score;target=v}
+  }
+  if(!Number.isFinite(best)){b.batteryReady=s.time+.3;return}
+  b.springTarget=target.id;b.springRelease=s.time+spec.wind
+ }
+ b.batteryYaw=Math.atan2(target.x-b.x,target.z-b.z)
+ if(s.time+1e-7<b.springRelease)return
+ const socket=engineMount(b)
+ launch(s,b,target,spec.power+(items[target.def].ship?spec.navalBonus:0),
+  {battery:'springald',spear:true,y:socket.y+socket.h})
+ b.batteryAt=s.time;b.batteryReady=s.time+spec.cycle-spec.wind
+ delete b.springTarget;delete b.springRelease
 }

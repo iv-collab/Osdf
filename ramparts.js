@@ -1,3 +1,5 @@
+import {hasSpringald} from './stone-combat.js'
+import {stonePart} from './stone-kit.js'
 import {B,items,dist} from './world.js'
 import {isBatterySite,batteryOptions,batterySpecs} from './siege-works.js'
 import {wallCapacity,isGate,isReady,isWall,garrison} from './walls.js'
@@ -25,14 +27,14 @@ const pictures={
  bastion:'<path fill="#8b9097" d="M19 27H74V77H19Z"/><path fill="#d3c7b5" d="M19 27H48V77H19Z"/><path fill="#b9ac9d" d="M12 12H23V21H33V12H44V21H55V12H66V21H76V12H84V30L75 37H20L12 30Z"/><path d="M29 43V58M63 43V58M23 51H35M57 51H69" stroke-width="3"/><path fill="#ae4537" d="M38 34H58V63L48 74 38 63Z"/><path fill="#f3c464" d="M48 40L54 50 48 61 42 50Z"/>'
 }
 function illustration(b,staff){
- const siege=pictures[b.emplacement],tower=!isWall(b)||items[b.def]===B[51],gate=isGate(items[b.def])
+ const siege=pictures[b.emplacement]||(hasSpringald(b)?pictures.ballista:null),tower=!isWall(b)||items[b.def]===B[51],gate=isGate(items[b.def])
  const stone=![B[43],B[50],B[56]].includes(items[b.def])
  const background='<defs><linearGradient id="rpSky" x2="0" y2="1"><stop stop-color="#214164"/><stop offset="1" stop-color="#edaf6c"/></linearGradient><pattern id="rpRock" width="21" height="14" patternUnits="userSpaceOnUse"><path d="M0 0H21M0 7H21M4 0V7M15 7V14" stroke="#3b363440" fill="none"/></pattern></defs><path fill="url(#rpSky)" d="M0 0H320V144H0Z"/><circle cx="244" cy="52" r="38" fill="#fdd68150" stroke="none"/><circle cx="244" cy="52" r="29" fill="#ffdf92" stroke="none"/><path fill="#53606c" stroke="none" d="M0 63 46 34 99 84 133 63 232 105 283 50 320 66V144H0Z"/><path fill="#193141" stroke="none" d="M0 64 51 95 93 86 157 106 258 94 320 57V144H0Z"/>'
  const wall='<path fill="'+(stone?'#b9af9d':'#ac754e')+'" d="M0 106H320V144H0Z"/><path fill="url(#rpRock)" d="M0 106H320V144H0Z"/><path stroke-width="13" stroke-dasharray="13 8" stroke="'+(stone?'#e1d4b8':'#d69d63')+'" d="M0 101H320"/><path stroke="#5d4834" d="M0 111H320"/>'
  const soldiers=staff.map((v,j)=>'<g transform="translate('+(j%2?213+Math.floor(j/2)*15:105-Math.floor(j/2)*15)+' 77)"><path fill="#182737" d="M-5 25V5Q0 0 6 6V25Z"/><path d="M-5 4Q-4 -5 1 -4Q7 -4 6 4Z" fill="#bbb9b6"/><path d="M7 -12V21" stroke="#3d271f" stroke-width="2"/><path d="M7 -18L10 -9H4Z" fill="#f3ded6"/><circle cy="13" r="7" stroke="#c4b799" fill="#31567f"/></g>').join('')
  const gateArt=gate?'<path stroke="#ded0ac" stroke-width="4" fill="#241f21" d="M134 146Q140 102 160 110Q184 107 186 146"/><path d="M144 116V144M155 110V144M166 110V144M177 116V144M138 123H182M135 136H185" stroke="#8c6950" stroke-width="3"/>':''
- const flag='<g transform="translate(42 11)"><path stroke="#dbb464" stroke-width="2" d="M0 1V99"/><path stroke="#e1af55" fill="#a53626" d="M1 4Q25 2 44 13L31 18L41 29 1 24Z"/><path fill="#edc16c" d="M14 7 21 14 14 22 8 14Z"/></g>'
- const mount=siege?'<g transform="translate(102 8) scale(1.19)">'+siege+'</g>':''
+ const flag='<g transform="translate('+(tower?251:42)+' 11)"><path stroke="#dbb464" stroke-width="2" d="M0 1V99"/><path stroke="#e1af55" fill="#a53626" d="M1 4Q25 2 44 13L31 18L41 29 1 24Z"/><path fill="#edc16c" d="M14 7 21 14 14 22 8 14Z"/></g>'
+ const mount=siege?'<g transform="'+(tower?'translate(109 0) scale(1.05)':'translate(102 8) scale(1.19)')+'">'+siege+'</g>':''
  const round='<path d="M75 100Q160 114 245 100V144H75Z" fill="url(#rpDrum)"/>'+
   '<path d="M75 100Q160 114 245 100V144H75Z" fill="url(#rpRock)"/>'+
   '<path fill="url(#rpDrum)" stroke="#594d40" d="M69 94Q160 110 251 94V108L244 115Q160 130 76 115L69 108Z"/>'+
@@ -43,7 +45,7 @@ function illustration(b,staff){
   '<path fill="#ecc67d" d="M160 111 167 123 160 135 153 123Z"/>'
  const structure=tower&&!siege&&!b.bastion?'<g transform="translate(73 47) scale(1.8 1.27)">'+pictures.bastion+'</g>':''
  const drum='<defs><linearGradient id="rpDrum"><stop stop-color="#958675"/><stop offset=".24" stop-color="#dbcdb1"/><stop offset=".65" stop-color="#aea18f"/><stop offset="1" stop-color="#665f59"/></linearGradient></defs>'
- return image(background+flag+mount+soldiers+wall+structure+(b.bastion?drum+round:'')+gateArt,'0 0 320 144')
+ return image(background+flag+mount+soldiers+wall+structure+(tower?drum+round:'')+gateArt,'0 0 320 144')
 }
 const complete=(s,p,d)=>s.things.some(b=>b.team===p.id&&b.kind==='b'&&b.hp>0&&b.def===d.id&&!b.site)
 const price=(cost={})=>Object.entries(cost||{}).filter(([,v])=>v>0).map(([k,v])=>number(v)+' '+esc(k)).join(' · ')||'Free'
@@ -81,8 +83,8 @@ export function ramparts(s,p,sites,b,fee,confirm=''){
  const fort=b&&isWall(b),cap=fort?wallCapacity(b):0
  const list=sites.map((t,j)=>'<option value="'+t.id+'"'+(t===b?' selected':'')+'>'+(j+1)+' · '+esc(title(t))+' · '+Math.round(t.x)+', '+Math.round(t.z)+(t.site?' · Building':t.emplacement?' · '+esc(emplacementLabel(t)):'')+'</option>').join('')
  const siege=emplacementLabel(b),need=workshop(s,p,fee)
- const weaponStatus=siege?siege+' · '+(ammunition[b.ammo]||'Ready'):'No weapon mounted'
- return '<article class="rpSheet" aria-label="Ramparts"><header><h2>'+ico('wall')+'Ramparts</h2><div class="rpWorkshop '+(need?'':'ready')+'">'+ico('hammer')+(need?'Workshop needed':'Siege Workshop ready')+'</div>'+button('cancel',ico('close'),'rpClose','Close ramparts')+'</header>'+
+ const weaponStatus=siege?siege+' · '+(ammunition[b.ammo]||'Ready'):hasSpringald(b)?'Springald · 60 damage · 16 m · 3.9 s':'No weapon mounted'
+ return '<article class="rpSheet" aria-label="Ramparts"><header><h2>'+ico('wall')+'Ramparts</h2><div class="rpWorkshop '+(need?'':'ready')+'">'+ico('hammer')+(need?'Workshop for upgrades':'Siege Workshop ready')+'</div>'+button('cancel',ico('close'),'rpClose','Close ramparts')+'</header>'+
  '<div class="rpScroll">'+need+(b?'<div class="rpChoice">'+button('rampPrev',ico('back'),'','Previous defence')+
  '<select class="rpSelect" aria-label="Choose a defence">'+list+'</select>'+button('rampNext',ico('forward'),'','Next defence')+
  button('rampFocus',ico('target')+'<span>View site</span>','rpFocus','Find selected defence on the map')+'</div>'+
@@ -91,7 +93,9 @@ export function ramparts(s,p,sites,b,fee,confirm=''){
  '<p>'+esc(b.site?'Under construction':weaponStatus)+'</p></div></section>'+
  (fort?'<section class="rpGarrison"><h3>'+ico('people')+'Garrison <small>'+crew.length+' / '+cap+'</small></h3>'+
  '<div class="rpSlots">'+Array.from({length:cap},(_,j)=>'<i class="'+(j<crew.length?'posted':'')+'">'+ico('shield')+'</i>').join('')+'</div>'+
- '<p>Post archers or infantry here. Troops climb the ladder on the inner side.</p>'+
+ '<p>'+(stonePart(items[b.def])?'Stone cover · −25% ranged and −50% siege damage. ':'Timber cover · −15% ranged damage. ')+'Posted shooters gain 3 m of base reach. Use the inner ladder.</p>'+
+ (b.def===B[51].id?'<p>One rooftop weapon. Remove a workshop engine to restore the springald.</p>':'')+
+ (b.def===B[44].id?'<p>'+(b.wallWork?'Building '+esc(items[b.wallWork.def].title):'Select this wall on the map to fit a gate or tower.')+'</p>':'')+
  (isReady(b)?'<div><button data-act="rampPost" '+(crew.length>=cap?'disabled':'')+'>'+(crew.length>=cap?'Fully posted':'Post troops')+'</button><button data-act="rampRecall" '+(crew.length?'':'disabled')+'>Recall</button></div>':'')+'</section>':'')+
  group(['bastion'])+(!fort?'<section class="rpGarrison rpHint"><h3>'+ico('wall')+'Wall duty</h3><p>Choose a wall, gate or wall tower to post foot soldiers. Upgrade a stone wall or wall tower for six posts.</p></section>':'')+'</div><div class="rpColumn">'+
  (panel?'<h3>Mounted weapon</h3>'+panel:'')+

@@ -1,4 +1,5 @@
-import {existingPlot,tooClose} from './plots.js'
+import {existingPlot,tooClose,pointGap,plotGap,crossesLot,corners,epsilon} from './plots.js'
+import {terrainIssue,touchesNode} from './terrain-lots.js'
 import {rangedFamily} from './ranged.js'
 import {packStats} from './gear-bonus.js'
 import {reachOf,rangedTarget} from './combat.js'
@@ -10,11 +11,13 @@ export const isGate=i=>i===B[45]||i===B[56]
 export const isLine=i=>i===B[43]||i===B[44]||i===B[50]
 export const deckHeight=i=>i===B[43]||i===B[50]||i===B[56]?2.15:3.25
 export const isWall=b=>b?.kind==='b'&&b.hp>0&&isFort(items[b.def])
-export const span=b=>b.span||5.6
+const standardSpan=5.6
+export const span=b=>b.span||standardSpan
 export const isReady=b=>isWall(b)&&!b.site
 const tower=b=>items[b.def]===B[51]||b.bastion===true
-export const width=b=>b.bastion===true?2.05:tower(b)?1.95:1.05
-export const wallPlot=b=>({x:b.x,z:b.z,w:span(b),d:2*width(b),angle:b.angle||0})
+export const width=b=>b.bastion===true?2.05:tower(b)?1.95:items[b.def]===B[44]||items[b.def]===B[45]?1.2:1.05
+// The old deck stays in service as a new tower's full lot is reserved.
+export const wallPlot=b=>({x:b.x,z:b.z,w:span(b),d:b.wallWork?.def===B[51].id?3.9:2*width(b),angle:b.angle||0})
 export function at(b,x,z=0){
  let c=Math.cos(b.angle),a=Math.sin(b.angle)
  return {x:b.x+c*x+a*z,z:b.z-a*x+c*z}
@@ -44,72 +47,147 @@ function link(a,b){
 }
 export function snap(s,p,v,range=2.2){
  let found=v,d=range
- for(let b of s.things)if(isWall(b)&&b.team===p.id&&dist(b,v)<range+4)for(let t of ends(b)){
- const e=dist(t,v)
- if(e<d){found={...t,ref:b.id,angle:b.angle};d=e}
+ for(const b of s.things)if(isWall(b)&&b.team===p.id&&dist(b,v)<range+span(b)/2){
+  for(const t of ends(b)){
+   const e=dist(t,v)
+   if(e<range&&(found===v||e<d-epsilon||Math.abs(e-d)<=epsilon&&b.id<found.ref)){
+    found={...t,ref:b.id,angle:b.angle}
+    d=e
+   }
+  }
  }
  return found
 }
-// Preview is validated both under the cursor and before paying, including all segments.
-export function wallPlan(s,p,i,start,v,angle,flip,price){
- const linear=isLine(i),a=start||snap(s,p,v),phase=start?1:0
- let rot=angle,len=5.6,n=1,issue='',origin={...a},b
- if(start){
- b=snap(s,p,v)
- len=dist(a,b)
- if(len<3.96){issue='Choose an endpoint at least 4 m away';len=4.0}
- if(len>68){issue='Build up to 68 m in one line';len=68}
- n=Math.max(1,Math.round(len/5.6))
- rot=Math.atan2(a.z-b.z,b.x-a.x)
- const step=Math.PI/12
- if(!b.ref&&Math.abs(rot-Math.round(rot/step)*step)<.052)rot=Math.round(rot/step)*step
- }else if(!linear){
- let snapPoint=snap(s,p,v,3.8)
- if(snapPoint.ref){
- const base=s.index.get(snapPoint.ref)
- rot=base.angle+angle
- const dir=(snapPoint.x-base.x)*Math.cos(base.angle)-(snapPoint.z-base.z)*Math.sin(base.angle)>0?1:-1
- origin=dir>0?snapPoint:at({...snapPoint,angle:rot},-len)
- }else origin=at({...v,angle:rot},-len/2)
+// Keep a single 4–8 m bay for an awkward gap. At 8 m there is room
+// for two. Longer stone runs use equal bays no wider than 6.8 m.
+function sections(i,length){
+ const count=Math.max(1,Math.round((length+epsilon)/standardSpan))
+ if(i!==B[44]||length<8-epsilon)return count
+ return Math.max(count,Math.ceil((length-epsilon)/6.8))
+}
+// Ruler snaps follow the first wall's local axes as well as the map. A
+// slight mouse movement on a long run must not displace its end by metres.
+function heading(a,b,len){
+ const yaw=Math.atan2(a.z-b.z,b.x-a.x)
+ if(b.ref)return yaw
+ let aligned=yaw,limit=Math.min(.052,.55/len)
+ function tryAxis(axis,step){
+  const next=axis+Math.round((yaw-axis)/step)*step
+  if(Math.abs(yaw-next)<limit){aligned=next;limit=Math.abs(yaw-next)}
  }
- b=at({...origin,angle:rot},len)
- const mid=at({...origin,angle:rot},len/2),base=s.map.bases[p.id]
+ if(a.ref)tryAxis(a.angle,Math.PI/4)
+ tryAxis(0,Math.PI/12)
+ return aligned
+}
+// Preview is validated both under the cursor and before paying, including all segments.
+export function wallPlan(s,p,i,start,v,angle=0,flip=false,price={}){
+ const linear=isLine(i),phase=linear&&start?1:0
+ let origin=phase?snap(s,p,start,epsilon):snap(s,p,v)
+ let rot=angle,len=standardSpan,n=1,issue='',end
+ if(phase){
+  end=snap(s,p,v)
+  len=dist(origin,end)
+  if(!Number.isFinite(len)||len<4-epsilon){issue='Choose an endpoint at least 4 m away';len=4}
+  if(len>68+epsilon){issue='Build up to 68 m in one line';len=68}
+  n=sections(i,len)
+  rot=heading(origin,end,len)
+ }else if(!linear){
+  const joint=snap(s,p,v,3.8)
+  if(joint.ref){
+   const base=s.index.get(joint.ref)
+   rot=base.angle+angle
+   const positive=(joint.x-base.x)*Math.cos(base.angle)-(joint.z-base.z)*Math.sin(base.angle)>0
+   origin=positive?joint:at({...joint,angle:rot},-len)
+  }else origin=at({...v,angle:rot},-len/2)
+ }
+ const axis={...origin,angle:rot}
+ const b=end?.ref&&!issue?end:at(axis,len)
+ const mid=at(axis,len/2),base=s.map.bases[p.id]
  const inward=(base.x-mid.x)*Math.sin(rot)+(base.z-mid.z)*Math.cos(rot)
  const facing=rot+((inward<0)!==!!flip?Math.PI:0)
- const parts=Array.from({length:n},(_,j)=>({...at({...origin,angle:rot},len*(j+.5)/n),angle:facing,span:len/n,def:i.id}))
+ const parts=Array.from({length:n},(_,j)=>({...at(axis,len*(j+.5)/n),angle:facing,span:len/n,def:i.id}))
  const cost=Object.fromEntries(Object.entries(price).map(([k,val])=>[k,val*n]))
  if(!issue&&(phase||!linear)){
- for(let t of parts){
- issue=obstruction(s,p,t)
- if(issue)break
- }
- if(!issue)for(let k in cost)if(p.stock[k]<cost[k]){issue='Need '+Math.ceil(cost[k]-p.stock[k])+' '+k;break}
+  for(const t of parts){
+   issue=obstruction(s,p,t)
+   if(issue)break
+  }
+  if(!issue)for(const k in cost)if(p.stock[k]<cost[k]){issue='Need '+Math.ceil(cost[k]-p.stock[k])+' '+k;break}
  }
  return {parts,cost,a:origin,b,phase,hint:linear?(phase?'Click to build':'Choose start'):'Click to build',issue}
 }
+function onRuin(s,p,a){
+ return s?.things.some(b=>b.kind==='ruin'&&b.dead&&!b.gone&&b.hp<=0&&b.team===p.id&&b.def===a.def&&
+  b.angle===a.angle&&span(b)===a.span&&b.x===a.x&&b.z===a.z)
+}
+// Verify actual geometry, independently of any cached endpoints or bill.
+// The front of a flipped plan can face either way along the same run.
+export function validWallRun(i,parts,s,p){
+ if(!isFort(i)||!Array.isArray(parts)||!parts.length||parts.length>12)return false
+ const a=parts[0],n=parts.length
+ if(!a||![a.x,a.z,a.angle,a.span].every(Number.isFinite)||a.def!==i.id)return false
+ const len=n*a.span
+ // Existing saves and scenario towers can leave a nonstandard gap.
+ if(n===1&&len>=3.96-epsilon&&len<=8.4+epsilon&&onRuin(s,p,a))return true
+ if(!isLine(i))return n===1&&Math.abs(len-standardSpan)<epsilon
+ if(len<4-epsilon||len>68+epsilon||n!==sections(i,len))return false
+ if(n===1)return true
+ const second=parts[1]
+ if(!second)return false
+ const step=dist(at(a,a.span),second)<epsilon?a.span:-a.span
+ for(let k=1;k<n;k++){
+  const t=parts[k]
+  if(!t||t.def!==i.id||t.angle!==a.angle||t.span!==a.span||
+     !Number.isFinite(t.x)||!Number.isFinite(t.z)||dist(t,at(a,k*step))>=epsilon)return false
+ }
+ return true
+}
+// Roads can pass through a friendly gate. Clip the centreline to the
+// gatehouse depth and check it stays inside the same opening as roadPlan.
+export function wallRoadIssue(b,road,p){
+ if(!crossesLot(wallPlot(b),road))return
+ if(!isGate(items[b.def])||b.team!=null&&b.team!==p.id||b.locked||b.site||road.team!=null&&road.team!==p.id)return 'Route through an open friendly gate'
+ const c=Math.cos(b.angle),sn=Math.sin(b.angle)
+ const z=t=>(t.x-b.x)*sn+(t.z-b.z)*c
+ const x=t=>(t.x-b.x)*c-(t.z-b.z)*sn
+ const a=z(road.a),dz=z(road.b)-a,depth=width(b)+road.width/2
+ if(Math.abs(dz)<epsilon)return 'Aim at the centre of the gate'
+ const t1=clamp((-depth-a)/dz,0,1),t2=clamp((depth-a)/dz,0,1)
+ const left=x(road.a),dx=x(road.b)-left
+ if(Math.max(Math.abs(left+t1*dx),Math.abs(left+t2*dx))>1.1+epsilon)return 'Aim at the centre of the gate'
+}
 export function obstruction(s,p,b,ignore){
- const endsB=ends(b),{size}=s.map
- for(const v of vents(s.map))if(clearance(b,v)<v.core||dist(ladder(b),v)<v.core)return 'Volcanic crater'
- for(let t of [b,...endsB]){
- if(t.x<2.4||t.z<2.4||t.x>size-2.4||t.z>size-2.4)return 'Outside the realm'
- if(Math.abs(t.x-s.map.river(t.z))<s.map.half(t.z)+width(b)+.7||s.map.dry?.(t.x,t.z,width(b)+.2)===false)return 'Keep walls on dry ground'
- if(Math.abs(s.map.land(t.x,t.z)-s.map.land(b.x,b.z))>.98)return 'Slope too steep'
+ if(![b.x,b.z,b.angle,span(b)].every(Number.isFinite)||span(b)<=0)return 'Choose a wall position'
+ const lot=wallPlot(b),m=s.map,center=m.land(b.x,b.z),access=ladder(b)
+ const issue=terrainIssue(m,items[b.def],lot)
+ if(issue)return issue
+ if(vents(m).some(v=>dist(access,v)<v.core))return 'Volcanic crater'
+ for(const t of [...ends(b),...corners(lot)]){
+  if(t.x<1||t.z<1||t.x>m.size-1||t.z>m.size-1)return 'Outside the realm'
+  // A hillside citadel can reuse the foundation beneath its exact rubble.
+  if(Math.abs(m.land(t.x,t.z)-center)>.98&&!onRuin(s,p,b))return 'Slope too steep'
  }
- for(let v of s.things)if(v!==ignore&&v.hp>0&&v.kind==='b'&&dist(b,v)<19){
- if(isWall(v)){
- let connected=v.team===p.id&&!!link(b,v)
- if(connected){if(dist(v,b)<(span(v)+span(b))*.33)return 'Corner too sharp';continue}
- if([b,...endsB].some(t=>clearance(v,t)<width(b)-.02)||[v,...ends(v)].some(t=>clearance(b,t)<width(v)-.02))return 'Join the end of an existing wall'
- }else{
-  const lot=existingPlot(s,v)
-  if(lot?tooClose(lot,wallPlot(b)):clearance(b,v)<v.r+.25)return 'Blocked by '+items[v.def].title
+ if(Math.abs(access.x-m.river(access.z))<m.half(access.z)+.35)return 'Keep the ladder on dry ground'
+ if(s.sites?.some(a=>!a.salvage&&pointGap(lot,a)<a.r+.4))return 'Keep the ancient site clear'
+ if(s.roads?.some(r=>wallRoadIssue(b,r,p)))return 'Aim a gate at the road centre'
+ for(const v of s.things)if(v!==ignore&&v.hp>0&&v.kind==='b'&&dist(b,v)<19){
+  if(isWall(v)){
+   if(v.team===p.id&&link(b,v)){
+    if(dist(v,b)<(span(v)+span(b))*.33)return 'Corner too sharp'
+    continue
+   }
+   if(plotGap(lot,wallPlot(v))<.44-epsilon)return 'Join the end of an existing wall'
+  }else{
+   const other=existingPlot(s,v)
+   if(other?tooClose(lot,other):pointGap(lot,v)<v.r+.36)return 'Blocked by '+items[v.def].title
+  }
  }
- }
- for(let t of s.nodes)if(t.type!=='wood'&&t.amount>0&&Math.abs(b.x-t.x)<8&&clearance(b,t)<t.r-.12)return 'Clear the resources first'
+ for(const t of s.nodes)if(t.type!=='wood'&&t.amount>0&&touchesNode(lot,t))return 'Clear the resources first'
 }
 export function ladder(b){
- const round=tower(b)
- return {...at(b,round?-1.26:-.31*span(b),round?width(b)+.31:1.65),id:'ladder:'+b.id}
+ const round=tower(b),gate=items[b.def]===B[45]
+ const x=round?-1.26:-Math.max(gate?1.615:0,.31*span(b))
+ return {...at(b,x,width(b)+(round?.31:.6)),id:'ladder:'+b.id}
 }
 const floor=(s,v)=>Math.max(.02,s.map.land(v.x,v.z))
 const surface=(s,b)=>floor(s,b)+deckHeight(items[b.def])
@@ -165,6 +243,16 @@ function path(s,a,b){
  }
  return null
 }
+// A tight turn can bury a ladder in the adjoining tower. Keep the requested
+// seat, but use the nearest connected clear ladder and walk the parapet.
+function accessDeck(s,b){
+ function clear(deck){
+  const q=ladder(deck)
+  return !s.things.some(w=>w!==deck&&isReady(w)&&Math.abs(w.x-q.x)<9&&clearance(w,q)<.36)
+ }
+ if(clear(b))return b
+ return join(s,b).find(clear)||b
+}
 function stand(s,u,b){
  u.phase='watch';u.task='rampart';u.angle=facing(b,u.slot);u.action='watch';u.wallAt=b.id;u.lift=onTop(s,b,u);u.route=null
  u.watchUntil=s.time+1+(u.id%6)*.5
@@ -177,12 +265,13 @@ export function postUnit(s,u,b,now=false){
  const full=garrison(s,b),k=placeOrder(b).find(k=>!full.some(v=>v.slot===k))
  if(k===undefined)return false
  const here=u.post&&u.phase!=='approach'?u.wallAt||u.post:0
- const cross=here?path(s,s.index.get(here),b):null
- if(here&&!cross)return false
+ const entry=here?s.index.get(here):now?b:accessDeck(s,b)
+ const route=here||entry!==b?path(s,entry,b):null
+ if(here&&!route)return false
  delete u.stoodDown
  delete u.tradeOrder
  s.paths?.delete(u.id)
- Object.assign(u,{task:'rampart',post:b.id,wallAt:here,slot:k,deckLayout:deckLayout(b),target:0,enemy:0,goal:null,route:cross,progress:0,path:null,after:null,mark:0,phase:cross?'cross':'approach',postSince:s.time,postDistance:dist(u,ladder(b)),patrol:true})
+ Object.assign(u,{task:'rampart',post:b.id,wallAt:here,slot:k,deckLayout:deckLayout(b),target:0,enemy:0,goal:null,route,progress:0,path:null,after:null,mark:0,phase:here?'cross':'approach',postSince:s.time,postDistance:dist(u,ladder(entry)),patrol:true})
  if(now){seat(s,b,u);stand(s,u,b)}
  return true
 }
@@ -203,7 +292,11 @@ export function unpost(u){
 export function leaveWall(s,u,t,attackMove=false){
  if(!u.post)return false
  if(u.phase==='approach'){unpost(u);return false}
- if(u.phase==='cross'){u.post=u.wallAt;u.route=null}
+ if(u.phase==='cross'||u.phase==='rise'&&u.wallAt){u.post=u.wallAt;u.route=null}
+ if(u.phase!=='down'&&u.phase!=='exit'&&u.phase!=='rise'){
+  const b=s.index.get(u.post),exit=isReady(b)&&accessDeck(s,b)
+  if(exit&&exit!==b){u.route=path(s,b,exit);u.post=exit.id}
+ }
  u.slot=null
  if(u.phase!=='down')u.phase=u.phase==='rise'?'down':'exit'
  u.after=t?{id:t.id||0,x:t.x,z:t.z,attackMove}:null;u.enemy=0;u.mark=0
@@ -248,8 +341,15 @@ export function wallTick(s,p,u,dt,walk,order,fire,canFight=(s,u,v)=>u.team!==v.t
  const b=s.index.get(u.post)
  if(!isReady(b)||b.team!==u.team){drop(s,u);return}
  if(u.phase!=='exit'&&u.phase!=='down'&&u.deckLayout!==deckLayout(b))adjustPosts(s,b)
- const a=ladder(b),h=onTop(s,b,a)
- const busy=()=>s.things.some(v=>v.post===b.id&&v.hp>0&&v!==u&&['rise','down','mount'].includes(v.phase)&&dist(v,a)<1.36)
+ const entering=u.phase==='approach'||u.phase==='rise'
+ let entry=entering&&u.route?.length?s.index.get(u.route[0].from):b
+ if(!isReady(entry)||entry.team!==u.team){
+  if(u.phase==='rise'){drop(s,u);return}
+  entry=accessDeck(s,b)
+  u.route=entry===b?null:path(s,entry,b)
+ }
+ const a=ladder(entry),h=onTop(s,entry,a)
+ const busy=()=>s.things.some(v=>(v.wallAt||v.post)===entry.id&&v.hp>0&&v!==u&&['rise','down','mount'].includes(v.phase)&&dist(v,a)<1.36)
  if(u.phase==='approach'){
  if(dist(u,a)>.66){
  walk(s,p,u,a,dt,.56)
@@ -261,14 +361,14 @@ export function wallTick(s,p,u,dt,walk,order,fire,canFight=(s,u,v)=>u.team!==v.t
  return
  }
  if(busy())return
- u.phase='rise'
+ u.phase='rise';u.wallAt=entry.id
  }
  if(u.phase==='rise'||u.phase==='down'){
  const up=u.phase==='rise'
  if(dist(u,a)>.05){stepTo(u,a,dt*u.spd*(1+packStats(u,s.time).speed));return}
- u.x=a.x;u.z=a.z;u.angle=b.angle+Math.PI;u.action='climb'
+ u.x=a.x;u.z=a.z;u.angle=entry.angle+Math.PI;u.action='climb'
  u.lift=clamp((u.lift||0)+(up?1:-1)*1.65*dt,0,h)
- if(up&&u.lift>=h){u.phase='mount';u.wallAt=b.id}
+ if(up&&u.lift>=h){u.phase=u.route?.length?'cross':'mount';u.wallAt=entry.id}
  if(!up&&u.lift<.001){
  const next=u.after
  unpost(u)
@@ -286,17 +386,17 @@ export function wallTick(s,p,u,dt,walk,order,fire,canFight=(s,u,v)=>u.team!==v.t
  }
  return
  }
- if(u.phase==='exit'){
- if(busy()&&dist(u,a)<1.45)return
- if(deckStep(b,u,a,dt*u.spd*(1+packStats(u,s.time).speed)))u.phase='down'
- u.lift=onTop(s,b,u);return
- }
- if(u.phase==='cross'&&u.route?.length){
+ if((u.phase==='cross'||u.phase==='exit')&&u.route?.length){
  const t=u.route[0],w=s.index.get(t.from),v=s.index.get(t.to)
  if(!isReady(w)||!isReady(v)||w.team!==u.team||v.team!==u.team){drop(s,u);return}
  if(deckStep(w,u,t,dt*u.spd*(1+packStats(u,s.time).speed))){u.wallAt=t.to;u.route.shift()}
  u.lift=surface(s,w)+(surface(s,v)-surface(s,w))*clamp(1-dist(u,t)/1.35,0,1)-floor(s,u)
  return
+ }
+ if(u.phase==='exit'){
+ if(busy()&&dist(u,a)<1.45)return
+ if(deckStep(b,u,a,dt*u.spd*(1+packStats(u,s.time).speed)))u.phase='down'
+ u.lift=onTop(s,b,u);return
  }
  if(u.phase==='mount'||u.phase==='cross'){
  if(deckStep(b,u,slotPos(b,u.slot),dt*u.spd*(1+packStats(u,s.time).speed)))stand(s,u,b)
@@ -320,9 +420,4 @@ export function wallTick(s,p,u,dt,walk,order,fire,canFight=(s,u,v)=>u.team!==v.t
  if(deckStep(b,u,slotPos(b,u.slot,dx),dt*1.03)){u.patrolStep=!u.patrolStep;u.watchUntil=s.time+2+u.id%5*.57;u.angle=facing(b,u.slot)}
  }else u.angle=facing(b,u.slot)
 }
-export function gateTick(s,b,dt){
- const active=!b.locked&&s.things.some(u=>u.kind==='u'&&u.hp>0&&u.team===b.team&&(!u.post||u.phase==='approach')&&dist(b,u)<4.4&&Math.abs((u.x-b.x)*Math.cos(b.angle)-(u.z-b.z)*Math.sin(b.angle))<1.53)
- const prior=b.open||0
- b.open=clamp(prior+dt*(active?1.45:-1.12),0,1)
- if((active&&prior===0)||(!active&&prior===1))s.gateSound={t:s.time,x:b.x,z:b.z}
-}
+export {gateTick,setGateMode} from './gate-control.js'

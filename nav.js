@@ -592,3 +592,11 @@ export function formationGround(s,slots){
   return true
  }
 }
+
+// Zero denotes occupied terrain. Other IDs identify connected walkable
+// areas for this team, respecting locked gates and neutral walls.
+export function accessCell(s,team,x,z){
+ if(x<.5||x>s.map.size-.5||z<.5||z>s.map.size-.5)return 0
+ const nav=teamNav(s,team)
+ return zone(nav,nav.cell(x,z))
+}

@@ -1,5 +1,6 @@
 import {clanLevy,deployRaider} from './clan-growth.js'
 import {protectedRealm} from './viking-peace.js'
+import {solidStone,stoneStops} from './stone-combat.js'
 import {B,items,main,warrior,by,dist,clamp} from './world.js'
 import {launchRaid,sailRaid,fitShip} from './longships.js'
 import {YEAR} from './caldera.js'
@@ -226,7 +227,7 @@ export function endRaids(s,message,p=s.vikings){
 // The landing party approaches the next living realm on a rotating bearing.
 // No troops spawn behind a starting citadel, inside a free city or in water.
 const objective=(s,id)=>s.things.find(v=>v.team===id&&v.hp>0&&!v.site&&
- (s.cfg.mode==='regicide'?v.royal:v.def===main.id))
+ (s.cfg.mode==='regicide'?v.royal&&!v.refuge||v.sheltering:v.def===main.id))
 function landing(s,p,home,count){
  const m=s.map,near=v=>Math.abs(v.x-home.x)<89&&Math.abs(v.z-home.z)<89
  const things=s.things.filter(v=>v.hp>0&&near(v))
@@ -320,9 +321,9 @@ function march(s,u,order){
  if(isWall(blocker)&&blocker.team===goal.team)return
  let target=goal,score=Infinity,danger
  for(const v of s.things){
-  if(v.team<0||v.hp<=0||s.players[v.team].dead||protectedRealm(s,clan,v.team))continue
+  if(v.team<0||v.refuge||v.hp<=0||s.players[v.team].dead||protectedRealm(s,clan,v.team))continue
   const gap=dist(u,v)-v.r
-  if(v.team!==goal.team&&gap>6)continue
+  if(v.team!==goal.team&&gap>6||stoneStops(u,v))continue
   const fighter=v.kind==='u'&&!items[v.def].civ
   if(gap>(archer?18:fighter?10:6))continue
   if(fighter&&gap<4)danger=v
@@ -446,7 +447,7 @@ export function vikingHit(s,u,v,damage,strike,launch){
  const melee=meleeBuff(p,u)
  if(!i.siege&&!i.ship&&!i.civ)damage+=mods.ironDamage||0
  if(melee&&mods.leikr)damage*=1.15
- if(melee&&v.kind==='b'&&mods.forester)damage+=5
+ if(melee&&v.kind==='b'&&mods.forester&&!solidStone(v))damage+=5
  if(u.charging&&(u.chargeEnd??u.skillUntil)>s.time&&infantry(u)){
   u.charging=false;u.skillUntil=Math.max(u.furyUntil||0,s.time+.35)
   damage*=1+(u.viking==='berserk'?.6:.15)+(mods.turnshoes?.2:0)

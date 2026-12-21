@@ -4,12 +4,14 @@ import {burgh} from './burgh.js'
 import * as T from 'three'
 import {cityBuilding} from './cityModels.js'
 import {armsShopModel} from './armsShopModel.js'
+import {royalRefugeModel} from './royal-refuge-model.js'
 import {vikingHall} from './vikingHall.js'
 import {charterHall} from './charterHall.js'
 import {rural} from './rural.js'
 import {estate} from './estate.js'
 import {potatoField,potatoAnimation} from './potato-field.js'
 import {buildingScale} from './scale.js'
+import {towerDeck} from './tower-deck.js'
 import {layStone,layClay} from './masonry.js'
 import {prepareMasonryScans,masonryFinish} from './masonryScans.js'
 
@@ -229,7 +231,7 @@ function clothSurface(){
  clothDepth.onBeforeCompile=flutter
  return cloth
 }
-function makeModel(item,era,nation,color,seat,keep,attachment,stones,crop){
+function makeModel(item,era,nation,color,seat,keep,attachment,stones,crop,deck=0,occupied=false){
  const n=item.n, key=item.x, set=item.s, look=(re)=>re.test(n)
  const east=(set!=='asiaset'&&/Egypt|Persia|Caliphate|India/.test(nation))||set==='sahelset'
  const slav=/^(Rus|Ukraine|Russia)$/.test(nation)||set==='russet'
@@ -1375,6 +1377,19 @@ function makeModel(item,era,nation,color,seat,keep,attachment,stones,crop){
     }
    })
   })
+  if(deck){
+   // Remove the spire to expose an oak gun platform. Keep its opening
+   // clear across the whole traverse, with the pole on a rear merlon.
+   ring(6.11,2.1,.14,2.1,oak,WO,N)
+   for(let i=0;i<N;i++)local(0,6.25,0,i*step,()=>{
+    box(0,0,1.88,1.24,.177,.167,walnut,WO)
+    box(0,.177,1.88,.59,.22,.21,oak,WO)
+    box(0,.396,1.88,.63,.054,.237,brass)
+   })
+   pennant(sn(3*step)*1.88,6.61,cs(3*step)*1.88,2.5)
+   group.userData.gunDeck=deck/6.25
+   return
+  }
   // Diamond copper shingles laid in staggered rows on each facet.
   const palette=['#bd7051','#c1875b','#9c5037','#e39a63','#6e998d','#59998f','#864838']
   const rim=2.239,rise=3.12,rows=9,width=rim*sn(step*.5),depth=rim*cs(step*.5)
@@ -1400,21 +1415,33 @@ function makeModel(item,era,nation,color,seat,keep,attachment,stones,crop){
   ring(9.42,.155,.095,.193,gold,BL,N)
   ring(9.511,.193,.13,.078,brass,BL,N)
   ring(9.63,.085,.528,0,gold,BL,N)
+  // Seat the staff in the timber ring below the overhanging copper eave.
+  pennant(1.87,6.17,-.36,2.44)
  }
  function watch(x=0,z=0,w=2.6,h=4.6,flag=true){
   if(n==='Outpost'&&!east&&!asian&&!slav&&!norway)return borderOutpost()
+  const post=w*(deck?.512:.46)
   for(let a=0;a<4;a++)local(x,0,z,a*pi/2,()=>{
    box(w*.39,-.27,w*.39,.24,h+.56,.24,wood,WO)
    for(let s of [-1,1])beam([s*w*.393,.33,w*.383],[-s*w*.393,h-.14,w*.383],.173,oak)
    box(0,h*.44,w*.39,w,.164,.174,wood,WO)
-   box(w*.46,h,w*.46,.127,1.74,.127,wood,WO)
-   box(0,h,w*.48,w,.69,.119,oak,WO)
-   box(0,h+.66,w*.49,w+.17,.128,.16,wood,WO)
+   box(post,h,post,.127,deck?.66:1.74,.127,wood,WO)
+   box(0,h,w*.48,w,deck?.31:.69,.119,oak,WO)
+   box(0,h+(deck?.29:.66),w*.49,w+.17,.128,.16,wood,WO)
   })
   box(x,h-.21,z,w+.15,.23,w+.15,wood,WO)
-  hanging(x,h+.68,z+w*.51,.77,1.2)
+  hanging(x,h+(deck?.33:.68),z+w*.51,.77,1.2)
+  if(deck){
+   for(let j=-5;j<=5;j++)box(x,h+.019,z+j*w/11,w,.071,w*.089,j%3?oak:'#b27943',WO)
+   pennant(x+post,h+.56,z-post,2.26)
+   group.userData.gunDeck=deck/(h+.09)
+   return
+  }
   hip(x,h+1.64,z,w,w,w*.45,norway?thatch:tile,.03,wood,.29)
-  if(flag)pennant(x,h+1.58+w*.45,z,1.56)
+  if(flag){
+   if(towerDeck(item))pennant(x+post,h+1.65,z-post,2.49)
+   else pennant(x,h+1.58+w*.45,z,1.56)
+  }
  }
  function barracks(){
   const archers=look(/Archery|archery/),horse=look(/stable|Stable|pasture|Stud Farm/),tower=key==='barracks1'||key==='barracks2'
@@ -3595,7 +3622,8 @@ function makeModel(item,era,nation,color,seat,keep,attachment,stones,crop){
   const level=Math.max(1,Math.min(4,era))
   const build=keep==='byzantine'?byzantineCenter:byzantineBarracks
   build({...northKit,PL,TI,CI,BR,gable,bouquet,chimney,paving,crest,oval,fence},level)
- }else if(item.artKey==='armsShop')armsShopModel({...northKit,PL,BR,bouquet,oval,pad})
+ }else if(item.artKey==='royalRefuge')royalRefugeModel({...northKit,glazing},occupied)
+ else if(item.artKey==='armsShop')armsShopModel({...northKit,PL,BR,bouquet,oval,pad})
  else if(item.civic)cityBuilding(item.civic,{...northKit,PL,TI,CI,BR,gable,bouquet,chimney,paving,crest})
  else if(district)burgh(item,keep.slice(6),{...northKit,PL,TI,CI,BR,bouquet,fence,oval,clockFace,fleche})
  else if(viking)vikingHall(keep.slice(7),northKit,attachment,stones)
@@ -3626,6 +3654,16 @@ function makeModel(item,era,nation,color,seat,keep,attachment,stones,crop){
  else if(look(/^Market|market$|Trading post/))market()
  else if(look(/Farm field/))field()
  else if(look(/Watchtower|Outpost|watchtower/))watch()
+ else if(n==='Tower'&&towerDeck(item)){
+  turret(0,0,3.6,6,east&&!deck?'dome':'crenels')
+  if(deck){
+   // A planked bearing bed sits inside the original stone parapet.
+   for(let j=-5;j<=5;j++)box(0,6.025,j*.297,3.26,.075,.292,j%3?oak:'#b27943',WO)
+   for(const side of [-1,1])hanging(side*1.1,4.14,1.888,.62,1.12)
+   group.userData.gunDeck=deck/6.1
+  }
+  pennant(1.72,east&&!deck?6:6.18,-1.72,deck?2.36:2.86)
+ }
  else if(look(/^Tower$|Wall tower|chain tower/))turret(0,0,3.6,6,east?'dome':'crenels',true)
  else if(look(/Storehouse|Granary|Bakery|Lumber|Sawpit|Woodcutter|Bloomery|Hunting|Weaver|Tailor|Tannery|Cobbler|Malthouse|Brewery|Tavern|workshop|Forge|Armoury|Gem cutter|Infirmary|Apothecary|Mercenary|Courthouse|Royal Road|Brewhouse|Guildhall|Tithe barn|smithy/i))workshop()
  else if(!cottageDone)home()
@@ -3734,7 +3772,7 @@ function construction(g,progress){
  stage.scale.y=Math.min(1,.38+.77*rise)/rise
 }
 let potatoTemplate
-export function building(item,era=1,nation='France',color='#2a6dab',seat=0,keep='',attachment='',stones=0,crop=''){
+export function building(item,era=1,nation='France',color='#2a6dab',seat=0,keep='',attachment='',stones=0,crop='',armed=false,sheltering=false){
  const scans=!!prepareMasonryScans()
  if(!material){
   material=new T.MeshStandardMaterial({map:atlas(),vertexColors:true,side:T.DoubleSide,roughness:.83,metalness:.015})
@@ -3763,14 +3801,16 @@ export function building(item,era=1,nation='France',color='#2a6dab',seat=0,keep=
  }
  seat=/^Main building/.test(item.n)?(seat===2?2:seat===1?1:0):0
  keep=keep||''
- const id=[item.s,item.n,era,nation,color,seat,keep,attachment,stones].join('|')
+ const deck=armed&&!keep?towerDeck(item):0
+ const occupied=item.artKey==='royalRefuge'&&!!sheltering
+ const id=[item.s,item.n,era,nation,color,seat,keep,attachment,stones,deck,occupied].join('|')
  if(!cache.has(id)){
   if(cache.size>=128){
    const old=cache.keys().next().value
    cache.get(old).children.forEach(m=>m.geometry.dispose())
    cache.delete(old)
   }
-  cache.set(id,makeModel(item,era,nation,color,seat,keep,attachment,stones))
+  cache.set(id,makeModel(item,era,nation,color,seat,keep,attachment,stones,crop,deck,occupied))
  }
  const g=cache.get(id).clone(),moving=g.children.filter(m=>m.name!=='masonry')
  g.userData.scaffold=progress=>construction(g,progress)

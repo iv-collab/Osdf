@@ -1,5 +1,6 @@
 import {fortAssembly} from './fortmodel.js'
 import {engineMount} from './engine-mount.js'
+import {B} from './world.js'
 export {engineMount}
 
 const sides=[-1,1],tau=Math.PI*2
@@ -88,7 +89,49 @@ function workshop(g,kind,ammo,rise,external){
    face(ice?'#ccfcff':fire?'#ffc03d':steel,point(a,1.04,.08),point(b,1.04,.08),point(b,.85,.774),point(a,.85,.774),IRON,.65,1,glow)
   }
  }
- if(kind==='ballista'){
+ if(kind==='springald'){
+  // The tower's short torsion bow has inward arms. Keep its swept
+  // radius under 90 cm so that guards can pass on either side.
+  for(const s of sides){
+   const x=s*.27
+   for(const k of sides)beam([x,.351,.415*k],[x,.887,0],.106,elm)
+   box(x,.801,0,.158,.092,.258,iron)
+   bolt(x,.851,.132,.052,gold)
+  }
+  box(0,.801,0,.792,.092,.111,oak,OAK)
+  finish('pivot')
+  // An iron-bound rectangular yoke surrounds the two skeins. The rail
+  // and windlass recoil with it while the swivel below stays planted.
+  box(0,-.17,-.017,.222,.145,1.219,dark,OAK)
+  for(const s of sides){
+   box(s*.083,-.033,-.027,.047,.05,1.222,brass)
+   const x=s*.601
+   beam([x,-.183,.332],[s*.094,-.137,-.438],.084,elm)
+   box(x,-.25,.297,.148,.516,.189,oak,OAK)
+   for(const y of [-.22,.19])box(x,y,.297,.176,.093,.198,iron)
+   for(let j=0;j<7;j++)tube(s*.471,-.154+.05*j,.297,.094,.051,.094,j%2?wire:bone,IRON,8)
+   beam([s*.471,.033,.297],[s*.259,.033,0],.088,dark)
+   tube(s*.259,-.036,0,.052,.129,.054,brass)
+   box(s*.166,-.191,-.548,.067,.185,.134,iron)
+   box(s*.327,-.216,-.551,.048,.221,.053,oak,OAK)
+  }
+  for(const y of [-.23,.188]){
+   box(0,y,.297,1.461,.084,.162,elm,OAK)
+   box(0,y+.016,.382,1.087,.053,.019,team)
+   for(const s of sides)bolt(.466*s,y+.04,.398,.045,gold)
+  }
+  box(0,-.101,-.548,.697,.07,.07,brass)
+  finish('rail')
+  for(const s of sides)beam([s*.259,.033,0],[0,.033,-.546],.021,bone,IRON)
+  finish('cord')
+  box(0,.014,-.006,.052,.047,1.092,end,OAK)
+  for(const s of sides){
+   face(team,[0,.034,-.518],[.093*s,.033,-.55],[.067*s,.033,-.34],[0,.034,-.298])
+   face(steel,[.105*s,.034,.467],[0,.031,.778],[0,.122,.525],null,IRON)
+   face(iron,[.105*s,.034,.467],[0,-.056,.525],[0,.031,.778],null,IRON)
+  }
+  finish('payload')
+ }else if(kind==='ballista'){
   for(const s of sides){
    const x=.269*s
    for(const k of sides){
@@ -183,7 +226,8 @@ function workshop(g,kind,ammo,rise,external){
 }
 
 export function engineModel(u,color){
- const kind=u.emplacement,ammo=kind==='oil'?'oil':u.ammo||'iron'
+ const builtIn=u.def===B[51].id&&!u.emplacement
+ const kind=builtIn?'springald':u.emplacement,ammo=builtIn?'iron':kind==='oil'?'oil':u.ammo||'iron'
  const {x,y,z,rise}=engineMount(u),external=x>0
  const key=[kind,ammo,rise,external].join(':')
  const model=fortAssembly(key,color,g=>workshop(g,kind,ammo,rise,external))

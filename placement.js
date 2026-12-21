@@ -1,3 +1,4 @@
+import {stoneKit,stonePart} from './stone-kit.js'
 import {lotSize} from './lot-sizes.js'
 import {isLine,isFort} from './walls.js'
 import {B} from './world.js'
@@ -21,6 +22,7 @@ export function updateSite(s,ui,hud,pic,paused){
   if(!issue&&plan===B[8]){let n=fieldsNear(s,{...q,team:0},B[7]).length;hint=n+' farm'+(n===1?'':'s')+' within 10 m'}
   if(!issue&&linear)hint=ui.line.parts.reduce((sum,v)=>sum+v.span,0).toFixed(1)+' m · '+many+' section'+(many===1?'':'s')
  }
+ if(!issue&&stoneKit(plan))hint=!ui.placed?'Choose a stone wall or an open end':ui.line?.refit?'Fit to wall · Keep guards':'Extend with a new section'
  if(hazard)hint='Lava zone · '+s.map.volcano.r+' m radius'
  const lot=lotSize(plan),grid=root.querySelector('[data-act=snapPlan]'),fit=root.querySelector('[data-act=fitPlan]')
  grid.hidden=fit.hidden=!lot
@@ -29,15 +31,17 @@ export function updateSite(s,ui,hud,pic,paused){
  if(grid.textContent!==label)grid.textContent=label
  fit.disabled=!ui.placed||!q
  const rotate=root.querySelector('[data-act=rotatePlan]')
+ rotate.hidden=!!ui.line?.refit
  const action=linear?(ui.flip?'Flipped':'Flip'):'Rotate'
  if(rotate.textContent!==action){rotate.textContent=action;rotate.dataset.tip=linear?'Reverse the ladder side':'Turn 45°';rotate.setAttribute('aria-label',rotate.dataset.tip)}
  root.querySelector('[data-act=resetLine]').hidden=!linear||!ui.start
  root.querySelector('.commit').disabled=!ui.placed||!q||!!issue
  const status=root.querySelector('.siteCost')
  if(!status.hasAttribute('aria-live'))status.setAttribute('aria-live','polite')
+ const width=stonePart(plan)?(plan===B[51]?'3.9':'2.4')+' m wide':''
  const key=[plan.id,price,hint,paused].join('/')
  if(status.dataset.last!==key){
   status.dataset.last=key
-  status.innerHTML=pic(plan)+'<div><b>'+esc(plan.title)+(lot?' <em>'+lot.w+' × '+lot.d+' m</em>':'')+'</b><small>'+esc(price)+'</small></div><strong class="'+(issue||hazard?'blocked':ui.placed?'ready':'')+'">'+esc(hint)+(paused?' · Paused':'')+'</strong>'
+  status.innerHTML=pic(plan)+'<div><b>'+esc(plan.title)+(lot?' <em>'+lot.w+' × '+lot.d+' m</em>':width?' <em>'+width+'</em>':'')+'</b><small>'+esc(price)+'</small></div><strong class="'+(issue||hazard?'blocked':ui.placed?'ready':'')+'">'+esc(hint)+(paused?' · Paused':'')+'</strong>'
  }
 }

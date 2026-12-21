@@ -36,7 +36,7 @@ export function repairPlan(s,target){
   return plan('rebuild',cost,issue)
  }
  if(target.kind!=='b'||target.dead||!(target.hp>0))return plan('',{},'Building no longer available')
- if(target.site)return plan('finish')
+ if(target.site||target.wallWork)return plan('finish')
  if(target.up>0)return plan('upgrade')
  // Repairs use wood gradually at the ordinary rate of 36 base HP per
  // wood. A short supply allows partial repairs. Fire crews can always douse.
@@ -51,7 +51,7 @@ function rebuild(s,p,old,hands){
  let result
  if(isFort(i)){
   const point=wallPart(old)
-  result=lineBuild(s,p,i,{parts:[point],a:point},hands)
+  result=lineBuild(s,p,i,{parts:[point],a:point,rebuild:old.id},hands)
   if(Array.isArray(result))result=result[0]
  }else result=build(s,p,i,old.x,old.z,old.angle,hands)
  if(typeof result==='string')return result
@@ -80,7 +80,7 @@ export function repairOrder(s,target,group){
   const fresh=hands.filter(u=>u.target!==target.id||!['build','upgradeSite'].includes(u.task))
   if(fresh.length)order(s,fresh,target)
  }
- if(target.site||target.up>0)target.chosenCrew=true
+ if(target.site||target.wallWork||target.up>0)target.chosenCrew=true
  const count=hands.length
  return {count,target,note:label+' · '+count+(count===1?' villager assigned':' villagers assigned')}
 }

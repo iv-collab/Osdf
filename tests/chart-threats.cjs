@@ -20,7 +20,7 @@ test('Map watches angled gate ends, wall faces and building edges to the exact m
  const gate={...building(B[45],48,48),angle:Math.PI/2,span:12}
  const wall={...building(B[44],90,110),span:6}
  const house=building(B[1],145,153)
- const byGate=unit(1,48,48+6+20.75),byWall=unit(1,90,110-1.05-20.75),byHouse=unit(1,145+14.75,153)
+ const byGate=unit(1,48,48+6+20.75),byWall=unit(1,90,110-1.2-20.75),byHouse=unit(1,145+14.75,153)
  const s=fixture(gate,wall,house,byGate,byWall,byHouse)
  assert.deepEqual(counts(s),[0,2,1])
  byGate.z+=.01;byWall.z-=.01;byHouse.x+=.01

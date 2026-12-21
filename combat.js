@@ -1,4 +1,5 @@
 import {rangedBonuses,rangedFamily,rangedMatchup,rangedPriority,rangedCounter} from './ranged.js'
+import {stoneStops,onDeck,hasSpringald,springald} from './stone-combat.js'
 import {royalGlory} from './glory.js'
 import {items,rank} from './world.js'
 import {attackPower,cavalry} from './mounts.js'
@@ -26,7 +27,7 @@ export function attackTiming(u,t){
 }
 export function reachOf(u,p,w,dir,time=0){
  const ranged=u.range>4
- const base=u.post?(ranged?u.range+3:3):u.range
+ const base=onDeck(u)?(ranged?u.range+3:3):u.range
  if(!ranged)return base
  const shot=rangedBonuses(items[u.def],u,time)
  return base*(shot?.reach||1)*(w.rain?.8:w.kind==='Fog'?.7:w.kind==='Blizzard'?.5:1)*(items[u.def].role==='archer'&&p.nation==='England'?1.15:1)*(1+dir*.09*w.wind)
@@ -40,7 +41,7 @@ export function rangedTarget(s,p,u,canFight,hold=false){
  for(const v of s.things){
   if(v.team===u.team||!(v.hp>0)||v.hidden||v.embarked||v.dead||v.kind!=='u'&&(hold||v.kind!=='b'))continue
   const dx=v.x-u.x,d=Math.hypot(dx,v.z-u.z)-u.r-v.r
-  if(d>(dx===0?(left+right)*.5:dx<0?left:right)||!canFight(s,u,v))continue
+  if(d>(dx===0?(left+right)*.5:dx<0?left:right)||stoneStops(u,v)||!canFight(s,u,v))continue
   let score=d+(v.kind==='b'?6:0)-rangedPriority(family,items[v.def],v)
   if(score>=best)continue
   // Prefer a fresh target if friendly missiles in flight are already
@@ -88,6 +89,8 @@ export function describeFighter(s,u){
  const power=attackPower(u)*(rangedBonuses(i,u,s.time)?.damage||1)*(1+(u.wallDamage||0)/100)*(1+royalGlory(s,p))*(1+extra)*tradeBonus(p,u,'attack')*(1+k.attack)
  const own=u.atk>0
  const special=tag==='Work tools'?'Structures':tag
+ if(hasSpringald(u))return {power:springald.power,armour:'0 / 0',kind:'Springald',reach:springald.range+' m',
+  timing:springald.wind+' s draw · '+springald.cycle+' s cycle',edge:'+'+springald.navalBonus+' vs ships'}
  return {power,armour:[false,true].map(r=>+(protection(u,r)+k.armor+(u.gear||0)+(p.mods?.armor||0)+(r?u.seaArmor||0:0)).toFixed(1)).join(' / '),
   kind:own?items[u.def].siege?'Siege':u.range>4?'Ranged':'Melee':'Support',reach:(a===b?a:a+'–'+b)+' m',
   timing:t.wind.toFixed(1)+' s draw · '+t.cycle.toFixed(2)+' s cycle',

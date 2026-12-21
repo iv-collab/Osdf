@@ -8,14 +8,16 @@ const simulation=require('node:fs').readFileSync(path.join(root,'sim.js'),'utf8'
 const {outputFiles}=require('esbuild').buildSync({
  stdin:{resolveDir:root,contents:simulation+
   '\nexport {spawn,destroy,strike,warrior,worker,items,B,by,dist,isWall,clearance,hostile,canFight}'+
-  '\nexport {tradeOffers} from "./independent.js"'},
+  '\nexport {tradeOffers} from "./independent.js"'+
+  '\nexport {ledgerPage} from "./city-ledger.js"'+
+  '\nexport {boroughPanel} from "./borough.js"'},
  bundle:true,platform:'node',format:'cjs',write:false
 })
 const mod={exports:{}}
 Function('module','require',outputFiles[0].text)(mod,require)
 const {
  start,step,saveData,attach,spawn,destroy,strike,warrior,worker,items,B,by,dist,
- isWall,clearance,hostile,canFight,tradeOffers,order,contract
+ isWall,clearance,hostile,canFight,tradeOffers,order,contract,ledgerPage,boroughPanel
 }=mod.exports
 const cfg={mapScale:1,seed:574,defences:'none',realm:'city',front:0,nation:'France',rival:'Egypt',
  foes:1,era:1,biome:'valley',level:1,mode:'conquest',volcanoCount:0,vikingCount:0}
@@ -45,6 +47,74 @@ function until(s,success,n,reason){
  for(let j=0;j<n&&!success();j++)step(s)
  assert.ok(success(),reason+' at '+s.time+' seconds')
 }
+
+test('Both free cities reinforce every wall and post twelve separate ranged defenders',()=>{
+ const kinds=new Set()
+ for(const [mapScale,foes,era] of [[1,3,1],[1,1,2],[2,1,4],[2,1,8]]){
+  const s=start({...cfg,mapScale,foes,era,defences:'citadel'})
+  assert.equal(s.towns.length,2)
+  for(const t of s.towns){
+   const walls=locals(s,t).filter(isWall)
+   if(mapScale>1)assert.ok(walls.some(b=>b.id===t.innerGate))
+   for(const b of walls){
+    kinds.add(b.def)
+    assert.equal(b.max,+items[b.def].m.HP*2)
+    assert.equal(b.hp,b.max)
+   }
+   assert.equal(s.index.get(t.keepId).hp,t.wood?3600:5400)
+   const watch=guards(s,t).filter(u=>u.post)
+   assert.equal(watch.length,12)
+   assert.equal(new Set(watch.map(u=>u.post)).size,12)
+   assert.equal(t.plots.filter(q=>q.sentry).length,12)
+   assert.equal(watch.filter(u=>items[u.def].civic==='arbalist').length,6)
+   for(const u of watch){
+    assert.ok(u.sentry&&u.phase==='watch'&&u.sentryHome===u.post&&u.post===u.wallAt)
+    assert.ok(u.lift>1&&u.range>4&&!items[u.def].siege)
+    assert.ok(walls.some(b=>b.id===u.post))
+   }
+   const a=boroughPanel(s,t)
+   assert.ok(a.guards<=a.limit&&t.pop<=t.cap&&t.cap<=100)
+   assert.equal(a.guards,guards(s,t).length)
+   assert.equal(a.demand,a.population*.062+a.guards*.028)
+   assert.match(ledgerPage(s,t),/Sentries on watch · 12/)
+  }
+  // Only test the named nations, as other random rivals may have a wall bonus.
+  for(const b of s.things.filter(v=>(v.team===0||v.team===1)&&isWall(v)))assert.equal(b.max,+items[b.def].m.HP)
+ }
+ for(const id of [43,44,45,50,51,56])assert.ok(kinds.has(B[id].id))
+})
+
+test('The city watch keeps paid replacements and missing sentries distinct across loads',()=>{
+ const old=fixture(),city=old.towns[1],victim=guards(old,city).find(u=>u.sentry)
+ const home=victim.sentryHome
+ destroy(old,victim)
+ const s=reload(old),t=s.towns[1]
+ const replacements=()=>guards(s,t).filter(u=>u.sentryHome===home)
+ assert.equal(replacements().length,0)
+ assert.equal(t.borough.vacancies,1)
+ advance(s,30)
+ assert.equal(replacements().length,0)
+ until(s,()=>replacements().some(u=>u.phase==='watch'&&u.post===home),600,'The city should refill the lost post')
+ assert.equal(replacements().length,1)
+ assert.equal(t.borough.vacancies,0)
+ const saved=reload(s)
+ assert.equal(guards(saved,saved.towns[1]).filter(u=>u.sentry).length,12)
+})
+
+test('Loading a legacy watch preserves damage and does not create free sentries',()=>{
+ let s=fixture(),t=s.towns[0]
+ const lost=guards(s,t).filter(u=>u.post).slice(4)
+ s.things=s.things.filter(u=>!lost.includes(u))
+ for(const u of lost)delete t.plots.find(q=>q.id===u.post).sentry
+ const gate=s.index.get(t.frontGate),max=+items[gate.def].m.HP
+ gate.max=max;gate.hp=max/2
+ for(let j=0;j<2;j++){
+  s=reload(s);t=s.towns[0]
+  assert.equal(guards(s,t).filter(u=>u.post).length,4)
+  assert.equal(s.index.get(t.frontGate).max,max)
+  assert.equal(s.index.get(t.frontGate).hp,max/2)
+ }
+})
 
 test('A 10 m incursion allows local defence without declaring war on traders or the whole team',()=>{
  const s=fixture(),t=s.towns[0],p=s.players[0],wall=northWall(s,t),guard=guards(s,t)[0]
@@ -220,6 +290,7 @@ test('Quiet crews pay to rebuild the gate and market, pause under siege and resu
  assert.ok(tradeOffers(s,s.players[1],t).some(q=>!q.lock))
  for(const [old,b] of [[gate,g],[market,m]]){
   assert.equal(b.hp,b.max)
+  assert.equal(b.max,old.max)
   for(const key of ['def','x','z','angle','r','span'])assert.equal(b[key],old[key])
   assert.equal(locals(s,t).filter(u=>u.kind==='b'&&dist(u,b)<.01).length,1)
   assert.equal(t.plots.filter(q=>q.id===b.id).length,1)

@@ -14,7 +14,8 @@ import {vikingShip,isNorthShip} from './vikingShip.js'
 import {north,traits,galleryOrder} from './raven.js'
 import {cityArt} from './city-stills.js'
 import {byzantineArt} from './byzantine-stills.js'
-const stills={...baseArt,...royalStills,...obsidianStills,...ravenArt,...cityArt,...byzantineArt}
+import refugeArt from './assets/royal-refuge.png'
+const stills={royalRefuge:refugeArt,...baseArt,...royalStills,...obsidianStills,...ravenArt,...cityArt,...byzantineArt}
 import {animal} from './wildlife.js'
 import {fish} from './shoals.js'
 import {ico} from './ui.js'
@@ -72,6 +73,7 @@ for(const [key,def,title,copy] of [
  ['barracks',B[26],'Byzantine Barracks','Train infantry between twin watchtowers. The open colonnades lead from the practice yard to a tiled gallery.']
 ])plates.push({key,imperial:true,title,copy,index:plates.length,def,era:1,levels:4,unit:false,role:'Byzantine architecture'})
 plates.push({key:'armsShop',def:B[71],index:plates.length,era:1,levels:1,unit:false,title:B[71].title,role:'Military trade',copy:B[71].t})
+plates.push({key:'royalRefuge',def:B[72],index:plates.length,era:4,levels:1,unit:false,title:B[72].title,role:'Defence',copy:B[72].t+' In Era IV, select a completed refuge and choose Shelter. Choose Leave to return to the field.'})
 export const plateId=(plate,level=1)=>plate.key+(level>1?level:'')
 const make=(item,level)=>item.imperial?building(item.def,level,'Rome','#2067ba',2,item.key):item.viking?
  (item.ship?vikingShip('#b34832',item.viking==='ship'?6:0,item.viking):

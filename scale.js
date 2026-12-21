@@ -49,6 +49,7 @@ const sizes={
  'Sacred site':           [4.62,4.02],
  'Outpost':               [2.45,2.0],
  'Tower':                 [3.33,2.64],
+ 'Royal refuge':          [3.6,3.2],
  'Castle':                [7.54,6.85],
  'Star fort':             [8.14,7.53],
  'Watchtower':            [2.09,1.93],
@@ -169,11 +170,14 @@ export function storeyHeightFactor(i,u){
 const silhouette={
  'Watchtower':8.5, 'Tower':12.2, 'Outpost':10.3, 'Mill':8.9,
  'Gate / postern':7.5, 'Palisade gate':5.3, 'Wall tower':6.2,
- 'Castle':11.4, 'Main building / Manor':9.9, 'Village hall':13.3,
+ 'Royal refuge':6.2, 'Castle':11.4, 'Main building / Manor':9.9, 'Village hall':13.3,
  'Scholarium':13.3, 'Temple / Church / Mosque':10.6, 'Lighthouse':10,
  'Armoury':7.7, 'Siege workshop':7.8, 'Mercenary house':7.6,
  'Courthouse':7.2, 'Rail depot':9.5, 'Power station':9.4
 }
+// Right-hand pennants project past their support. Include the rotating
+// silhouette in camera framing only, leaving lots and collision unchanged.
+const flagRadius={'Watchtower':3.8,'Tower':5.8,'Outpost':4.5,'Wall tower':3.3}
 export function cameraExtent(i,v,height){
  let r=Math.max(v.r||.5,(v.span||0)/2),h=height
  if(v.kind==='b'){
@@ -182,7 +186,7 @@ export function cameraExtent(i,v,height){
   if(v.stronghold){r=Math.max(r,7);h=Math.max(h,13)}
   else if(v.keep){r=6.55;h=Math.max(h,10.2)}
   else if(!v.village){
-   r=Math.max(r,i.radius*buildingScale(i)*scale)
+   r=Math.max(r,i.radius*buildingScale(i)*scale,(flagRadius[i.n]||0)*scale)
    const top=silhouette[i.n]||(i.n==='Market'&&v.era>1?8.7:0)
    h=Math.max(h,top*scale*storeyHeightFactor(i,v))
   }

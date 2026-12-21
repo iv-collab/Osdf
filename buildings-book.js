@@ -14,7 +14,7 @@ const groups=[
  ['food','Food & farms','mill',[7,8,9,18,23,24,54,68]],
  ['craft','Industry','anvil',[11,15,19,20,21,22,31,32,33,59,61,67]],
  ['army','Military','battle',[26,27,28,29,30,40,53,65,69,71]],
- ['walls','Fortifications','wall',[42,43,44,45,46,47,48,49,50,51,55,56]],
+ ['walls','Fortifications','wall',[42,43,44,45,46,47,48,49,50,51,55,56,72]],
  ['realm','Civic & faith','temple',[39,41,62,64]],
  ['age','Monuments','monument']
 ]

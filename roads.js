@@ -1,7 +1,7 @@
 import {existingPlot,crossesLot} from './plots.js'
 import {vents} from './caldera.js'
 import {items} from './world.js'
-import {isFort,isGate,clearance} from './walls.js'
+import {isFort,wallRoadIssue} from './walls.js'
 import {roadNetwork} from './streets.js'
 
 // Widths in metres, prices per metre. Only the final bill rounds up.
@@ -26,25 +26,22 @@ function blocked(s,p,road){
  if([a,b].some(t=>t.x<edge||t.z<edge||t.x>map.size-edge||t.z>map.size-edge))return 'Outside the realm'
  for(const vent of vents(map))if(distance2(vent.x,vent.z,a,b)<(vent.core+edge)**2)return 'Avoid the volcanic crater'
  for(const aSite of s.sites||[])if(distance2(aSite.x,aSite.z,a,b)<(aSite.r+edge)**2)return 'Go around the ancient site'
- const walls=[]
  for(const t of s.things){
   if(t.kind!=='b'||!(t.hp>0))continue
   const i=items[t.def],d=distance2(t.x,t.z,a,b)
   if(!isFort(i)){
    const lot=existingPlot(s,t)
    if(lot?crossesLot(lot,road):d<(.84*t.r+.13+width*.35)**2)return 'Go around the building'
-  }else if(d<((t.span||5.6)/2+width+2)**2)walls.push(t)
+  }else if(d<((t.span||5.6)/2+width+2)**2){
+   const issue=wallRoadIssue(t,road,p)
+   if(issue)return issue
+  }
  }
  // A bridge deck is the only permanent crossing, even when winter freezes the water.
  const steps=Math.ceil(length/.35)
  for(let j=0;j<=steps;j++){
   const t=j/steps,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t
   if(Math.abs(x-map.river(z))<map.half(z)+edge+.1&&!map.bridge(x,z))return 'Cross the river on a bridge'
-  for(const g of walls){
-   if(clearance(g,{x,z})>width*.33)continue
-   if(!isGate(items[g.def])||g.team!==p.id||g.locked||g.site)return 'Route through an open friendly gate'
-   if(Math.abs(Math.cos(g.angle)*(x-g.x)-Math.sin(g.angle)*(z-g.z))>1.1)return 'Aim at the centre of the gate'
-  }
  }
  for(const v of s.nodes){
   if(v.amount>0&&!v.species&&distance2(v.x,v.z,a,b)<(.71*v.r+width*.2)**2)return 'Clear the resources or go around them'

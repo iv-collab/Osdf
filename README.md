@@ -1,6 +1,6 @@
 # Empire Skirmish
 
-**Townwright · 2.13.0** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
+**Battlements · 2.14.0** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
 
 ## Download and play
 
@@ -11,6 +11,16 @@ For maximum visual detail on a capable computer, choose **Settings → Rendering
 [![Verdant citadel and river at 3840 × 2160](docs/verdant-citadel-4k.jpg)](docs/verdant-citadel-4k.jpg)
 
 [Field controls](docs/field-guide.txt) · [Villagers](docs/people.jpg) · [Group orders](docs/orders.jpg) · [Era progression](docs/progression.jpg) · [Volcanoes](docs/volcano.jpg)
+
+## Battlements 2.14.0
+
+[![A stone gate flanked by two wall towers](docs/battlements.jpg)](docs/battlements.md)
+
+- **Protect the king.** Rulers start with 700 HP. From Era IV, build a **Royal refuge** under Defence. Choose **Shelter** to send the ruler inside. Outside Regicide, losing the ruler cuts taxes and new production by 20–35% until you appoint a successor.
+- **Command heroes.** Open **Army** or press **Shift + H** for the skills panel on the right. Cast a power without leaving the battle or changing your current selection.
+- **Fortify a town.** Select a finished stone wall to fit a gate or a tower. Station troops on the walk and use the tower’s automatic springald. Independent cities now start with 12 wall archers and twice the usual fortification health.
+
+[Guide to Battlements](docs/battlements.md) · [Royal refuge](docs/royal-refuge.png) · [Hero skills](docs/hero-skills.jpg) · [Tower designs](docs/tower-ramparts.jpg)
 
 ## Townwright 2.13.0
 

@@ -41,7 +41,7 @@ test('Both edges of a fortified settlement fit around the command bar at each re
 })
 
 test('Selection includes actual 3D watchtower roofs, mill sails and gates without changing their simulation footprint',()=>{
- for(const id of [8,42,46,49,52]){
+ for(const id of [8,42,46,49,52,72]){
   const i=B[id],v={kind:'b',r:footprint(i),era:4}
   const model=building(i,v.era,'France')
   model.scale.multiplyScalar(i.radius*buildingScale(i))
@@ -65,5 +65,22 @@ test('Unit framing accounts for ship length, troops on a wall and props at diffe
  for(const size of sizes){
   check([{x:28,z:22,...extent},scout,tree],size,0)
   assert.ok(check([scout],size,-.68)>25)
+ }
+})
+
+test('Right-hand tower pennants stay in frame with and without rooftop weapons',()=>{
+ for(const id of [42,46,49])for(const nation of ['France','Egypt'])for(const armed of [false,true]){
+  const i=B[id],v={kind:'b',r:footprint(i),era:4,emplacement:armed?'ballista':null}
+  const model=building(i,v.era,nation,undefined,0,'','',0,'',armed)
+  try{
+   model.scale.multiplyScalar(i.radius*buildingScale(i))
+   if(model.userData.gunDeck)model.scale.y=model.userData.gunDeck
+   const {h,r}=cameraExtent(i,v,3)
+   for(let j=0;j<8;j++){
+    model.rotation.y=j*Math.PI/4
+    const box=new Box3().setFromObject(model,true)
+    assert.ok(box.max.y<=h&&box.min.x>=-r&&box.max.x<=r,[i.n,nation,j,armed].join(' '))
+   }
+  }finally{model.userData.dispose()}
  }
 })

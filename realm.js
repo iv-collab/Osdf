@@ -1,3 +1,4 @@
+import {incomeFactor,recordVacancy} from './succession.js'
 import {invest} from './glory.js'
 import {settle,survey,feed,offerSettlement,enactSettlement,steward} from './settlement.js'
 import {items,main,by,warrior,nations,dist,clamp} from './world.js'
@@ -21,7 +22,7 @@ export function region(s,j){
  const z=s.map.bridges[j],x=s.map.river(z)
  const id=s.claims?.[j]??-1,owner=s.players[id]?.dead?-1:id
  const forces=s.players.map(()=>0)
- for(let v of s.things)if(v.team>=0&&v.hp>0&&v.kind==='u'&&!items[v.def].civ&&!s.players[v.team].dead&&(v.x-x)**2+(v.z-z)**2<144)forces[v.team]++
+ for(let v of s.things)if(v.team>=0&&v.hp>0&&v.kind==='u'&&!v.refuge&&!items[v.def].civ&&!s.players[v.team].dead&&(v.x-x)**2+(v.z-z)**2<144)forces[v.team]++
  const high=Math.max(...forces)
  const lead=high&&forces.indexOf(high)===forces.lastIndexOf(high)?forces.indexOf(high):-1
  return {x,z,owner,forces,lead,blocked:owner>=0&&high>forces[owner]}
@@ -30,28 +31,47 @@ function install(s,p,spawn){
  const b=seat(s,p);if(!b)return
  const i=s.cfg.mode==='regicide'?sovereign:lord
  const u=spawn(s,p,i,b.x+1.6,b.z+b.r+.85)
- u.royal=true;u.female=isLady(p.court.face);p.court.lord=u.id;invest(s,p)
+ u.royal=true;u.female=isLady(p.court.face);p.court.lord=u.id
+ p.court.rulerBase=i.m.HP
+ p.court.incomeLoss=0
+ invest(s,p)
+}
+function restoreReign(s,p){
+ const d=p.court,u=alive(s,p)
+ if(!u){recordVacancy(s,p);return}
+ // Upgrade pre-700 HP saves once, retaining earned bonuses and the
+ // fraction of health remaining. A fallen ruler is never respawned.
+ const i=items[u.def],base=d.rulerBase??(i===sovereign?600:420)
+ if(base!==i.m.HP){
+  const fraction=u.hp/u.max,scale=1+(p.mods?.health||0)
+  u.max=u.max===Math.round(base*scale)?Math.round(i.m.HP*scale):u.max*i.m.HP/base
+  u.hp=fraction*u.max
+ }
+ d.rulerBase=i.m.HP
+ d.incomeLoss=0
+ invest(s,p)
 }
 export function inaugurate(s,p,spawn){
  s.claims??=[-1,-1,-1]
- if(p.court){settle(p.court);invest(s,p);return}
+ if(p.court){settle(p.court);restoreReign(s,p);return}
  const face=p.id?defaultFace(p.nation):faceOf(s.cfg)
  const crown=s.cfg.realm==='kingdom'
  p.court={face,name:p.id?faces[face]:identity(s.cfg),crown,tax:1,approval:62,purse:110,edict:0,feast:0,works:0,mend:0,wait:0}
  settle(p.court)
  const old=s.things.find(u=>u.team===p.id&&u.hp>0&&u.kind==='u'&&items[u.def]===(s.cfg.mode==='regicide'?sovereign:lord))
- if(old){old.royal=true;old.female=isLady(face);p.court.lord=old.id;invest(s,p)}
+ if(old){old.royal=true;old.female=isLady(face);p.court.lord=old.id;restoreReign(s,p)}
  else if(!p.dead)install(s,p,spawn)
 }
 export const taxes=[['Relief',0,14],['Tithe',.08,0],['Levy',.19,-29]]
+export const residentTax=(p,rate)=>rate*(p.counts.Courthouse?1.1:1)*incomeFactor(p)
 export const policies=[['Commerce','stall','+25% gold income'],['Marshal','battle','+20% unit training speed'],['Wardens','tower','+30% tower and manor attack']]
 export const materialRate=p=>p.court.approval>=75?1.15:p.court.approval<45?.75:1
 export function forecast(s,p){
  const d=p.court,stats=survey(s,p),cold=s.w.winter&&p.stock.wood<60
  const target=clamp(62+taxes[d.tax][2]+stats.modifier+(p.counts.Market?5:0)+(p.counts.Temple?6:0)+(p.counts.Tavern?5:0)-(cold?15:0)+Math.min(8,p.kills*.5)+(d.feast>s.time?14:0)-(!alive(s,p)?12:0),10,100)
- const tax=stats.residents*taxes[d.tax][1]*(p.counts.Courthouse?1.1:1)
+ const tax=stats.residents*residentTax(p,taxes[d.tax][1])
  const wages=guard(s,p).length*.1
- return {...stats,target,tax,wages,efficiency:materialRate(p),cold}
+ return {...stats,target,tax,wages,efficiency:materialRate(p),cold,incomeLoss:d.incomeLoss||0}
 }
 export function govern(s,p,inc,credit,spawn){
  const d=p.court
@@ -66,6 +86,9 @@ export function govern(s,p,inc,credit,spawn){
   }
  }
  inc.influence+=d.approval>=65?.12:0
+ // Gross production is reduced before rations are charged in full.
+ const factor=incomeFactor(p)
+ if(factor!==1)for(const k in inc)inc[k]*=factor
  feed(s,p,inc,credit,stats,spawn)
  if(credit){
   const old=d.approval
@@ -87,7 +110,7 @@ export function proposals(s,p,farm){
  }
  const cooldown=n=>n>s.time?Math.ceil(n-s.time)+'s left':''
  const absent=!b?'Rebuild the manor':!u?'Appoint a successor':''
- taxes.forEach(([name,rate,mod],j)=>add('tax'+j,name,'coin',(rate*(p.counts.Courthouse?1.1:1)).toFixed(p.counts.Courthouse?3:2)+' gold per resident/s · '+(mod===0?'neutral':(mod>0?'+':'')+mod+' loyalty'),{},'',d.tax===j))
+ taxes.forEach(([name,rate,mod],j)=>add('tax'+j,name,'coin',residentTax(p,rate).toFixed(d.incomeLoss?5:p.counts.Courthouse?3:2)+' gold per resident/s · '+(mod===0?'neutral':(mod>0?'+':'')+mod+' loyalty'),{},'',d.tax===j))
  offerSettlement(s,p,add,cooldown,farm)
  add('feast','Hold a feast','mug','Gain 12 loyalty and raise the target by 14 for 60s.',{food:90,gold:25},cooldown(d.feast))
  add('works','Public works','hammer','Builders work 60% faster for 60s.',{wood:65,gold:35},cooldown(d.works))

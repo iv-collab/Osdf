@@ -1,8 +1,8 @@
-Empire Skirmish · Townwright
-Android 12 or later   /   Version 2.13.0   /   Build 21300
+Empire Skirmish · Battlements
+Android 12 or later   /   Version 2.14.0   /   Build 21400
 
 INSTALL OR UPDATE
-To update from 2.12.0 or an earlier version, save your battle and close
+To update from 2.13.0 or an earlier version, save your battle and close
 the app. Open the new APK on the same device and Android profile, then
 choose Update. For a first installation, choose Install. Only install
 software from a source you trust. The game runs offline and requests
@@ -59,6 +59,38 @@ The trails show where each arrow is headed.
 An arbalest is a heavy crossbow. After a shot, the soldier draws the
 string back and loads a fresh bolt. Keep infantry in front of your
 crossbowmen to protect them while they reload.
+
+Build stone walls
+-----------------
+Open Build → Defence and choose Stone wall.
+Tap the start and end of a new wall, or drag between the two points.
+Use Flip to put the ladders on the side your troops can reach.
+A standard section is 5.6 m long and 2.4 m wide. Sections adjust to
+fit the distance between endpoints. Place a gate or wall tower on an
+existing section to keep the wall connected.
+
+On stone battlements, archers gain 3 m of range. Troops on the wall
+take 25% less damage from ranged attacks and 50% less from siege
+weapons. To break through a finished wall, send siege engines.
+
+Shelter the ruler
+-----------------
+From Era IV, choose Build → Defence → Royal refuge. Select the finished
+castle and choose Shelter. Keep the route to the steps clear. Your ruler
+walks there and can still be hit on the way. A new move order cancels
+the trip. Select the occupied refuge and choose Leave to return outside.
+
+Inside, the ruler is safe from attacks. Food and starvation rules still
+apply. Glory stays active, but royal powers require leaving the refuge.
+If enemies destroy the castle, the ruler returns to the battlefield.
+In Regicide, losing the ruler ends your game. In other modes, a vacant
+throne cuts income by 20–35% until you appoint a successor in Court.
+
+Hero skills
+-----------
+Open Army to see the hero skills on the right. Choose Skills next to
+Army or press Shift + H to show or hide the panel. Select an available
+skill to use it. A timer shows when the skill will be ready again.
 
 Arm the ramparts
 ----------------
@@ -325,6 +357,7 @@ Lava burns everything within 30 metres for 18 seconds every two game
 years. Move troops outside the rings when the warning appears.
 
 FREE CITY DEFENCES
+New free cities start with double wall health and 12 wall archers.
 Keep armed troops more than 10 m from a free city's walls. Its guards
 fire on nearby intruders even during peace. Workers visiting a market
 can pass safely. After a breach, guards can pursue intruders up to

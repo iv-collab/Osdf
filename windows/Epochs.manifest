@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity name="EmpireSkirmish.Desktop" processorArchitecture="amd64" version="2.13.0.0" type="win32"/>
-  <description>Empire Skirmish · Townwright</description>
+  <assemblyIdentity name="EmpireSkirmish.Desktop" processorArchitecture="amd64" version="2.14.0.0" type="win32"/>
+  <description>Empire Skirmish · Battlements</description>
   <trustInfo xmlns="urn:schemas-microsoft-com:asm.v3">
     <security>
       <requestedPrivileges>

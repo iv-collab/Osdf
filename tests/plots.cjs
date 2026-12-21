@@ -123,7 +123,7 @@ test('The AI uses rotated infill candidates, with the same grid and checks as ma
 })
 const sweep=process.env.EMPIRE_SCENARIOS==='1'
 test('Starting towns preserve the mill bonus, lanes, deposits and fortress setbacks',ctx=>{
- let matches=0,total=0
+ let matches=0,total=0,rebuilds=0
  const plans=sweep?Object.keys(maps):['valley','alpine']
  for(const biome of plans)for(const defences of sweep?['citadel','stone','none']:['citadel'])
  for(const era of sweep?[1,8]:[8])for(const nation of ['France','Vikings']){
@@ -139,7 +139,16 @@ test('Starting towns preserve the mill bonus, lanes, deposits and fortress setba
    assert.ok(!s.nodes.some(n=>n.amount>0&&touchesNode(t,n)))
    assert.ok(!s.things.some(v=>v.team===b.team&&v.kind==='u'&&!v.post&&pointGap(t,v)<.2))
   }
+  // A relocated deposit must leave every starting wall rebuildable.
+  for(const w of walls)if(w.original&&w.team>=0){
+   const {x,z,angle,span,def,team}=w,part={x,z,angle,span,def}
+   s.things.push({...part,team,kind:'ruin',hp:0,dead:true})
+   const issue=obstruction(s,s.players[team],part,w)
+   s.things.pop()
+   assert.ok(!issue,biome+' · '+defences+' · '+issue)
+   rebuilds++
+  }
   total+=lots.length
  }
- ctx.diagnostic(matches*4+' starting towns, '+total+' lots')
+ ctx.diagnostic(matches*4+' starting towns, '+total+' lots, '+rebuilds+' wall rebuilds')
 })

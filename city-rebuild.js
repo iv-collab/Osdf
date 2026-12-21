@@ -6,6 +6,15 @@ import {clearSalvage} from './sanctums.js'
 // copy HP, production queues, prisoners, targets, fire or other live state.
 const shape=['def','x','z','angle','r','span','original','townScale','plot','crop','vineyard','cityMedic']
 const links=['frontGate','innerGate','marketId','infirmaryId']
+// Only newly raised defences get the free city's masonry bonus. Existing
+// walls already have their own maximum and damage stored in the save.
+export function reinforceCityWall(b){
+ if(isWall(b)){
+  b.max*=2
+  b.hp*=2
+ }
+ return b
+}
 export function prepCity(s,t){
  if(t.dead||t.plots)return
  const local=s.things.filter(v=>v.team===t.id&&!v.hired)
@@ -70,7 +79,7 @@ function foundation(s,t,q,spawn){
  if(occupied(s,t,q)||!pay(t,i.fee))return false
  if(old?.kind==='ruin')old.gone=true
  clearSalvage(s,q.x,q.z,q.r)
- const b=spawn(s,t,i,q.x,q.z)
+ const b=reinforceCityWall(spawn(s,t,i,q.x,q.z))
  for(const k of shape)if(q[k]!=null)b[k]=q[k]
  Object.assign(b,{town:true,timber:t.wood,site:.01,hp:b.max*.15,duration:Math.max(5,i.seconds)})
  if(q.gateKey)t[q.gateKey]=b.id

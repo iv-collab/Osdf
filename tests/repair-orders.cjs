@@ -26,8 +26,13 @@ function wait(s,check,n=400){
  assert.ok(check(),'Expected work within '+n/10+' seconds')
 }
 function raze(s,b){
- // Drive a real destruction through the standard fire damage path.
- Object.assign(b,{hp:.001,burn:.8,burnUntil:s.time+5,nextSpark:s.time+10})
+ // Stone gates cannot burn. Put the final siege impact in flight, as in a save.
+ if(b.def===B[45].id){
+  const source=s.things.find(v=>v.team===1&&v.kind==='b'&&v.atk>0)
+  b.hp=15
+  s.fx.push({source:source.id,end:b.id,team:source.team,victimTeam:b.team,x:source.x,z:source.z,
+   ranged:true,heavy:true,battery:'firepot',siegePayload:true,t:s.time,duration:.1,hitPower:48,pending:true})
+ }else Object.assign(b,{hp:.001,burn:.8,burnUntil:s.time+5,nextSpark:s.time+10})
  step(s)
  assert.equal(b.kind,'ruin')
  assert.ok(b.dead)

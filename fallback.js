@@ -1,3 +1,5 @@
+import {hasSpringald} from './stone-combat.js'
+import {previewBay} from './stone-preview.js'
 import {lotSize} from './lot-sizes.js'
 import {batteryLayer,paintBattery} from './engine-sprite.js'
 import {villageLayer} from './village-sprite.js'
@@ -33,7 +35,9 @@ import {castPose} from './riverMotion.js';
 import {looseModel,graze} from './courser.js';
 import {bridges} from './bridges.js';
 import {isFort,isGate,deckHeight} from './walls.js';
-import {fortModel} from './fortmodel.js';
+import {fortModel,damageMerlon} from './fortmodel.js';
+import {stoneWear,fracture,fallenStone,litPanes} from './stone-canvas.js';
+import {stonePart} from './stone-kit.js';
 import {contactPrint,groundCover,outcrop,sunlight} from './valeGround2d.js'
 import {buildingScale,footprint,unitScale,horseScale,wildlifeScale,rungPitch,storeyHeightFactor} from './scale.js';
 import {softwareRoads} from './roadArt.js'
@@ -279,6 +283,7 @@ function fortAsset(item,era,nation,color,span,bastion,armed){
  const pool=last.forts,key=[item.id,era,nation,color,span,bastion,armed].join('/');
  if(pool.has(key))return pool.get(key);
  const model=fortModel(item,era,nation,color,span,bastion,armed);
+ if(stonePart(item))model.userData.curtain={span,gate:isGate(item)};
  pool.set(key,model);
  if(pool.size>16){
   const first=pool.keys().next().value;
@@ -335,6 +340,7 @@ function renderAsset(root,yaw,tilt,ppm,ownerYaw,fort=false,unit=false,damage=0,w
    if(skin)skinAt(a,obj.skeleton.boneMatrices,i,p,n);
    else{
     if(obj.isSkinnedMesh)obj.getVertexPosition(i,p);else p.fromBufferAttribute(a.position,i);
+    if(fort&&damage&&a.sail?.array[i]<-3)damageMerlon(p,a.sail.array[i],damage);
     p.applyMatrix4(obj.matrixWorld);
     n.fromBufferAttribute(a.normal,i).applyMatrix3(tr).normalize();
    }
@@ -350,6 +356,7 @@ function renderAsset(root,yaw,tilt,ppm,ownerYaw,fort=false,unit=false,damage=0,w
     const wear=sin(4.1*p.x+6.5*p.y)*cos(3.2*p.z+8.8*p.y);
     vert[j+3]*=(1-.31*max(0,1-p.y*1.35))*(1-damage*(.23+.14*wear));
     if(winter&&n.y>.65)vert[j+3]*=1.48;
+    if(a.sail?.array[i]===-1)vert[j+3]+=1.7*(1-damage);
    }
   }
   meshes.push({a,color,vert,index:geom.index?.array,material});
@@ -422,6 +429,9 @@ function renderAsset(root,yaw,tilt,ppm,ownerYaw,fort=false,unit=false,damage=0,w
   const f=1-(portrait?.046:.114)*a;
   for(let k=0;k<3;k++)dst[i*4+k]*=f;
  }
+ const curtain=root.userData.curtain;
+ const lanterns=curtain&&litPanes(meshes,dep,W,x0,y0,ppm);
+ if(curtain&&damage)fracture(dst,dep,W,x0,y0,ppm,ca,sa,ct,st,damage,curtain.span,curtain.gate);
  if(!overlay)ctx.putImageData(pix,0,0);
  if(portrait)return;
  // Preserve depth at sprite resolution for individual troops behind crenels or inside arches.
@@ -446,7 +456,7 @@ function renderAsset(root,yaw,tilt,ppm,ownerYaw,fort=false,unit=false,damage=0,w
   }
  }
  const print=(unit||ppm<=48||landmark||root.userData.contact)&&tilt>.1&&root.name!=='Masonry bridge'&&root.name!=='Stronghold mechanism'?contactPrint(meshes,ppm,yaw+ownerYaw,st,ct,unit||landmark&&ppm>=48):null;
- return {img:ctx.canvas,print,x:x0/ppm,y:y0/ppm,w:W/ppm,h:H/ppm,depth,roof,ppm,pixels:unit?pix:null};
+ return {img:ctx.canvas,print,lanterns,x:x0/ppm,y:y0/ppm,w:W/ppm,h:H/ppm,depth,roof,ppm,pixels:unit?pix:null};
 }
 export function rasterFolk(model,yaw,tilt,ppm,viewport){
  renderAsset(model,yaw,tilt,ppm,0,false,true,0,false,false,true,viewport);
@@ -582,8 +592,9 @@ function villagers(){
 function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
  const bridge=v.kind==='bridge',unit=v.kind==='u',p=s.players[v.team];
  const item=unit?rideModel(items[v.def],v):v.keep&&!byzantineKey(prefs,p,items[v.def],v)?B[47]:items[v.def];
- const armed=v.kind==='b'&&!v.site&&!!v.emplacement;
- const fort=v.kind==='b'&&isFort(item),gate=fort&&isGate(item),span=fort?round((v.span||5.6)*100)/100:0;
+ const armed=v.kind==='b'&&!v.site&&(!!v.emplacement||hasSpringald(v));
+ const fallen=v.kind==='ruin'&&stonePart(item);
+ const fort=fallen||v.kind==='b'&&isFort(item),gate=fort&&!fallen&&isGate(item),span=fort?round((v.span||5.6)*100)/100:0;
  // Use smaller angular steps for adjacent curtains to avoid cracks in long runs.
  const sectors=fort?120:armed?72:24,pitches=fort||armed?24:9;
  const unitAngle=round((v.angle||0)*16/tau),view=round((cam.angle-(unit?unitAngle*tau/16:v.angle||0))*sectors/tau);
@@ -613,8 +624,8 @@ function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
   mill?floor(time*(1.4+s.w.wind*3.1))%10:works?floor(time*1.35*rotations/tau)%rotations:
   articulated&&moving?gaitFrame:hull&&moving?floor(time*3.76*6/tau+v.id)%6:moving?floor(time*5.7+v.id)%4:
   action==='attack'?strikeSample(v,item,time,custom):working?floor(time*5.6+v.id)%5:0;
- const gatePhase=gate?round((v.open||0)*6):0,damage=fort?floor(3*(1-v.hp/v.max)):0;
- const pose=potatoes?v.crop:imperial?imperial+(floor(time*3.3)%5)+s.w.winter:raider||hull?[action,frame,guard,fury].join(':'):north?'camp'+s.w.winter:fort?['fort',span,gatePhase,damage,s.w.winter].join(':'):
+ const gatePhase=gate?round((v.open||0)*6):0,damage=!fort||fallen?0:stonePart(item)?stoneWear(v):floor(3*(1-v.hp/v.max))/3;
+ const pose=v.sheltering?'refuge':potatoes?v.crop:imperial?imperial+(floor(time*3.3)%5)+s.w.winter:raider||hull?[action,frame,guard,fury].join(':'):north?'camp'+s.w.winter:fort?[fallen?'ruin'+v.id%3:'fort',span,gatePhase,damage,s.w.winter].join(':'):
   mill?'mill'+frame:works?'steam'+frame:moving&&howitzer?'wheel'+frame:moving&&articulated?'march'+frame:working||climb||watch?action+frame:'rest';
  const key=bridge?['bridge',s.map.biome,s.map.seed,s.map.size,v.id,angle,tilt].join('/'): [v.def,!!v.bastion,armed,armed&&v.r,v.viking,v.norse,v.attachment,v.stones,v.onboard,v.gunners,v.spears,!!v.keep,v.townKeep,v.timber,v.townScale,v.plotVersion,v.plot,v.vineyard,v.era,p.nation,p.color,v.gear,outfitKey(v),v.gem||'',v.female,v.royalStyle,v.livery,v.wallPose,v.wallStyle,v.wallPose&&v.supplyKit,item===main&&p.court?.crown,v.riding,angle,tilt,pose,!unit&&s.w.winter,round(cam.angle*sectors/tau)].join('/');
  let pic=assets.get(key);
@@ -623,15 +634,16 @@ function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
   return pic;
  }
  const root=bridge?v.model:hull?vikingShip(v.livery||p.color,v.onboard,v.viking,v.gunners,v.spears):custom?modelFor(item,v.livery||p.color,false):unit?character(royalModel(item,v),v.era,p.nation,v.livery||p.color,v.gear,v.gem,v.female,articulated?0:undefined,raider?v.viking:undefined):
-  fort?fortAsset(item,v.era,p.nation,p.color,span,!!v.bastion,armed):building(item,v.era,p.nation,p.color,item===main?p.court?.crown?2:1:0,style?'viking-'+style:districtStyle(v,item)||imperial,v.attachment,v.stones,v.crop);
+  fallen?fallenStone(v,span,p.color):fort?fortAsset(item,v.era,p.nation,p.color,span,!!v.bastion,armed):building(item,v.era,p.nation,p.color,item===main?p.court?.crown?2:1:0,style?'viking-'+style:districtStyle(v,item)||imperial,v.attachment,v.stones,v.crop,armed,!!v.sheltering);
  if(armed||v.bastion)root.userData.contact=true
  if(unit){dress(root,v);if(v.wallPose)readyWall(root,v,v.livery||p.color,unitScale(items[v.def],v))}
  if(!unit&&!bridge&&!fort){
   const radius=armed&&v.r&&!v.viking&&!v.norse&&!v.town&&!v.plotVersion&&s.cfg.layout!==2?v.r:item.radius*buildingScale(item)*(v.townScale||1);
   root.scale.multiplyScalar(v.keep&&(!v.plotVersion||item===B[47])?6.55:radius*(v.plotVersion?lotSize(item).scale:1));
   root.scale.y*=storeyHeightFactor(item,v)
+  if(root.userData.gunDeck)root.scale.y=root.userData.gunDeck
  }
- if(fort)root.userData.tick?.(time,s.w.wind,s.w.winter?.85:0,s.w.rain,gatePhase/6,damage/3);
+ if(fort)root.userData.tick?.(time,s.w.wind,s.w.winter?.85:0,s.w.rain,gatePhase/6,damage);
  else if(potatoes){
   root.userData.tick(0,0,s.w.winter?.85:0,0,{plantedAt:0},s.w.winter)
   root.userData.farmer.visible=false
@@ -657,7 +669,7 @@ function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
  }
  if(v.wallPose)root.userData.wall?.(moving?frame*tau/(8*steps):0,action,action==='attack'?attackPhase(v,time,false,false):0)
  if(unit)root.scale.multiplyScalar(unitScale(items[v.def],v));
- pic=renderAsset(root,angle*tau/sectors,tilt/pitches,bridge?28:hull?34:raider?82:north?48:unit?64:works?32:armed||v.bastion?54:41,v.angle||0,fort,unit,damage/3,s.w.winter,armed||!!imperial||north&&!unit);
+ pic=renderAsset(root,angle*tau/sectors,tilt/pitches,bridge?28:hull?34:raider?82:north?48:unit?64:works?32:armed||v.bastion?54:41,v.angle||0,fort,unit,damage,s.w.winter,armed||!!imperial||north&&!unit);
  if(pic){pic.k=root.scale.x;pic.yaw=angle*tau/sectors;pic.tilt=tilt/pitches}
  if(pic&&raider){
   const cross=v.viking==='skane',wallTool=root.getObjectByName('Formation weapon'),tool=wallTool||root.getObjectByName(cross?'stock':'tool')
@@ -683,7 +695,7 @@ function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
    pic.details.push([part.name,loc.x*pic.k,loc.y*root.scale.y,loc.z*pic.k]);
   }
  }
- if(!fort)root.userData.dispose?.();
+ if(!fort||fallen)root.userData.dispose?.();
  if(!pic)return;
  const cost=pic.cost=pic.img.width*pic.img.height*(unit?2.5:fort||north||imperial?1.5:1);
  while((memory+cost>13500000||assets.size>415)&&assets.size){
@@ -813,7 +825,7 @@ function shade(ctx,v,q,r,size,pic,st,motion,light){
  }
  const w=r*(v.type==='wood'?1.93:v.kind==='u'?.97:1.482);
  ctx.drawImage(shadowHalo,q.x-w,q.y-st*w,2*w,st*w*2);
- if(!pic||v.site||v.kind==='corpse'||v.kind==='ruin')return;
+ if(!pic||v.site||v.kind==='corpse'||v.kind==='ruin'&&!stonePart(items[v.def]))return;
  if(pic.print){
   const {img,x,y,w,h}=pic.print
   ctx.save()
@@ -1086,8 +1098,9 @@ const ovens=new Set([B[9],B[15],B[24],B[29],B[31],B[71]]);
 function fire(ctx,s,el,project,scale,focus,time){
  const {q,v,pic}=el,ruin=v.kind==='ruin',item=v.keep?B[47]:items[v.def],gate=isGate(item);
  const bridge=v.kind==='bridge',foundry=item?.n==='Royal Foundry',oven=ovens.has(item)||item?.n==='Imperial Forge'||foundry;
- const blaze=ruin?clamp(1-(s.time-v.at)/15,0,1):v.burn??max(v.hp<v.max*.55?1-v.hp/v.max:0,clamp((v.burnUntil||0)-s.time,0,.84));
- if(!blaze&&!gate&&!bridge&&item!==main&&!oven&&item!==B[37])return;
+ if(stonePart(item)&&!pic?.lanterns?.length)return;
+ const blaze=stonePart(item)?0:ruin?clamp(1-(s.time-v.at)/15,0,1):v.burn??max(v.hp<v.max*.55?1-v.hp/v.max:0,clamp((v.burnUntil||0)-s.time,0,.84));
+ if(!blaze&&!gate&&!pic?.lanterns?.length&&!bridge&&item!==main&&!oven&&item!==B[37])return;
  if(!emberLight){
   const haze=colors=>{
    const g=paper(80,80),grad=g.createRadialGradient(40,40,0,40,40,40);
@@ -1150,7 +1163,17 @@ function fire(ctx,s,el,project,scale,focus,time){
    flame(x,y,sz*u,seed,true);
   };
   if(bridge&&c>-.3)for(const [x,z] of v.lights)light(x-v.x,1.84,z-v.z,1.12,x+z);
-  if(gate&&c<.31)for(const j of [-1,1])light(j*(item===B[45]?1.60:1.83),deckHeight(item)+.45,item===B[45]?-1.65:-1.42,.86,v.id+j);
+  if(pic.lanterns?.length){
+   ctx.save()
+   ctx.globalCompositeOperation='lighter'
+   for(const lamp of pic.lanterns){
+    const r=scale*.48
+    ctx.globalAlpha=(.46+.085*sin(time*8.15+v.id+lamp.x))*(1-stoneWear(v))
+    ctx.drawImage(emberLight,q.x+lamp.x*scale-r,q.y+lamp.y*scale-r,2*r,2*r)
+   }
+   ctx.restore()
+  }
+  if(item===B[56]&&c<.31)for(const j of [-1,1])light(j*1.83,deckHeight(item)+.45,-1.42,.86,v.id+j);
   if(item===main&&c>-.16)for(const j of [-1,1])light(j*1.23,1.69,5.13,.72,v.id+j);
   if(foundry&&c>.05)for(const x of [.57,2.183])light(x,.275,2.397,1.36,v.id+x,false);
   else if(item===B[71]){
@@ -1247,7 +1270,27 @@ function industry(ctx,s,el,scale,focus,time){
  }
  ctx.restore();
 }
-export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs,preview){
+// A changing endpoint can describe a new span on every pointer movement.
+// Keep the immediate wireframe in view.js, then reuse the exact wall sprite
+// for every section once the cursor has settled. Use real time while paused.
+function paintStonePlan(ctx,s,project,scale,focus,time,prefs,line){
+ const part=line.parts?.[0]
+ if(!part||!stonePart(items[part.def]))return
+ const now=performance.now(),key=[part.def,round(part.span*100),round((focus.angle-part.angle)*120/tau),round(focus.tilt*24)].join('/')
+ if(key!==last.previewKey){last.previewKey=key;last.previewAt=now}
+ if(line.phase&&now-last.previewAt<85)return
+ const sample=previewBay(s,line)
+ const pic=sprite(s,sample,focus,time,prefs)
+ if(!pic)return
+ const engine=(sample.emplacement||hasSpringald(sample))&&last.batteries(s,sample,pic,scale)
+ for(const t of line.parts){
+  const q=project(t.x,t.z)
+  ctx.globalAlpha=(line.issue||t.issue||t.valid===false)?.32:.76
+  ctx.drawImage(pic.img,q.x+pic.x*scale,q.y+pic.y*scale,pic.w*scale,pic.h*scale)
+  if(engine)paintBattery(ctx,{engine,q,v:sample},scale,time,false)
+ }
+}
+export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs,preview,line){
  if(!last||last.map!==s.map){
   if(last)for(const model of last.forts.values())model.userData.dispose?.();
   last?.relics?.clear();last?.villagers?.clear();last?.villages?.clear();last?.castles?.clear();last?.batteries?.clear();
@@ -1303,6 +1346,7 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs,preview){
   else if(castle)el.pic=last.castles(s,v,focus)
   else if(v.kind==='drop')el.pic=satchelSprite(v,focus)
   else if(resident)el.pic=last.villagers.draw(s,v,focus,time,x,z,scale)
+  else if(v.kind==='ruin'&&stonePart(items[v.def]))el.pic=sprite(s,v,focus,time,prefs);
   else if(v.kind!=='ruin'&&v.kind!=='corpse')el.pic=v.kind==='horse'?looseImage(v,focus,time):node?resource(v.type,v.id,s.w.season,s.map.biome):(fishingSprite(s,v,focus,time,(rig,...args)=>{rig.scale.multiplyScalar(unitScale(items[v.def],v));return renderAsset(rig,...args)})??sprite(s,v,focus,time,prefs,x,z));
   if(v.type==='wood')el.motion=treeMotion(v,s.w,time,ca,sa*st)
   if(el.pic?.depth&&!v.site){
@@ -1310,7 +1354,7 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs,preview){
    el.left=q.x/scale+el.pic.x;el.top=q.y/scale+el.pic.y;
    el.z=(x*sa+z*ca)*ct+(max(.02,s.map.land(x,z))+lift)*st;
    if(fort||v.kind==='b'&&v.emplacement)walls.push(el);
-   if(v.kind==='b'&&v.emplacement&&!castle&&!village){
+   if(v.kind==='b'&&!v.site&&(v.emplacement||hasSpringald(v))&&!castle&&!village&&line?.refit!==v.id){
     const engine=el.engine=last.batteries(s,v,el.pic,scale)
     if(engine)walls.push({pic:engine,left:q.x/scale+engine.x,top:q.y/scale+engine.y,z:el.z,y:el.y})
    }
@@ -1361,7 +1405,11 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs,preview){
    continue;
   }
   if(v.kind==='ruin'){
-   if(isFort(items[v.def]))rubble(ctx,v,s,project,scale,time);
+   if(stonePart(items[v.def])&&pic){
+    ctx.globalAlpha=clamp((time-v.at-.34)*1.48,0,1)
+    ctx.drawImage(pic.img,q.x+pic.x*scale,q.y+pic.y*scale,pic.w*scale,pic.h*scale)
+    ctx.globalAlpha=1
+   }else if(isFort(items[v.def]))rubble(ctx,v,s,project,scale,time);
    else{
     const rock=resource('stone',v.id,s.w.season);
     ctx.globalAlpha=.72;ctx.drawImage(rock.img,q.x-r,q.y-r*.76,2*r,1.32*r);ctx.globalAlpha=1;
@@ -1379,6 +1427,8 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs,preview){
    ctx.drawImage(shadowHalo,x-r,y-r*.79*st,2*r,1.58*r*st);
   }
   if(v.site)ctx.globalAlpha=.79;
+  // Reveal the future opening through the old curtain while refitting.
+  else if(line?.refit&&line.refit===v.id&&!line.issue&&v.kind==='b')ctx.globalAlpha=.12;
   const img=el.near?behindStone(el,el.near):pic.img;
   if(tree){
    for(const c of clearings){
@@ -1406,6 +1456,7 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs,preview){
 
  }
  if(prefs?.effects)sunlight(ctx,draws,focus,s.w,scale,light,time);
+ if(line)paintStonePlan(ctx,s,project,scale,focus,time,prefs,line)
  // Reuse the live model cache for a translucent, to-scale planning view.
  if(preview){
   const pic=sprite(s,preview,focus,time,prefs),q=project(preview.x,preview.z)

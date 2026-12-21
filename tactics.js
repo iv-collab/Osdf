@@ -3,6 +3,7 @@ import {rangedFamily,rangedMatchup,rangedBonuses} from './ranged.js'
 // Orders still pass through the same navigation, combat and production as player orders.
 import {items,B,roster,dist,clamp,isTech} from './world.js'
 import {attackPower,cavalry,changeRide,canRide,nearbyHorse} from './mounts.js'
+import {stoneStops} from './stone-combat.js'
 import {isReady,isGate} from './walls.js'
 import {vents,eruption} from './caldera.js'
 import {hostile as opposing,provoke,canFight} from './alliance.js'
@@ -101,7 +102,7 @@ function fight(s,list,hostile,objective,c,order,defend=false){
    if(d>reach+(horse?5:0))continue
    const j=items[v.def],b=v.kind==='b'
    if(!b&&melee&&v.lift>1.1)continue
-   if(b&&!v.atk&&!isGate(j)&&v!==objective)continue
+   if(b&&(!v.atk&&!isGate(j)&&v!==objective||stoneStops(u,v)))continue
    const counter=spec.role==='spear'&&cavalry(v)||horse&&j.role==='archer'||spec.role==='archer'&&j.role==='light-inf'
    let score=-d*(melee?1.3:.52)+(d<=u.range?5:0)+(v.id===u.target?2.8:0)
    if(b)score+=(siege?21:-9)+(v===objective?caesar?6:11:0)+(v.atk?5:0)

@@ -2,12 +2,12 @@ import {existingPlot,pointGap} from './plots.js'
 import {vents,exposed} from './caldera.js'
 import {norseEvent} from './vikingCiv.js'
 import {cityTroops,B,by,warrior,clamp,dist} from './world.js'
-import {postUnit,isWall,clearance} from './walls.js'
+import {postUnit,isWall,clearance,wallPlot,width as wallWidth} from './walls.js'
 import {attachWild} from './foraging.js'
 import {hostile} from './alliance.js'
 import {footprint} from './scale.js'
 import {initBorough,boroughTick} from './borough.js'
-import {prepCity} from './city-rebuild.js'
+import {prepCity,reinforceCityWall} from './city-rebuild.js'
 import {prepareCitySeason} from './city-season.js'
 
 // These courts have real units and destructible keeps but no seat in the
@@ -67,7 +67,7 @@ function findSite(s,house){
    if(taken.some(v=>{
     if(!tight)return outside(p,v)<Math.max(v.r,(v.span||0)/2)+2.5
     if(!v.span)return outside(p,v)<v.r+1.7
-    const a=Math.abs(Math.sin(v.angle)),b=Math.abs(Math.cos(v.angle)),w=v.def===B[51].id?1.95:1.05
+    const a=Math.abs(Math.sin(v.angle)),b=Math.abs(Math.cos(v.angle)),w=wallWidth(v)
     return Math.abs(x-v.x)<mx+b*v.span/2+a*w+2.2&&Math.abs(z-v.z)<mz+a*v.span/2+b*w+2.2
    }))continue
    for(const v of herds)if(outside(p,v)<v.r+1.7)value+=50
@@ -92,7 +92,7 @@ function clearSite(s,p){
  const {map}=s,{size}=map
  const displaced=[...s.nodes,...s.wild].filter(n=>n.amount>0&&n.species!=='fish'&&outside(p,n)<n.r+1.5)
  const workers=s.things.filter(v=>v.task==='gather')
- const plots=s.things.map(v=>existingPlot(s,v)).filter(Boolean)
+ const plots=s.things.map(v=>isWall(v)?wallPlot(v):existingPlot(s,v)).filter(Boolean)
  // A relocated deposit can otherwise clip a projecting corner or sail.
  const crowded=(x,z,r)=>plots.some(lot=>pointGap(lot,{x,z})<r+.55)
  const local=[...s.nodes,...s.wild,...s.things].filter(n=>outside(p,n)<38&&(n.amount>0||n.hp>0))
@@ -309,6 +309,22 @@ function waypoints(s,p){
  }
 }
 
+// Keep the original pairs on the river approach and flanks. Fill the
+// largest remaining gaps first, leaving free places for responding troops.
+// Each archer has a separate home plot in the city's replacement queue.
+function watchPosts(perimeter,front,sides){
+ const posts=[...front,...sides]
+ while(posts.length<12){
+  let next,best=0
+  for(const wall of perimeter){
+   const gap=Math.min(...posts.map(post=>dist(post,wall)))
+   if(gap>best){next=wall;best=gap}
+  }
+  if(!next)break
+  posts.push(next)
+ }
+ return posts
+}
 function foundTown(s,p,spawn){
  const w=p.width/2,h=p.depth/2
  const facing=p.axis*Math.PI/2
@@ -316,7 +332,7 @@ function foundTown(s,p,spawn){
   const v=point(p,x,z),u=spawn(s,p,i,v.x,v.z)
   return Object.assign(u,{angle:facing,town:true,timber:p.wood},props)
  }
- const build=(id,x,z,angle=facing)=>place(B[id],x,z,{angle})
+ const build=(id,x,z,angle=facing)=>reinforceCityWall(place(B[id],x,z,{angle}))
  const keep=build(47,p.keepX,0)
  const hp=p.wood?3600:5400
  Object.assign(keep,{townKeep:true,nickname:p.name+' Castle',hp,max:hp,atk:p.wood?19:24,range:15})
@@ -327,7 +343,7 @@ function foundTown(s,p,spawn){
  const cut=Math.min(4.5,h*.29),gate=2.85
  const loop=[[w,-gate],[w,gate],[w,h-cut],[w-cut,h],[-w+cut,h],[-w,h-cut],
              [-w,-h+cut],[-w+cut,-h],[w-cut,-h],[w,-h+cut],[w,-gate]]
- const front=[],sides=[]
+ const front=[],sides=[],perimeter=[]
  for(let k=0;k<loop.length-1;k++){
   const [x,z]=loop[k],[x1,z1]=loop[k+1],side=k===3||k===7
   const sideGate=side&&p.sideGate!=null,dir=Math.sign(x1-x)
@@ -342,6 +358,7 @@ function foundTown(s,p,spawn){
     const t=(j+.5)/n
     const wall=build(id,a+(c-a)*t,z+(z1-z)*t,angle)
     wall.span=length/n;wall.original=true
+    perimeter.push(wall)
     if(k===0)p.frontGate=wall.id
     if(k===1&&j===0||k===9&&j===n-1)front.push(wall)
     if(side&&(sideGate?passage:j===Math.floor(n/2)))sides.push(wall)
@@ -350,8 +367,8 @@ function foundTown(s,p,spawn){
  }
  waypoints(s,p)
  const bow=warrior(p.era===2?1:p.era,2)
- for(const wall of [...front,...sides]){
-  const archer=place(front.includes(wall)?cityTroops[1]:bow,0,0,{sentry:true})
+ for(const [j,wall] of watchPosts(perimeter,front,sides).entries()){
+  const archer=place(j%4<2?cityTroops[1]:bow,0,0,{sentry:true})
   postUnit(s,archer,wall,true)
  }
  for(const sign of [-1,1]){

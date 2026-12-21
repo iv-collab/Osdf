@@ -1,3 +1,4 @@
+import {incomeFactor} from './succession.js'
 // Workshop lots are separate from strategic construction and training fees.
 // A lot is indivisible. A recipe takes its inputs only when the output fits.
 import {B,items,clamp} from './world.js'
@@ -101,13 +102,15 @@ for(const k of ['spears','polearms'])line(k,names[k],31,11,{planks:1,slab:1},{[k
 line('crossbows','Assemble crossbows',27,10,{planks:1,ironParts:1},{crossbows:1})
 line('warbows','Shape warbows',27,9,{planks:1},{warbows:1})
 
+const meals=p=>3*incomeFactor(p)
+const sale=p=>2*incomeFactor(p)
 const options=[
- {key:'meals',name:'Serve meals',tip:'Every 6 s, turn one edible lot into 3 food. Keep one pork for curing.'},
+ {key:'meals',name:'Serve meals',tip:p=>'Every 6 s, turn one edible lot into '+Number(meals(p).toFixed(2))+' food. Keep one pork for curing.'},
  {key:'heat',name:'Heat homes',tip:'Burn one fuel per two houses every 24 s, twice as often in winter. Warm homes gain loyalty. Missing winter fuel costs 1 loyalty.'},
  {key:'comforts',name:'Household goods',tip:'Every 12 s, distribute one household good for +1 loyalty and +0.5 honour. Ale in a Tavern gives double.'},
  {key:'equipment',name:'Equip recruits',tip:'New soldiers may draw a weapon (+10% attack), armour (+5–15% health), shield (+1–2 defence) and helmet (+1 defence).'},
  {key:'construction',name:'Supply builders',tip:'Spend a building material on each new site for +20% construction speed. No delay when stock is empty.'},
- {key:'exports',name:'Sell surplus',tip:'A Market or Trading post sells one surplus lot every 8 s for 2 gold, keeping at least four of each good.'}
+ {key:'exports',name:'Sell surplus',tip:p=>'A Market or Trading post sells one surplus lot every 8 s for '+sale(p)+' gold, keeping at least four of each good.'}
 ]
 const controls=new Set([...recipes,...options].map(x=>x.key))
 const emptyBins=Object.fromEntries(keys.map(k=>[k,0]))
@@ -178,7 +181,7 @@ function consume(s,p,a,dt){
   if(enabled(a,'meals')){
    const pool=foods.filter(k=>k!=='pork'||qty(a,k)>1||!count(p,4)||!enabled(a,'sausages'))
    const meal=plentiful(a,pool)
-   if(meal){a.stock[meal]--;p.stock.food+=3;a.served++}
+   if(meal){a.stock[meal]--;p.stock.food+=meals(p);a.served++}
   }
  }
  a.comfortTime+=dt
@@ -206,7 +209,7 @@ function consume(s,p,a,dt){
    const k=plentiful(a,surplus,4)
    if(k){
     a.stock[k]--
-    p.stock.gold+=2;a.sold++
+    p.stock.gold+=sale(p);a.sold++
    }
   }
  }
@@ -332,7 +335,7 @@ export function supplyPanel(s,p){
    buildingIds:r.buildingIds,group:r.group,seconds,progress,tip:tip.trim(),status,enabled:enabled(a,k),active:!lock}
  })
  const used=keys.reduce((n,k)=>n+qty(a,k),0)
- return {capacity:cap*keys.length,used,groups,recipes:rows,options:options.map(x=>({...x,enabled:enabled(a,x.key)})),
+ return {capacity:cap*keys.length,used,groups,recipes:rows,options:options.map(x=>({...x,tip:typeof x.tip==='function'?x.tip(p):x.tip,enabled:enabled(a,x.key)})),
   fuelStock:qty(a,'firewood')+qty(a,'charcoal'),fuelDemand:fuelNeed(p)/(s.w?.winter?12:24),warm:a.warm,
   foodStock:foods.reduce((n,k)=>n+qty(a,k),0),foodDemand:enabled(a,'meals')?1/6:0,
   summary:a.served+' meals · '+a.equipped+' equipped · '+a.sites+' sites supplied · '+a.sold+' exports'}

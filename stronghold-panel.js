@@ -1,7 +1,7 @@
 import {button,esc,ico,timeStr} from './ui.js'
 import {YEAR} from './caldera.js'
 import {loyalty} from './stronghold.js'
-import {villageIncome} from './villages.js'
+import {villageIncome,villageYield} from './villages.js'
 
 const stone=[
  ['Ivory Crown','#fff0ca','#c2ad86','#80725e','#4a7178','#315379'],
@@ -38,13 +38,13 @@ export function markStrongholds(g,s,angle,ratio,large){
 }
 
 export function villageState(s,p,v){
- if(v.capture)return v.capture.team===p.id?'Captured · +10 food and +1 gold/s':'Captured by '+s.players[v.capture.team].nation
- return v.links?.[p.id]?'Trading · +1 gold/s':'Free trade · +1 gold/s'
+ if(v.capture)return v.capture.team===p.id?'Captured · '+villageYield(p,true):'Captured by '+s.players[v.capture.team].nation
+ return (v.links?.[p.id]?'Trading · ':'Free trade · ')+villageYield(p)
 }
 function villageCard(s,p,c){
  const villages=s.villages||[],v=villages.find(t=>t.castleId===c.id)
  if(!v)return ''
- const active=!!v.links?.[p.id]||v.capture?.team===p.id,total=villageIncome(s,p),food=villageIncome(s,p,'food')
+ const active=!!v.links?.[p.id]||v.capture?.team===p.id,total=Number(villageIncome(s,p).toFixed(2)),food=Number(villageIncome(s,p,'food').toFixed(2))
  const note=v.capture?'Only the controlling realm receives production.':
   c.dead?'This village remains independent.':c.ruined?
    (c.victor===p.id?'Defeat the last guards to capture this village.':s.players[c.victor].nation+' can capture this village.'):'Capture replaces trade with village production.'

@@ -1,0 +1,72 @@
+#hud :is(.toolbelt,.pTasks) .heroKey{
+ color:#ffe4a5;border-color:#ac8b54;background:linear-gradient(150deg,#534731,#312b28)
+}
+#hud :is(.toolbelt,.pTasks) .heroKey[aria-expanded=true]{background:linear-gradient(145deg,#8b5a2c,#54321f);box-shadow:inset 0 -3px #ffd17a}
+#hud .bottomHub .toolbelt button{min-width:0;flex-shrink:1}
+#hud .bottomHub .toolbelt .heroKey{padding:0 .2em}
+#hud #heroBar:not([hidden]){
+ position:absolute;display:flex;flex-direction:column;z-index:6;pointer-events:auto;
+ width:18.8em;font-size:clamp(14px,1.04em,30px);line-height:1.04;
+ background:linear-gradient(115deg,#182b41f7,#0b1423f7 70%);color:#fff3d4;
+ border:1px solid #bd9f65;box-shadow:inset 0 0 0 2px #0e1624,0 0 0 2px #0b111aae,0 .4em 1.4em #01081280;
+ font-variant-numeric:tabular-nums
+}
+#heroBar header,#heroBar h2,#heroBar header button,#heroBar .hrSkill{display:flex;align-items:center}
+#heroBar header{padding:0 .28em 0 .58em;gap:.45em;min-height:2.55em;border-bottom:1px solid #ab9465a6;background:linear-gradient(#2c405b,#172339)}
+#heroBar h2{flex:1;gap:.38em;margin:0;font:700 1em var(--display);color:#ffdc94;white-space:nowrap}
+#heroBar header button{gap:.17em;padding:.35em;color:#edcf93;min-height:2.25em;justify-content:center}
+#heroBar header .hrClose{min-width:2.25em;border-left:1px solid #bca26c4f}
+#heroBar header .ico{width:1.19em;height:1.19em}
+#heroBar .hrList{overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-color:#b09770 #0b111caa;scrollbar-width:thin;padding:.1em .45em}
+#heroBar .hrList section{display:grid;grid-template-columns:6.25em 1fr;gap:.35em;align-items:center;padding:.34em 0}
+#heroBar .hrList section+section{border-top:1px solid #b8a6764d}
+#heroBar .hrIdentity{display:grid;align-items:center;gap:0 .35em;grid-template-columns:2.45em 1fr;text-align:left}
+#heroBar .hrIdentity .pic{grid-row:span 2;width:2.45em;height:2.45em;border-radius:50%;border:1px solid #dab976;box-shadow:0 1px 5px #030910}
+#heroBar .hrIdentity .dorian:before{transform-origin:50% 12%;transform:scale(2.5)}
+#heroBar .hrIdentity strong{font-size:.98em;align-self:end}
+#heroBar .hrIdentity>i{height:4px;background:linear-gradient(to right,#97c999 var(--life),#583b39 var(--life));grid-column:2}
+#heroBar .absent .hrIdentity{filter:grayscale(1);opacity:.74}
+#heroBar .hrPowers{display:grid;gap:.2em;min-width:0}
+#hud #heroBar .hrSkill{
+ min-width:0;min-height:2.58em;padding:.23em .4em;gap:.4em;touch-action:pan-y;
+ border:1px solid #b69a64ae;background:linear-gradient(145deg,#344964,#182b43);
+ box-shadow:inset 0 0 0 1px #0b14275e;color:#ffe1a3;text-align:left;overflow-wrap:anywhere
+}
+#hud #heroBar .hrSkill .ico{width:1.34em;height:1.34em;flex:none}
+#heroBar .hrSkill span{flex:1;font-weight:700}
+#heroBar .hrSkill small{color:#a7dfae;font-size:.81em;max-width:4.7em;text-align:right}
+#hud #heroBar .hrSkill[aria-disabled=true]{background:#0e1929;border-color:#917e5c70;color:#bbc4ce}
+#heroBar .hrSkill[aria-disabled=true] small{color:#e2c896}
+#hud #heroBar .hrSkill.active{border-color:#9bb581;background:linear-gradient(125deg,#2c524b,#182f32);color:#fff1b8}
+#heroBar .hrSkill.active small{color:#c8faba}
+#hud #heroBar button:is(:hover,:focus-visible){border-color:#ffe0a2;filter:brightness(1.22)}
+#hud #heroBar button:active{transform:translateY(1px)}
+#hud:has(.largeMap,.pPocket:not([hidden]),.blueprint:not([hidden])) #heroBar,body:has(#drawer:not([hidden])) #hud #heroBar{display:none}
+html:not(.phone) #hud.showHeroBar .fieldNotices{margin-right:20em}
+.phone #hud.showHeroBar .fieldNotices{display:none!important}
+.phone #hud #heroBar{font-size:clamp(14px,1.23vw,22px)}
+.phone #hud #heroBar :is(header button,.hrSkill){min-height:42px}
+.phone #hud #heroBar .hrClose{min-width:42px}
+#hud #heroBar.tight{font-size:14px;width:min(21em,45vw)}
+#heroBar.tight .hrList section{padding:1px 0}
+#hud #heroBar.tight .hrSkill{min-height:35px}
+#heroBar.tight .hrPowers.many{grid-template-columns:repeat(2,minmax(0,1fr))}
+#hud #heroBar.tight .hrPowers.many .hrSkill{display:grid;place-items:center;gap:0;text-align:center;padding:1px;font-size:13px}
+#heroBar.tight .hrPowers.many .hrSkill .ico{display:none}
+#heroBar.tight .hrPowers.many small{max-width:none}
+#heroBar .hrSkill.active small:before{content:'● ';color:#96e5a5}
+#heroBar .hrSkill.active small{max-width:none}
+#heroBar .hrIdentity .hero:before{transform-origin:50% 27%;transform:scale(2.9)}
+#heroBar.tight header,#hud #heroBar.tight header,#hud #heroBar.tight header button{min-height:35px}
+#hud #heroBar.tight .hrList{padding-block:0}
+#heroBar.tight .hrIdentity .pic{width:2.2em;height:2.2em}
+@media (max-width:1100px){
+ #hud .bottomHub .toolbelt button:not([data-act=shieldWall],.heroKey)>.ico{display:none}
+}
+@media (max-width:850px){
+ .phone:not(.special) #hud .pFoot .pTasks button{width:clamp(42px,5.6vw,48px)}
+}
+@media (max-width:600px){
+ .phone:not(.special) #hud .pFoot .pTasks{overflow-x:auto;min-width:0}
+ .phone:not(.special) #hud .pFoot .pTasks button{flex:1 0 42px}
+}

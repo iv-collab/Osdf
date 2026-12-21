@@ -1,3 +1,6 @@
+import {hasSpringald} from './stone-combat.js'
+import {previewBay,previewKey,stoneGhost} from './stone-preview.js'
+import {stonePart,wallProgress} from './stone-kit.js'
 import {drawBlueprint} from './blueprint.js'
 import {lotSize} from './lot-sizes.js'
 import {villageModel} from './village-model.js'
@@ -51,7 +54,7 @@ import {norseBuildings} from './vikingMuster.js'
 import {castNet,isNorthShip,vikingShip} from './vikingShip.js'
 import {fortModel} from './fortmodel.js'
 import {engineModel} from './engine-model.js'
-import {isFort,isGate,deckHeight} from './walls.js'
+import {isFort,isGate,deckHeight,width as wallWidth} from './walls.js'
 import {fireField} from './flames.js'
 import {breachField} from './breach.js'
 import {fallback} from './fallback.js'
@@ -215,7 +218,6 @@ export function view(s,prefs,f){
  return project(p.x,p.z,p.lift+y)
  }
  function fort(v){return (v.kind==='b'||v.kind==='ruin')&&isFort(items[v.def])}
- function fortDepth(i){return i===B[51]?2:1.05}
  function progress(v){return v.site?.12+.88*v.site:1}
  function deck(v){return deckHeight(items[v.def])*progress(v)}
  // Match the projected oriented footprint, including its vertical faces. A circular
@@ -223,7 +225,7 @@ export function view(s,prefs,f){
  function pickFort(v,x,y){
  const q=project(v.x,v.z),a=(v.angle||0)-f.angle,ca=Math.cos(a),sa=Math.sin(a)
  const lateral=(x-q.x)/scale,depth=(y-q.y)/(scale*st)
- const L=(v.span||5.6)/2+.11,D=fortDepth(items[v.def])+.12
+ const L=(v.span||5.6)/2+.11,D=wallWidth(v)+.12
  const top=depth+deck(v)*ct/st
  const u=lateral*ca-top*sa,k=lateral*sa+top*ca
  if(Math.abs(u)<=L&&Math.abs(k)<=D)return .025+.07*Math.abs(u)/L
@@ -249,6 +251,7 @@ export function view(s,prefs,f){
  if(d<=1&&d+prio<score){found=t;score=d+prio}
  }
  for(let t of s.things){
+ if(t.hidden)continue
  if(t.kind==='b'&&fort(t)){
  const d=pickFort(t,x,y)
  if(d<score){found=t;score=d}
@@ -306,15 +309,16 @@ export function view(s,prefs,f){
  const b=u.kind==='b'||u.kind==='ruin',wall=fort(u)
  const style=u.norse?'viking-'+u.norse:b&&['hall','tower','grove','konungr'].includes(u.viking)?'viking-'+u.viking:districtStyle(u,i)||byzantineKey(prefs,p,i,u)
  const detailed=ultra||inPhoto
- const m=folkRole(u)?folkModel(u,p,detailed?0:low?2:1):u.kind==='ruin'?ruinModel(u,i,low):u.village?villageModel(p.color,u.villageScale):u.stronghold?strongholdModel(u.style,p.color):wall?fortModel(i,u.era,p.nation,p.color,u.span||5.6,!!u.bastion,!!u.emplacement):b?building(i,u.era,p.nation,p.color,i===main?p.court?.crown?2:1:0,style,u.attachment,u.stones,u.crop):isNorthShip(u.viking)?vikingShip(u.livery||p.color,u.onboard,u.viking,u.gunners,u.spears):!u.viking&&bespoke(i)?modelFor(i,u.livery||p.color,detailed):character(royalModel(i,u),u.era,p.nation,u.livery||p.color,u.gear,u.gem,u.female,undefined,u.viking)
+ const m=folkRole(u)?folkModel(u,p,detailed?0:low?2:1):u.kind==='ruin'?ruinModel(u,i,low):u.village?villageModel(p.color,u.villageScale):u.stronghold?strongholdModel(u.style,p.color):wall?fortModel(i,u.era,p.nation,p.color,u.span||5.6,!!u.bastion,!!u.emplacement||hasSpringald(u)):b?building(i,u.era,p.nation,p.color,i===main?p.court?.crown?2:1:0,style,u.attachment,u.stones,u.crop,!!u.emplacement,!!u.sheltering):isNorthShip(u.viking)?vikingShip(u.livery||p.color,u.onboard,u.viking,u.gunners,u.spears):!u.viking&&bespoke(i)?modelFor(i,u.livery||p.color,detailed):character(royalModel(i,u),u.era,p.nation,u.livery||p.color,u.gear,u.gem,u.female,undefined,u.viking)
  if(b&&!wall&&!u.stronghold&&!u.village&&u.kind!=='ruin')m.scale.multiplyScalar(u.keep&&(!u.plotVersion||i===B[47])?6.55:u.viking||u.norse||u.town||u.plotVersion||s.cfg.layout===2?i.radius*buildingScale(i)*(u.townScale||1)*(u.plotVersion?lotSize(i).scale:1):u.r)
  if(u.kind==='u'){dress(m,u);if(u.wallPose)readyWall(m,u,u.livery||p.color,unitScale(i,u))}
  if(!b)m.scale.multiplyScalar(unitScale(i,u))
  else if(!wall&&!u.stronghold&&!u.village&&u.kind!=='ruin')m.scale.y*=storeyHeightFactor(i,u)
+ if(m.userData.gunDeck)m.scale.y=m.userData.gunDeck
  let o=new T.Group();o.add(m);scene.add(o)
  // The host can have a normalized or stretched mesh. Mount in world metres
  // as a sibling so turning the mechanism never distorts its proportions.
- const battery=u.kind==='b'&&u.emplacement?engineModel(u,p.color):null
+ const battery=u.kind==='b'&&(u.emplacement||hasSpringald(u))?engineModel(u,p.color):null
  if(battery)o.add(battery)
  return {o,m,battery,height:wall?deckHeight(i)+1:b?new T.Box3().setFromObject(m).max.y:2}
  }
@@ -346,16 +350,18 @@ export function view(s,prefs,f){
  for(let [id,obj] of objects)if(!s.index.has(id)||(s.index.get(id).team>=0&&s.players[s.index.get(id).team].dead)){disposeModel(obj);objects.delete(id)}
  for(let u of s.things){
  let obj=objects.get(u.id)
+ if(u.hidden){if(obj)obj.o.visible=false;continue}
  if(u.kind==='ruin'&&fort(u)){
  if(obj){disposeModel(obj);objects.delete(u.id);sunKey=''}
  continue
  }
  const p=pose(u),pos=project(p.x,p.z,p.lift)
- const sig=[u.kind,u.def,folkRole(u)?folkKey(u,s.players[u.team]):'',!ultra&&inPhoto&&(folkRole(u)||bespoke(items[u.def])),outfitKey(u),u.viking,u.norse,u.attachment,u.stones,u.crop,u.onboard,u.gunners,u.spears,u.riding,u.era,u.gear,u.gem,u.female,u.royalStyle,u.livery,u.wallPose,u.wallStyle,u.wallPose&&u.supplyKit,u.span,u.bastion,u.emplacement,u.emplacement&&u.ammo,u.townKeep,u.timber,u.townScale,u.plot,u.vineyard,u.def===main.id&&s.players[u.team].court?.crown,prefs.architecture,s.players[u.team].nation].join('-')
+ const sig=[u.kind,u.def,folkRole(u)?folkKey(u,s.players[u.team]):'',!ultra&&inPhoto&&(folkRole(u)||bespoke(items[u.def])),outfitKey(u),u.viking,u.norse,u.attachment,u.stones,u.crop,u.onboard,u.gunners,u.spears,u.riding,u.era,u.gear,u.gem,u.female,u.royalStyle,u.livery,u.wallPose,u.wallStyle,u.wallPose&&u.supplyKit,u.span,u.bastion,u.emplacement,!!u.sheltering,u.emplacement&&u.ammo,u.townKeep,u.timber,u.townScale,u.plot,u.vineyard,u.def===main.id&&s.players[u.team].court?.crown,prefs.architecture,s.players[u.team].nation].join('-')
  if(inPhoto?!inspect.visible(p.x,ground(p.x,p.z)+p.lift,p.z,u.kind==='b'||u.kind==='ruin'?Math.max(7,u.r*1.6):4):(pos.x< -scale*7||pos.x>w+scale*7||pos.y< -scale*7||pos.y>h+scale*13)){if(obj)obj.o.visible=false;continue}
  if(obj&&obj.sig!==sig){sunKey='';disposeModel(obj);objects.delete(u.id);obj=null}
  if(!obj){obj=makeModel(u);obj.sig=sig;objects.set(u.id,obj)}
  let {o,m}=obj;o.visible=true
+ if(fort(u))m.visible=true
  if(u.nettedUntil>t){
   if(!obj.net){obj.net=castNet();o.add(obj.net)}
   obj.net.visible=true;obj.net.position.y=.068*Math.sin(t*5)
@@ -416,9 +422,9 @@ export function view(s,prefs,f){
  let si=0
  const mat=new T.Matrix4()
  for(let u of s.things){
- if(u.hp<=0||si>=1200||u.site||Math.abs(u.x-f.x)>sz*1.5||Math.abs(u.z-f.z)>sz*1.5)continue
+ if(u.hidden||u.hp<=0||si>=1200||u.site||Math.abs(u.x-f.x)>sz*1.5||Math.abs(u.z-f.z)>sz*1.5)continue
  const p=pose(u),rad=u.kind==='b'?u.r*1.55:Math.max(.7,u.r*1.76)
- if(fort(u))mat.makeRotationY(u.angle||0).scale(new T.Vector3((u.span||5.6)*.76,1,fortDepth(items[u.def])*1.9))
+ if(fort(u))mat.makeRotationY(u.angle||0).scale(new T.Vector3((u.span||5.6)*.76,1,wallWidth(u)*1.9))
  else if(u.kind==='u'){
    const i=items[u.def],span=unitSpan(i,u)
    mat.makeRotationY(u.angle||0).scale(new T.Vector3(Math.max(.45,u.r*1.14),1,span*1.18))
@@ -448,17 +454,34 @@ export function view(s,prefs,f){
  ri++
  }
  while(ri<rings.length)rings[ri++].visible=false
- let plan=ui.plan&&!isFort(ui.plan)?ui.plan:null
- const planKey=plan&&[plan.id,s.players[0].era,prefs.architecture].join('/')
+ const masonry=stonePart(ui.plan)&&!ui.cinema&&ui.point&&previewBay(s,ui.line)
+ const plan=masonry||!isFort(ui.plan)?ui.plan:null
+ const planKey=plan&&[masonry?previewKey(masonry):plan.id,s.players[0].era,prefs.architecture].join('/')
  if(ghost&&planKey!==ghostId){scene.remove(ghost);ghost.userData.dispose?.();ghost=null}
  if(ghost)ghost.visible=!!ui.point
  if(plan&&ui.point){
  if(!ghost){
   const player=s.players[0],monument=norseBuildings(player).find(v=>v.item===plan)
-  ghost=building(plan,player.era,player.nation,player.color,0,monument?'viking-'+monument.key:byzantineKey(prefs,player,plan))
-  ghostId=planKey;ghost.scale.multiplyScalar(plan.radius*buildingScale(plan)*lotSize(plan).scale);scene.add(ghost)
+  if(masonry){
+   ghost=stoneGhost(masonry,player)
+  }else{
+   ghost=building(plan,player.era,player.nation,player.color,0,monument?'viking-'+monument.key:byzantineKey(prefs,player,plan))
+   ghost.scale.multiplyScalar(plan.radius*buildingScale(plan)*lotSize(plan).scale)
+  }
+  ghostId=planKey;scene.add(ghost)
  }
- ghost.position.set(ui.point.x,ground(ui.point.x,ui.point.z),ui.point.z);ghost.rotation.y=ui.angle
+ if(masonry){
+  ghost.userData.layout(ui.line.parts,masonry,ground,t,wind,snowCover,rain)
+  if(ui.line.refit!=null&&!ui.issue){
+   const existing=objects.get(ui.line.refit)
+   if(existing){
+    existing.m.visible=false
+    if(existing.battery)existing.battery.visible=false
+   }
+  }
+ }else{
+  ghost.position.set(ui.point.x,ground(ui.point.x,ui.point.z),ui.point.z);ghost.rotation.y=ui.angle
+ }
  ghost.traverse(m=>{if(m.isMesh){m.material=ui.issue?bad:good;m.castShadow=false}})
  }
  breaches.draw(t,ruins,ground)
@@ -484,7 +507,7 @@ export function view(s,prefs,f){
  // the centre so the preview follows the actual deck, including on hills.
  function frame(v,i){
  const o=project(v.x,v.z),a=(v.angle||0)-f.angle,ca=Math.cos(a),sa=Math.sin(a)
- const L=(v.span||5.6)/2,D=fortDepth(i),H=deckHeight(i)*progress(v)
+ const L=(v.span||5.6)/2,D=wallWidth(v),H=deckHeight(i)*progress(v)
  const point=(x,y,z)=>({x:o.x+(x*ca+z*sa)*scale,y:o.y+((z*ca-x*sa)*st-y*ct)*scale})
  const outline=(y,extra=0)=>[point(-L-extra,y,-D-extra),point(L+extra,y,-D-extra),point(L+extra,y,D+extra),point(-L-extra,y,D+extra)]
  return {point,outline,L,D,H,ca,sa,o}
@@ -514,7 +537,7 @@ export function view(s,prefs,f){
  for(const part of parts){
  const {point:P,outline,L,D,H,ca,sa}=frame(part,plan)
  const invalid=bad||part.issue||part.valid===false,edge=invalid?'#ff9383':'#96ffbf'
- const face=invalid?'#8f261e9c':'#125940a3',tint=invalid?'#ff685b4a':'#5cff9954'
+ const face=stonePart(plan)?(invalid?'#8f261e32':'#12594026'):invalid?'#8f261e9c':'#125940a3',tint=invalid?'#ff685b4a':'#5cff9954'
  const gate=isGate(plan),poles=plan===B[43]||plan===B[50]||plan===B[56]
  const z=ca>0?D:-D,side=sa>0?-L:L
  length+=L*2
@@ -543,7 +566,7 @@ export function view(s,prefs,f){
  polygon(deck,tint,edge,1.4)
  polygon([P(-L,H,0),P(L,H,0)],null,'#ffffecc2',1,false)
  // Inward ladder and a direction mark keep the protected side legible on rotation.
- const lx=plan===B[51]?-1.26:-L*.62,lz=plan===B[51]?1.81:1.2
+ const lx=plan===B[51]?-1.26:plan===B[45]?-Math.max(1.615,L*.62):-L*.62,lz=plan===B[51]?2.26:D+.6
  if(ca>.13&&scale>=9){
  const rail=(x,y)=>P(lx+x,y,lz)
  for(let sign of [-1,1])polygon([rail(sign*.29,0),rail(sign*.29,H+.17)],null,'#ffecb3da',1.45,false)
@@ -572,7 +595,7 @@ export function view(s,prefs,f){
  }
  const amounts=Object.entries(line.cost||plan.fee||{}).filter(([,n])=>n>0)
  const costs=amounts.map(([k,v])=>Math.ceil(v*(line.cost?1:parts.length))+' '+k).join('  ·  ')
- const info=(parts.length===1?plan.title:parts.length+' sections')+'  ·  '+Number(length.toFixed(1))+' m'+(costs?'     '+costs:'')
+ const info=(parts.length===1?plan.title:parts.length+' sections')+'  ·  '+Number(length.toFixed(1))+(stonePart(plan)?' × '+(plan===B[51]?'3.9':'2.4'):'')+' m'+(costs?'     '+costs:'')
  const hint=String(ui.issue||line.issue||line.hint||(line.phase?'Click to build':'Choose start'))
  const fs=fontScale
  ctx.font='bold '+15*fs+'px Alegreya, sans-serif'
@@ -690,6 +713,7 @@ export function view(s,prefs,f){
   if(hover||selected||v.hp<v.max-.1)bar(anchor(v,heightOf(v)),v.hp/v.max,'#ffc45c',clamp(1.16*scale,26,64))
  }
  for(let v of s.things){
+ if(v.hidden)continue
  let q=anchor(v),selected=ui.sel.includes(v),hover=ui.hover===v
  if(q.x< -120||q.x>w+120||q.y< -60||q.y>h+260)continue
  if(!field&&prefs.effects&&v.kind==='u'&&v.action==='walk'&&!v.lift&&!wet&&!snow&&!s.map.wet(v.x,v.z)){
@@ -799,16 +823,16 @@ export function view(s,prefs,f){
  if(selected){ctx.setLineDash([6,7]);ellipse(q,12,'#ffd768',false,.57);ctx.setLineDash([])}
  }
  let top
- if(hover||selected&&(!v.wallTier||ui.sel.length===1)||v.site||v.up||!v.team&&v.kind==='b'&&v.queue?.length||v.riding&&v.horseHp<HORSE_HP||v.hp<v.max-.1||v.kind==='u'&&hostile(s,0,v.team)){
+ if(hover||selected&&(!v.wallTier||ui.sel.length===1)||wallProgress(v)||v.up||!v.team&&v.kind==='b'&&v.queue?.length||v.riding&&v.horseHp<HORSE_HP||v.hp<v.max-.1||v.kind==='u'&&hostile(s,0,v.team)){
  top=anchor(v,heightOf(v))
  const size=clamp((fort(v)?(v.span||5.6)*.67:v.r*.9)*scale,26,91)
  bar(top,v.hp/v.max,v.sick>t||v.exposure?'#bdc93c':v.team<0?townTint(s,v.team):v.team?'#e96146':'#78ce8c',size)
  if(v.riding)bar(top,v.horseHp/HORSE_HP,'#ffc45c',size,7)
- if(v.site||v.up)bar(top,v.site||1-v.up/6,'#f1ba50',size,v.riding?14:7)
+ if(wallProgress(v)||v.up)bar(top,wallProgress(v)||1-v.up/6,'#f1ba50',size,v.riding?14:7)
  if(!ui.cinema&&!v.team&&v.kind==='b')paintInsignia(ctx,v,top,size,s.players[0].era,selected||hover,t)
  }
  if(!ui.plan&&canRank(v)){
-  const bars=top?1+(v.riding?1:0)+(v.site||v.up?1:0):0
+  const bars=top?1+(v.riding?1:0)+(wallProgress(v)||v.up?1:0):0
   promotions.add(v,top||anchor(v,heightOf(v)),bars,selected,hover)
  }
  if(v.kind==='u'&&selected&&(v.goal||v.target)&&ui.sel.length<=8){
@@ -974,7 +998,7 @@ export function view(s,prefs,f){
  else drawBlueprint(ctx,s,ui,project,scale)
  }
  if(prefs.effects!==false&&!ui.plan)for(const v of s.things){
-  if(v.kind!=='u'||v.team!==0)continue
+  if(v.hidden||v.kind!=='u'||v.team!==0)continue
   const d=fieldSkills[fieldKey(v)]
   if(!d)continue
   const age=t-v.drillAt,foot=project(v.x,v.z)
@@ -1043,7 +1067,7 @@ export function view(s,prefs,f){
   const preview=i&&ui.point&&!isFort(i)&&!ui.cinema?{x:ui.point.x,z:ui.point.z,angle:ui.angle,
    team:0,def:i.id,kind:'b',era:p.era,plotVersion:1,blocked:!!ui.issue,
    norse:norseBuildings(p).find(v=>v.item===i)?.key}:null
-  fallback(baseCanvas,s,project,scale,f,t,blend,prefs,preview)
+  fallback(baseCanvas,s,project,scale,f,t,blend,prefs,preview,ui.point&&isFort(i)&&!ui.cinema?ui.line:null)
  }
  overlay(t,ui)
  }

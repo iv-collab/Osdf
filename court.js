@@ -1,5 +1,5 @@
 import {powers,powerWait} from './glory.js'
-import {taxes,faceOf,identity,title,guard,alive,proposals,forecast,region,structures} from './realm.js'
+import {taxes,residentTax,faceOf,identity,title,guard,alive,proposals,forecast,region,structures} from './realm.js'
 import {shield} from './heraldry.js'
 import {ico,esc,button} from './ui.js'
 import {rank,ranks} from './world.js'
@@ -25,7 +25,8 @@ export function courtPage(s,p,tab){
  const heading=(text,meta='')=>'<div class="courtHeading"><h3>'+text+'</h3><span>'+meta+'</span></div>'
  const metric=(icon,label,value)=>'<span class="statBox">'+ico(icon)+'<span>'+label+'<b>'+value+'</b></span></span>'
  const row=(text,value)=>'<div class="houseLine"><span>'+text+'</span><strong>'+value+'</strong></div>'
- const badgeText=stats.efficiency>1?'+15% production':stats.efficiency<1?'−25% production':'Normal production'
+ const badgeText=stats.efficiency>1?'+15% production':stats.efficiency<1?'−25% production':stats.incomeLoss?'No loyalty bonus':'Normal production'
+ const vacancy=stats.incomeLoss?'<div class="royalNote">'+ico('banner')+'<div><strong>Taxes and income −'+stats.incomeLoss+'%</strong><p>Appoint a successor in Household to restore income. Wages and rations stay the same.</p></div></div>':''
  const limits=[['Buildings',structures(p),10],['Loyalty',Math.floor(d.approval),65],['Influence',Math.floor(p.stock.influence),18],['Personal gold',cash,60]]
  const pct=n=>Math.floor(n)+'%'
  const numberOf=(n,thing)=>n+' '+thing+(n===1?'':'s')
@@ -34,10 +35,10 @@ export function courtPage(s,p,tab){
  '<div class="courtGrid"><div class="decree current"><span class="decHead">'+crown+' Glory</span><span class="decDesc">'+(u?'All your troops and buildings deal '+d.glory+'% more damage and take '+d.glory+'% less damage from attacks.':'Appoint a successor in Household to restore royal powers.')+'</span><span class="decPrice">10–30% per reign</span></div>'+
  Object.entries(powers).map(([key,power])=>{
   const wait=powerWait(s,u,key)
-  return '<button class="decree" data-act="royal-'+key+'" '+(!u||wait?'disabled':'')+'><span class="decHead">'+ico(power.icon)+power.name+'</span><span class="decDesc">'+power.info+'</span><span class="decPrice">'+(!u?'Vacant throne':wait?'Ready in '+wait+' s':'Activate · '+power.cd+' s cooldown')+'</span></button>'
+  return '<button class="decree" data-act="royal-'+key+'" '+(!u||u.refuge||wait?'disabled':'')+'><span class="decHead">'+ico(power.icon)+power.name+'</span><span class="decDesc">'+power.info+'</span><span class="decPrice">'+(!u?'Vacant throne':u.refuge?'Leave the refuge to use':wait?'Ready in '+wait+' s':'Activate · '+power.cd+' s cooldown')+'</span></button>'
  }).join('')+'</div>'
  const taxGuide=()=>heading('Resident tax',numberOf(stats.residents,'resident')+' · Personal '+signed(stats.tax)+'/s · City '+signed(p.inc.gold)+'/s')+
- '<div class="courtGrid">'+taxes.map(([,rate],j)=>action('tax'+j,'','<span class="taxReturn">'+signed(stats.residents*rate*(p.counts.Courthouse?1.1:1))+' gold/s</span>')).join('')+'</div>'
+ '<div class="courtGrid">'+taxes.map(([,rate],j)=>action('tax'+j,'','<span class="taxReturn">'+signed(stats.residents*residentTax(p,rate))+' gold/s</span>')).join('')+'</div>'
  function settlement(){
   const {residents,beds,honor,honorRate,rank,nextRank,nextHonor,event,eventMod,migration,migrationIn,foodTypes,demand,expanded,households,turnips,potatoes,apples}=stats
   const projected=pct(stats.target)
@@ -99,7 +100,7 @@ export function courtPage(s,p,tab){
  return '<section class="courtSheet'+(tab==='settlement'?' withSettlement':'')+'" role="dialog" aria-label="Ruler’s court">'+button('cancel',ico('close'),'close','Close court')+
  '<aside class="royalProfile"><div class="effigy">'+portrait(d.face)+shield(s.cfg.arms,p.nation)+'</div><div class="personal"><div class="royalRank">'+crown+status+' · '+esc(p.nation)+'</div><h2>'+name+'</h2>'+
  (u?'<div class="health"><div style="width:'+u.hp*100/u.max+'%"></div></div>'+row('Health',Math.ceil(u.hp)+' / '+Math.round(u.max))+row('Battle rank',esc(ranks[rank(u)].n))+row('Victories in combat',u.kills):'<p class="vacant">Fallen in battle</p>')+
- (u?button('king',ico('target')+' Find ruler','soft'):button('courtpage-house','Succession','soft'))+'</div></aside>'+
+ (u?button('king',ico('target')+(u.refuge?' Royal refuge':' Find ruler'),'soft'):button('courtpage-house','Succession','soft'))+'</div></aside>'+
  '<article class="govern"><header><div class="courtHeading"><h2>Ruler’s Court</h2><span>Time paused</span></div><div class="metrics">'+metric('coin','City gold',Math.floor(p.stock.gold))+metric('bag','Personal gold',cash)+metric('people','Loyalty',Math.floor(d.approval)+'%')+metric('banner','Influence',Math.floor(p.stock.influence))+'</div></header>'+
- '<nav aria-label="Court sections">'+[['city','house','City'],['settlement','people','Settlement'],['kingdom','keep','Kingdom'],['house','shield','Household']].map(([key,icon,name])=>'<button type="button" data-act="courtpage-'+key+'"'+(tab===key?' class="current" aria-current="page"':'')+'>'+ico(icon)+name+'</button>').join('')+'</nav><div class="courtBody">'+inner+'</div></article></section>'
+ '<nav aria-label="Court sections">'+[['city','house','City'],['settlement','people','Settlement'],['kingdom','keep','Kingdom'],['house','shield','Household']].map(([key,icon,name])=>'<button type="button" data-act="courtpage-'+key+'"'+(tab===key?' class="current" aria-current="page"':'')+'>'+ico(icon)+name+'</button>').join('')+'</nav><div class="courtBody">'+vacancy+inner+'</div></article></section>'
 }

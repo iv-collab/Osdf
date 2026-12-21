@@ -3,6 +3,7 @@ import {I,SECS} from './icons.js'
 import {bespoke,modelFor} from './companyModels.js'
 import {items,eras,nations,roman,isBuild,isUnit,warrior,rand,B} from './world.js'
 import {tree,deposit,leafAtlas,vegetationMaterial} from './terrain.js'
+import {stonePart} from './stone-combat.js'
 import {isFort,isGate} from './walls.js'
 import {fortModel} from './fortmodel.js'
 import {building} from './buildings.js'
@@ -41,7 +42,7 @@ const advice={
  Blizzard:'Ranged attacks lose half their reach. Ice allows troops to cross away from bridges.',
  Fog:'Ranged attacks lose 30% of their reach.'
 }
-for(const i of B)if(isFort(i))advice[i.n]=(isGate(i)?'Unlock to let friendly troops pass. Lock to bar the passage. ':'Connect sections by snapping their ends together. ')+'Right-click with infantry to take one of three posts. Archers gain 3 m of base range and cover reduces incoming arrow damage by 38%.'
+for(const i of B)if(isFort(i))advice[i.n]=stonePart(i)?i.m.Abilities+' Posted shooters gain 3 m of base range.':(isGate(i)?'Unlock to let friendly troops pass. Lock to bar the passage. ':'Connect sections by snapping their ends together. ')+'Right-click with infantry to take one of three posts. Archers gain 3 m of base range and cover reduces incoming arrow damage by 15%.'
 const skirmish=[
  ['Sunlight','sun',advice.Summer,{Farms:'+10% yield',Seasons:'Spring and summer'}],
  ['Wind','leaf','Fire with the wind to engage first. Gusts affect ranged shots throughout the year.',{East:'Longer range',West:'Shorter range','North or south':'No change'}],
