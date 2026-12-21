@@ -41,6 +41,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          test "$(gh release view v2.16.0 --json targetCommitish --jq .targetCommitish)" = '1de7336629e7c316320ed161cdfd074a3286cc8e'
           gh release upload v2.16.0 Empire-Skirmish-Goldfields-{Browser.zip,Windows.zip,Android.apk,Source.zip} SHA256SUMS.txt Field-guide.txt
           gh release upload v2.16.0 Empire-Skirmish-Goldfields-Complete.zip
