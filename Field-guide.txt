@@ -1,0 +1,144 @@
+Empire Skirmish · Legends 2.9.0
+================================
+
+Keep a veteran through an era change
+------------------------------------
+Soldiers serve two eras. A soldier who joins in Era I survives Era II
+and dies when Era III begins. Advancing your realm ages its troops.
+Modernizing armour does not reset service. The Advance panel warns you
+how many soldiers will die. Heroes, guards and longship passengers age.
+Rulers, civilians, unarmed support units, ships and siege engines do not.
+Older saves start service from their current era.
+
+Open Bag with U. Select Trade → Supplies, choose an Immortal Stone and
+confirm. The unit walks to an Arms Exchange. Each stone costs exactly
+1,000 gold and 1,000 food, payable on arrival. Scout relic sites to find
+a hidden stone for free. Scout within 12 m in clear weather and approach
+within 5 m to collect. Fog and blizzards shorten discovery range.
+
+Carry the stone in the soldier's own bag. It works through every era and
+is never consumed. Use Store and To bag to pass it through the vault.
+A stone in the vault protects nobody. An older soldier who gives up a
+stone is vulnerable at the next era change. Combat, illness and hazards
+can still kill a bearer. Recover the stone from the fallen.
+
+Activate a stone from the bag or from the bearer's command bar.
+The three powers share a 60-second cooldown. Choose one.
+
+  Bloodfire    Deal 35% more damage for 12 seconds.
+  Rimeward     Take 35% less damage from attacks for 12 seconds.
+  Roseheart    Restore 35% of full health immediately.
+
+Lead a kingdom
+--------------
+Open Ruler & arms before a match. Choose Crown for bright armour or
+Obsidian for a black crest, cloak and laurel shield. Random chooses a
+style for each ruler. The look persists in saves and leaves Glory unchanged.
+
+Choose Kingdom ruler in Match settings or claim the crown in Court.
+Each king or queen rolls 10–30% Glory once per reign. While the ruler
+lives, your troops and buildings deal that much more damage and take
+that much less damage from enemy attacks. A successor gets a new roll.
+Select the monarch with K or go to Court → Kingdom to use either power.
+
+  Lion’s Call  Heal units within 12 m by 30% of full health and boost
+               their movement speed by 35% for 10 s. Recharges in 45 s.
+  Sun Aegis    Block enemy strikes against all your units for 6 s.
+               Buildings and hazards are unaffected. Recharges in 150 s.
+
+Recruit Dorian
+--------------
+In Era II, finish a Hall of Glory and open Heroes with F1. Dorian costs
+4,500 gold and two population. Press F5 to select him. Within 8 m, his
+banner cuts incoming damage by 15%. Dawn Guard heals 25% of full health
+and adds 30% attack for 12 seconds. It recharges in 60 seconds. Recall
+him for 1,800 gold if he falls. F2, F3 and F4 select your original heroes.
+
+Choose equipment
+----------------
+Press U and select Auto-equip now to fit the best eligible gear in a
+unit's bag. Auto on loot repeats the check on pickups, purchases and
+level-ups. It never spends resources. Use Trade to send the unit to a
+shop for a purchase or sale. F7 opens a shop visit. Only worn equipment
+slows a unit. Heavy weapons also extend the time between attacks.
+
+Five legendary weapons cost 1,650–3,600 gold before discounts. Their
+required levels range from 4 to 10. Look for hidden weapon coffers
+near relic sites. Equipping a legend gives its bearer and allied units
+within 5 m a rolled damage or protection bonus of 10–45%. Only the
+strongest effect of each kind applies. Select the bearer to see its
+radius. Unit classes retain their fighting style.
+
+Set up the map
+--------------
+In Match settings choose zero to four Viking tribes and zero to four
+volcanoes. Selecting a volcano expands a smaller map to 3x. On the field,
+Shift + V locates a crater and Shift + J opens the Viking report. Use
+Shift + N to switch between Short and Full navigation.
+
+Meet the villagers
+------------------
+Select People on the battle panel or press Shift + T. On a phone, open
+More and tap People. Pick a villager and try different builds, faces,
+hairstyles and clothing. Watch their work and movement in the preview.
+Save the battle to keep your village and its upgrades.
+
+Village upgrades
+----------------
+Spend village resources in People. Each upgrade has three ranks, available
+in Eras I, II and IV. Each new rank costs more than the last.
+
+Cartwrights       Carry 25% more and move 5% faster per rank.
+Quilted linen     Take 10% less damage from attacks per rank.
+Felling axes      Gather wood 15% faster per rank.
+Steel picks       Gather stone, iron and gold 15% faster per rank.
+Sickle blades     Gather food 10% faster per rank.
+Masons’ squares   Build and repair 15% faster per rank.
+Field dressings   Medics heal 20% faster per rank.
+Village watch     Armed villagers deal 15% more damage per rank.
+
+Give group orders
+-----------------
+Press F or tap Army for field troops. Press Ctrl + A or choose Orders →
+Select entire army to include wall defenders. On a phone you can also
+choose More → Entire army. Civilians, the ruler and
+embarked troops stay outside this selection. You can also pick a group.
+
+In Orders, choose Upgrade skills, select a skill and press Train all.
+Each eligible soldier gains one rank and spends one of their own points.
+Soldiers without the points, level or prerequisites stay as they are.
+Try Keen Edge, then Fury. Press F6 to use the group's assigned skills.
+
+Auto-fit all checks each selected unit's field bag for the best usable
+gear in every slot. It keeps previous equipment in the same bag and
+leaves potions, stones, pending sales and the shared vault untouched.
+Turn on Auto on loot for the group to repeat this after future pickups,
+purchases and level-ups. Use Bag to adjust a single unit.
+
+Drag a box around units. Hold Shift to add more. On a phone, tap the
+dashed square and drag a box. With a group selected, choose Orders or
+press Shift + X. The panel shows how many can follow each command.
+Choose a unit type at the top to narrow the selection. Ctrl + 1 through
+Ctrl + 9 stores a group. Press its number to recall it.
+
+Attack       Select an enemy or choose open ground for an advance.
+Move         March in formation to the chosen point.
+Loot area    Mark a spot. Collectors split up to search bodies within
+             16 metres. Check the free bag slots before sending them.
+Hold ground  Defend the current position without pursuing enemies.
+Gather       Choose a resource, fish or livestock.
+Assist       Choose a friendly worksite, damaged or burning structure.
+Treat        Include a medic and at least one wounded companion.
+Stop         Cancel the current orders.
+
+Explore relics
+--------------
+Open Relics on the map, tap More and choose Relics, or press Shift + R.
+Open the book to inspect all nine illustrated entries. Choose a hero,
+soldier or worker and use Send unit. Keep the visitor within 5 metres
+for 120 to 180 game seconds. Leaving the circle resets the timer.
+
+Each site has one treasure for your side. Check your shared vault or
+the unit’s bag. Each unit can activate that site once. Fire, frost or
+poison may help or harm the visitor for another 120 to 180 game seconds.
+Saving the battle preserves the timers.
