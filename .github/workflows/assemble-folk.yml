@@ -1,0 +1,38 @@
+name: Assemble Folk 2.8.0 downloads
+on:
+  push:
+    branches: [downloads-v2.8.0]
+    paths: ['.github/workflows/assemble-folk.yml']
+permissions:
+  contents: write
+jobs:
+  publish-assets:
+    if: github.repository == 'iv-collab/Osdf'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Fetch the signed packages and source parts
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Reassemble and verify the four original files
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in Browser.zip Windows.zip Android.apk Source.zip; do
+            file="Empire-Skirmish-Folk-$name"
+            cat "$file.001" "$file.002" > "$file"
+            unzip -tq "$file"
+          done
+          sha256sum --check SHA256SUMS.txt
+          zip -0 -q Empire-Skirmish-Folk-Complete.zip Empire-Skirmish-Folk-{Browser.zip,Windows.zip,Android.apk,Source.zip} Field-guide.txt SHA256SUMS.txt
+          unzip -tq Empire-Skirmish-Folk-Complete.zip
+          sha256sum Empire-Skirmish-Folk-Complete.zip >> SHA256SUMS.txt
+      - name: Attach files only to the 2.8.0 draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view v2.8.0 --json isDraft --jq .isDraft)" = true
+          gh release upload v2.8.0 Empire-Skirmish-Folk-{Browser.zip,Windows.zip,Android.apk,Source.zip} SHA256SUMS.txt Field-guide.txt
+          gh release upload v2.8.0 Empire-Skirmish-Folk-Complete.zip
