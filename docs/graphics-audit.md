@@ -12,11 +12,12 @@ For the most detail, choose **Settings → Rendering → 4K · HDR lighting** on
 
 ## Match captures
 
-Both screenshots use the released game offline with the same French citadel on valley seed 574. The weather and rendering mode differ.
+These screenshots use the released game offline with the same French citadel on valley seed 574. The weather and rendering mode differ.
 
 | Capture | Verification |
 | --- | --- |
 | [Citadel in sunlight at 3840 × 2160](verdant-citadel-4k.jpg) | Native mode loaded six 4096-square terrain images at a smaller viewport. After resizing, the WebGL buffer and screenshot both measured 3840 × 2160. The context stayed active with no GL error. |
+| [Court in perspective](verdant-court.jpg) | F8 brought the camera down to the selected manor. The towers, training yard, market and walking units remain visible without the command panels. |
 | [Spring rain at 1280 × 720](verdant-rain.jpg) | Automatic chose the lighter 960 × 540 scene on the software renderer. The controls and weather overlay followed the full viewport. |
 
 ## [Woodland at 3840 × 2160](verdant-4k.jpg)

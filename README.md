@@ -20,7 +20,7 @@ For maximum visual detail on a capable computer, choose **Settings → Rendering
 - **Framing.** Settlement and selection views now account for the HUD, terrain height, tower roofs and the full sweep of windmill blades. Panning and manual zoom still take precedence.
 - **Economy.** Research queues reject duplicates. A passenger keeps paying taxes and eating aboard a ship. Recruitment, health upgrades and harvest timers now agree with their displayed costs and durations.
 
-[Rain on Automatic](docs/verdant-rain.jpg) · [Woodland in 4K](docs/verdant-4k.jpg) · [Graphics and testing notes](docs/graphics-audit.md) · [Economy scenarios](docs/economy-audit.md)
+[Court in perspective](docs/verdant-court.jpg) · [Rain on Automatic](docs/verdant-rain.jpg) · [Woodland in 4K](docs/verdant-4k.jpg) · [Graphics and testing notes](docs/graphics-audit.md) · [Economy scenarios](docs/economy-audit.md)
 
 ## Touch orders in 2.11.4
 
