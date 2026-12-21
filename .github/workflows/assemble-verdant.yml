@@ -1,0 +1,47 @@
+name: Assemble Verdant 2.12.0 downloads
+on:
+  push:
+    branches: [downloads-v2.12.0]
+    paths: ['.github/workflows/assemble-verdant.yml']
+permissions:
+  contents: write
+jobs:
+  publish-assets:
+    if: github.repository == 'iv-collab/Osdf'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Fetch signed package parts
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check out the exact game source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 92b12f7ee246bb0bf89392eb3ce111af83bad130
+          path: game-src
+          persist-credentials: false
+      - name: Reassemble the original packages and verify all four downloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 source.py game-src Empire-Skirmish-Verdant-Source.zip
+          unzip -tq Empire-Skirmish-Verdant-Source.zip
+          for name in Browser.zip Windows.zip Android.apk; do
+            file="Empire-Skirmish-Verdant-$name"
+            cat "$file.head" game.part* "$file.tail" > "$file"
+            unzip -tq "$file"
+          done
+          sha256sum --check SHA256SUMS.txt
+          zip -0 -q Empire-Skirmish-Verdant-Complete.zip Empire-Skirmish-Verdant-{Browser.zip,Windows.zip,Android.apk,Source.zip} Field-guide.txt SHA256SUMS.txt
+          unzip -tq Empire-Skirmish-Verdant-Complete.zip
+          sha256sum Empire-Skirmish-Verdant-Complete.zip >> SHA256SUMS.txt
+      - name: Attach files only to the 2.12.0 draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view v2.12.0 --json isDraft --jq .isDraft)" = true
+          test "$(gh release view v2.12.0 --json targetCommitish --jq .targetCommitish)" = '92b12f7ee246bb0bf89392eb3ce111af83bad130'
+          gh release upload v2.12.0 Empire-Skirmish-Verdant-{Browser.zip,Windows.zip,Android.apk,Source.zip} SHA256SUMS.txt Field-guide.txt
+          gh release upload v2.12.0 Empire-Skirmish-Verdant-Complete.zip

@@ -1,0 +1,4 @@
+9bdffde082312b10c6f86e7bbf4b8c8e75502af5a38270cc6bb245c2cd982b21  Empire-Skirmish-Verdant-Android.apk
+1a9494eadf3fabd3f72eee7a135c97ded752b6558e391b0c05dbb4fd5b0ec3bc  Empire-Skirmish-Verdant-Browser.zip
+3beddc848096673212112583812b45d606c2bf1dd0074eaf1ecc5741cefec4e5  Empire-Skirmish-Verdant-Source.zip
+7d1c13743eb426715d9c8a95ea29a88ac45a53837e2745b7360f7b0c63406235  Empire-Skirmish-Verdant-Windows.zip
