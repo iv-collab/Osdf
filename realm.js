@@ -79,7 +79,7 @@ export function govern(s,p,inc,credit,spawn){
  return stats
 }
 export const worksRate=(s,p)=>(p.court.crown?1:1.2)*(p.court.works>s.time?1.6:1)
-export function proposals(s,p){
+export function proposals(s,p,farm){
  const d=p.court,u=alive(s,p),b=seat(s,p),g=guard(s,p),rows={}
  const add=(code,label,icon,desc,cost={},lock='',active=false)=>{
  let shortage=Object.entries(cost).filter(([k,n])=>(k==='purse'?d.purse:p.stock[k])<n).map(([k,n])=>Math.ceil(n-(k==='purse'?d.purse:p.stock[k]))+' '+(k==='purse'?'personal gold':k))
@@ -88,7 +88,7 @@ export function proposals(s,p){
  const cooldown=n=>n>s.time?Math.ceil(n-s.time)+'s left':''
  const absent=!b?'Rebuild the manor':!u?'Appoint a successor':''
  taxes.forEach(([name,rate,mod],j)=>add('tax'+j,name,'coin',(rate*(p.counts.Courthouse?1.1:1)).toFixed(p.counts.Courthouse?3:2)+' gold per resident/s · '+(mod===0?'neutral':(mod>0?'+':'')+mod+' loyalty'),{},'',d.tax===j))
- offerSettlement(s,p,add,cooldown)
+ offerSettlement(s,p,add,cooldown,farm)
  add('feast','Hold a feast','mug','Gain 12 loyalty and raise the target by 14 for 60s.',{food:90,gold:25},cooldown(d.feast))
  add('works','Public works','hammer','Builders work 60% faster for 60s.',{wood:65,gold:35},cooldown(d.works))
  const damaged=s.things.filter(v=>v.team===p.id&&v.kind==='b'&&v.hp>0&&!v.site&&v.hp<v.max)
@@ -106,10 +106,10 @@ export function proposals(s,p){
  add('rest','Household physician','cross','Heal the ruler and guards by 40% of full health.',{purse:20},absent||([u,...g].some(v=>v.hp<v.max)?'':'All healthy'))
  return rows
 }
-export function decree(s,p,code,spawn){
- const d=p.court,r=proposals(s,p)[code]
+export function decree(s,p,code,spawn,farm){
+ const d=p.court,r=proposals(s,p,farm)[code]
  if(!r||r.lock||r.active||p.dead||s.result)return r?.lock||'Order unavailable'
- const failure=enactSettlement(s,p,code,spawn)
+ const failure=enactSettlement(s,p,code,spawn,farm)
  if(failure)return failure
  for(const [k,n] of Object.entries(r.cost))if(k==='purse')d.purse-=n;else p.stock[k]-=n
  const j=+code.at(-1)

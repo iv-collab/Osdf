@@ -25,7 +25,7 @@ import {charterMark,townTint} from './charterMark.js'
 import {hostile} from './alliance.js'
 import {paintInsignia} from './insignia.js'
 import {fieldFx} from './fieldFx.js'
-import {contact,flight,canvasImpacts} from './weaponFx.js'
+import {contact,flight,canvasImpacts,flightFraction,paintWake} from './weaponFx.js'
 import {skyBirds} from './skybirds.js'
 import {lightPass} from './lightPass.js'
 import {remountHerd} from './courser.js'
@@ -109,11 +109,19 @@ export function view(s,prefs,f){
   const yaw=u.angle||0, mounted=cavalry(u), walking=u.action==='walk', prev=motion.get(u)
   let a=prev
   if(!a||t-a.t>.57||t<a.t){
-   a={t,x:pos.x,z:pos.z,yaw,stride:0,bank:0,incline:0}
+   a={t,x:pos.x,z:pos.z,yaw,stride:0,bank:0,incline:0,speed:0,walk:0}
    motion.set(u,a)
   }
   const elapsed=t-a.t,dx=pos.x-a.x,dz=pos.z-a.z,travel=Math.hypot(dx,dz)
-  if(walking&&travel<.42+elapsed*18)a.stride+=travel/((mounted?4.25:2.85)*strideScale)
+  // Measure the interpolated distance, not just the commanded speed. A
+  // blocked formation can stand still even while a move order is active.
+  if(elapsed>0){
+   const moving=walking&&travel<.42+elapsed*18&&travel>1e-5
+   const response=1-Math.exp(-14*elapsed)
+   if(moving)a.stride+=travel/((mounted?4.25:2.85)*strideScale)
+   a.speed+=((moving?travel/(elapsed*strideScale):0)-a.speed)*response
+   a.walk+=(Number(moving)-a.walk)*response
+  }
   const turn=Math.atan2(Math.sin(yaw-a.yaw),Math.cos(yaw-a.yaw))
   const rotation=clamp(turn*(1-Math.exp(-elapsed*(mounted?10:17))),-elapsed*10,elapsed*10)
   a.yaw+=rotation
@@ -148,7 +156,7 @@ export function view(s,prefs,f){
   const exhausted=clamp(1-2*u.hp/u.max,0,1),hailing=u.inspiredAt<=t&&t-u.inspiredAt<2?Math.sin((t-u.inspiredAt)*Math.PI/2):0
   if(special&&!inCombat)pitch+=.052*exhausted-.055*hailing
   o.rotation.set(pitch,u.wallPose?yaw:a.yaw,soldier?a.bank+.18*hit*side:0,'YXZ')
-  m.userData.tick?.(t,u.action,phase,a.stride,u)
+  m.userData.tick?.(t,u.action,phase,a.stride,u,a)
   if(soldier)m.userData.react?.(t+u.id,exhausted,hit,side,hailing,!!(s.w.winter||u.sick>t),!inCombat&&!walking,u.ward>t)
  }
  const grazers=renderer?wildlife(scene,s,low):null, fishing=renderer?shoals(scene,s,low):null
@@ -292,7 +300,7 @@ export function view(s,prefs,f){
  const b=u.kind==='b'||u.kind==='ruin',wall=fort(u)
  const style=u.norse?'viking-'+u.norse:b&&['hall','tower','grove','konungr'].includes(u.viking)?'viking-'+u.viking:districtStyle(u,i)||byzantineKey(prefs,p,i,u)
  const detailed=ultra||inPhoto
- const m=folkRole(u)?folkModel(u,p,detailed?0:low?2:1):u.kind==='ruin'?ruinModel(u,i,low):u.village?villageModel(p.color,u.villageScale):u.stronghold?strongholdModel(u.style,p.color):wall?fortModel(i,u.era,p.nation,p.color,u.span||5.6,!!u.bastion,!!u.emplacement):b?building(i,u.era,p.nation,p.color,i===main?p.court?.crown?2:1:0,style,u.attachment,u.stones):isNorthShip(u.viking)?vikingShip(u.livery||p.color,u.onboard,u.viking,u.gunners,u.spears):!u.viking&&bespoke(i)?modelFor(i,u.livery||p.color,detailed):character(royalModel(i,u),u.era,p.nation,u.livery||p.color,u.gear,u.gem,u.female,undefined,u.viking)
+ const m=folkRole(u)?folkModel(u,p,detailed?0:low?2:1):u.kind==='ruin'?ruinModel(u,i,low):u.village?villageModel(p.color,u.villageScale):u.stronghold?strongholdModel(u.style,p.color):wall?fortModel(i,u.era,p.nation,p.color,u.span||5.6,!!u.bastion,!!u.emplacement):b?building(i,u.era,p.nation,p.color,i===main?p.court?.crown?2:1:0,style,u.attachment,u.stones,u.crop):isNorthShip(u.viking)?vikingShip(u.livery||p.color,u.onboard,u.viking,u.gunners,u.spears):!u.viking&&bespoke(i)?modelFor(i,u.livery||p.color,detailed):character(royalModel(i,u),u.era,p.nation,u.livery||p.color,u.gear,u.gem,u.female,undefined,u.viking)
  if(b&&!wall&&!u.stronghold&&!u.village&&u.kind!=='ruin')m.scale.multiplyScalar(u.keep?6.55:u.viking||u.norse||u.town||s.cfg.layout===2?i.radius*buildingScale(i)*(u.townScale||1):u.r)
  if(u.kind==='u'){dress(m,u);if(u.wallPose)readyWall(m,u,u.livery||p.color,unitScale(i,u))}
  if(!b)m.scale.multiplyScalar(unitScale(i,u))
@@ -337,7 +345,7 @@ export function view(s,prefs,f){
  continue
  }
  const p=pose(u),pos=project(p.x,p.z,p.lift)
- const sig=[u.kind,u.def,folkRole(u)?folkKey(u,s.players[u.team]):'',!ultra&&inPhoto&&(folkRole(u)||bespoke(items[u.def])),outfitKey(u),u.viking,u.norse,u.attachment,u.stones,u.onboard,u.gunners,u.spears,u.riding,u.era,u.gear,u.gem,u.female,u.royalStyle,u.livery,u.wallPose,u.wallStyle,u.wallPose&&u.supplyKit,u.span,u.bastion,u.emplacement,u.emplacement&&u.ammo,u.townKeep,u.timber,u.townScale,u.plot,u.vineyard,u.def===main.id&&s.players[u.team].court?.crown,prefs.architecture,s.players[u.team].nation].join('-')
+ const sig=[u.kind,u.def,folkRole(u)?folkKey(u,s.players[u.team]):'',!ultra&&inPhoto&&(folkRole(u)||bespoke(items[u.def])),outfitKey(u),u.viking,u.norse,u.attachment,u.stones,u.crop,u.onboard,u.gunners,u.spears,u.riding,u.era,u.gear,u.gem,u.female,u.royalStyle,u.livery,u.wallPose,u.wallStyle,u.wallPose&&u.supplyKit,u.span,u.bastion,u.emplacement,u.emplacement&&u.ammo,u.townKeep,u.timber,u.townScale,u.plot,u.vineyard,u.def===main.id&&s.players[u.team].court?.crown,prefs.architecture,s.players[u.team].nation].join('-')
  if(inPhoto?!inspect.visible(p.x,ground(p.x,p.z)+p.lift,p.z,u.kind==='b'||u.kind==='ruin'?Math.max(7,u.r*1.6):4):(pos.x< -scale*7||pos.x>w+scale*7||pos.y< -scale*7||pos.y>h+scale*13)){if(obj)obj.o.visible=false;continue}
  if(obj&&obj.sig!==sig){sunKey='';disposeModel(obj);objects.delete(u.id);obj=null}
  if(!obj){obj=makeModel(u);obj.sig=sig;objects.set(u.id,obj)}
@@ -368,7 +376,7 @@ export function view(s,prefs,f){
  o.scale.y=1
  if(fort(u))m.userData.tick?.(t,wind,snowCover,rain,u.open||0,clamp(1-u.hp/u.max,0,1))
  else if(u.kind==='b'){
- m.userData.tick?.(t,wind,snowCover,rain,u)
+ m.userData.tick?.(t,wind,snowCover,rain,u,s.w.winter)
  if(u.scorch>.003||u.burn>0||obj.char){
  if(!obj.char){
  const shell=m.children.find(m=>m.name==='masonry')
@@ -851,7 +859,7 @@ export function view(s,prefs,f){
  for(let a of s.fx){
  if(field&&prefs.effects&&!a.water)continue
  const hit=a.water?null:contact(s,a,t)
- let k=clamp((t-a.t)/a.duration,0,1),q=project(a.x,a.z,hit?.origin??a.y*horseScale),v=project(hit?.x??a.tx,hit?.z??a.tz,hit?.ty??a.ty??1)
+ let k=hit?flightFraction(a,hit,t):clamp((t-a.t)/a.duration,0,1),q=project(hit?.sx??a.x,hit?.sz??a.z,hit?.origin??a.y*horseScale),v=project(hit?.x??a.tx,hit?.z??a.tz,hit?.ty??a.ty??1)
  if(a.water){
  ctx.save()
  for(let n=0;n<17;n++){
@@ -864,7 +872,8 @@ export function view(s,prefs,f){
  ctx.restore();continue
  }
  if(a.ranged){
- if(k>=1||t<a.t)continue
+ if(k>=1||k<0)continue
+ if(hit.arrow&&prefs.effects)paintWake(ctx,a,hit,k,q,v,scale,ct)
  const path=flight(a,hit,k)
  const dx=v.x-q.x,dy=v.y-q.y
  const x=q.x+dx*path.t,y=q.y+dy*path.t-scale*ct*path.rise
@@ -966,7 +975,7 @@ export function view(s,prefs,f){
  ctx.fillStyle='#ffc15b';ctx.globalAlpha=1-k;ctx.beginPath();ctx.arc(v.x,v.y,2+6*k,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1
  }
  }
- if(!field&&prefs.effects)impacts(ctx,s,t,project,scale)
+ if(!field&&prefs.effects)impacts(ctx,s,t,project,scale,ct)
  if(ui.cinema)return
  fieldRing(ui)
  if(ui.road)drawRoadPlan(ctx,ui.road,project,scale)

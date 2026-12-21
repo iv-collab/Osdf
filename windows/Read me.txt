@@ -1,5 +1,5 @@
-Empire Skirmish · Ramparts
-Windows x64   /   Version 2.11.2
+Empire Skirmish · Volley
+Windows x64   /   Version 2.11.3
 
 PLAY
 1. Right-click the downloaded ZIP file and choose Extract All.
@@ -15,6 +15,25 @@ QUIT GAME
 Save your battle from the pause menu before returning to the main menu.
 Select Quit game and confirm to close the game window. Choose Continue
 the next time you play to load your last save.
+
+Grow potatoes
+-------------
+Select a completed farm and choose Potatoes for 15 wood, or open
+Court → Settlement → Plant potatoes. Zoom in to watch the farmer
+fill the basket and carry it to the next row. Check Supplies → Food
+for harvests. Winter stops growth. A granary keeps potatoes on the
+winter menu while you have food in storage.
+
+Watch a volley
+--------------
+Drag a selection box around a group of archers.
+Choose Attack and select an enemy. Use the mouse wheel to zoom in
+as the soldiers move into range. Watch the archers draw and release.
+The trails show where each arrow is headed.
+
+An arbalest is a heavy crossbow. After a shot, the soldier draws the
+string back and loads a fresh bolt. Keep infantry in front of your
+crossbowmen to protect them while they reload.
 
 Arm the ramparts
 ----------------
@@ -519,7 +538,7 @@ For a wall, tap its two endpoints or drag from start to finish.
 
 SAVES
 Use Save game in the battle menu before quitting.
-To upgrade from 2.11.1, 2.11.0, 2.10.0,
+To upgrade from 2.11.2, 2.11.1, 2.11.0, 2.10.0,
 2.9.0, 2.8.0, 2.7.0, 2.6.0, 2.5.0, 2.4.2, 2.4.1 or 2.4.0, close the
 game and extract the new ZIP to a fresh folder. Choose Continue on the
 same Windows account. This edition shares a local save with earlier

@@ -1597,6 +1597,7 @@ function climb(r,k,phase,t){
     r.stock.rotation.set(-1.318,.032,.839);
     if(r.nock){
      r.nock.position.z=-.29;r.shaft.scale.setScalar(.0001);
+     r.shaft.position.set(0,0,0);r.shaft.quaternion.identity();
      r.limb1.rotation.y=r['limb-1'].rotation.y=0;
     }
    }
@@ -1610,33 +1611,50 @@ function climb(r,k,phase,t){
  }
 }
 function archery(r,attack,watch,phase,t,scan,stride,horse){
- // Attack phase zero is the instant the simulation launches the projectile.
- // Release, reach over the shoulder, nock, draw to the cheek, then hold aim.
- const recover=attack?1-ease(phase/.21):0,load=attack?ease((phase-.38)/.43):0;
- const fetch=attack?ease((phase-.018)/.181)*(1-ease((phase-.226)/.186)):0;
- const ready=load+recover,draw=load+(attack?1-ease(phase/.062):0);
- const torso=(horse?.035:.32)+ready*.343,turn=watch?.154*scan:0;
+ // At the phase wrap the string flies forwards but the draw hand continues
+ // backwards past the cheek. The bow arm stays extended through the shot.
+ const recover=attack?1-ease((phase-.048)/.177):0,load=attack?ease((phase-.385)/.427):0;
+ const fetch=attack?ease((phase-.073)/.136)*(1-ease((phase-.237)/.158)):0;
+ const loose=attack?ease(phase/.05)*(1-ease((phase-.094)/.108)):0;
+ const ready=load+recover,draw=load+(attack?1-ease(phase/.054):0);
+ const torso=(horse?.035:.32)+ready*.376,turn=watch?.154*scan:0;
  const pitch=(watch?.135:.236)*(1-ready)-.063*ready+.065*stride+.017*Math.sin(t*2.7);
- const depth=.257+.362*draw;
- const kick=r.limb1&&attack?Math.sin(phase*36)*Math.exp(-phase*15):0;
- if(r.limb1){
-  const flex=.274*draw-.074*kick;
-  r.limb1.rotation.x=-flex;r['limb-1'].rotation.x=flex;
- }
- r.body.rotation.set(.042+.047*Math.abs(stride)-.057*ready,-torso+turn,0);
+ const kick=attack?Math.sin(phase*67)*Math.exp(-phase*19):0;
+ const depth=.257+.399*draw-.035*kick;
+ const flex=.312*draw-.084*kick;
+ r.limb1.rotation.x=-flex;r['limb-1'].rotation.x=flex;
+ r.body.rotation.set(.042+.047*Math.abs(stride)-.057*ready,-torso+turn-.047*loose,0);
  r.head.rotation.y=torso-.087+(watch?.44*scan:attack?0:.086*Math.sin(t*.91))-.57*fetch;
  r.head.rotation.x=.037-.083*ready+.022*Math.sin(t*2.212);
- r.bow.rotation.set(pitch-.102*kick,torso,-.142*(1-ready)+.063*kick,'YXZ');
+ r.head.rotation.z=.074*ready;
+ r.bow.rotation.set(pitch-.062*kick+.068*loose,torso,-.142*(1-ready)+.043*kick,'YXZ');
  // Draw alongside the neck so the lower limb clears the horse's crest.
- handLeft.set(horse?.294-.112*ready:(watch?-.077:-.031)-.075*ready,.309+.208*ready+.03*stride,.526+.222*ready).applyAxisAngle(yAxis,torso);
+ handLeft.set(horse?.294-.112*ready:(watch?-.077:-.031)-.101*ready,.309+.208*ready+.03*stride,.526+.231*ready).applyAxisAngle(yAxis,torso);
  reach(r.arm1,r.elbow1,r.hand1,handLeft,1,-1,.1);
  r.nock.position.z=-depth;
- handRight.set(0,0,-depth).applyQuaternion(r.bow.quaternion).add(handLeft);
- if(kick)handRight.z-=.284*kick;
+ const anchor=attack&&phase<.22?.257+.399*recover:depth;
+ handRight.set(-.102*loose,.017*loose,-anchor-.098*loose).applyQuaternion(r.bow.quaternion).add(handLeft);
  if(fetch)handRight.lerp(basis.set(-.359,.613,-.194),fetch);
- reach(r['arm-1'],r['elbow-1'],r['hand-1'],handRight,-.84,-1.14+ready*.62+fetch*.98,horse?.89-ready*.38:-.38-ready*.77);
- r.shaft.scale.setScalar(attack?Math.max(.0001,ease((phase-.306)/.10)):1);
+ reach(r['arm-1'],r['elbow-1'],r['hand-1'],handRight,-.84,-1.14+ready*1.16+fetch*.98,horse?.89-ready*.38:-.38-ready*.77);
+ r.shaft.scale.setScalar(attack?Math.max(.0001,ease((phase-.293)/.092)):1);
 }
+
+// A foot travels backwards at world speed throughout support. Its sole
+// rolls from the heel to the toes about a fixed contact point. The cubic
+// swing returns it to the next heel strike with matching ground velocity.
+function placeBoot(out,p,s,length,stance,run,weight){
+ const q=Math.max(0,(p-stance)/(1-stance));
+ const heel=-.183-.062*run,push=.345+.168*run;
+ const pitch=p<stance?heel*(1-ease(p/(stance*.19)))+push*ease((p/stance-.72)/.28):
+  push+(.192+.318*run)*ease(q/.25)-(push+.192+.318*run-heel)*ease((q-.25)/.642);
+ const pivot=pitch>0?.212:-.081,cos=Math.cos(pitch),sin=Math.sin(pitch);
+ const clearance=(.086+.139*run)*Math.sin(q*pi)**2*(1.16-.32*q);
+ out.x=s*(.157-(.022+.018*run)*weight);
+ out.y=.115+weight*(clearance+.113*(cos-1)+pivot*sin);
+ out.z=-s*.052*(1-weight)+weight*(length*(stance*.5-p+ease(q))+pivot*(1-cos)+.113*sin);
+ out.pitch=pitch*weight;
+}
+
 function animate(r,k,seed){
  const {mount,horse,ox,elephant,bow,gun,spear,drummer,horn,shield,banner}=k;
  const hooves=[];
@@ -1645,27 +1663,39 @@ function animate(r,k,seed){
   hooves.push({upper:r[name],lower:r[name+'k'],hoof:r['hoof'+suffix],fore,beat:side*fore});
  }
  const shift=r.waist?.position.y,lift=r.beast?.position.y;
+ // One pair of temporary contact points per rig, never per frame.
+ const march=!mount&&!k.civ;
+ const boots=march?[{},{}]:null;
+ const cadence=11.85+.313*Math.sin(seed*6.37),length=2.85*2*pi/cadence;
+ const carriage=1+.088*Math.sin(seed*11.87);
  const lungRate=1.89+.166*Math.sin(seed*17),glanceRate=.59+.068*Math.cos(seed*13);
  let wasClimbing=false;
  const stowed=[r.tool,r.buckler,r.bow,r.stock,r.horn,r.sling].filter(Boolean);
  // The stance part of each stride travels backwards at precisely world
  // speed. A smooth return arc matches that same velocity at both contacts.
  const beat=(p,opposite)=>{const a=p+(opposite?.5:0);return a-Math.floor(a)};
- function tick(time,state='idle',phase,locomotionSeconds){
+ function tick(time,state='idle',phase,locomotionSeconds,unit,motion){
   const climbing=state==='climb'&&!mount,watch=state==='watch'&&!mount;
   if(phase==null)phase=climbing?time*1.65/.612:state==='work'?time%1:0;
   const walk=state==='walk',idle=state==='idle',work=state==='work',attack=state==='attack'||work,
     t=time+seed,rate=mount?(elephant?5.4:10.46):11.85,
-    step=((locomotionSeconds??time)+seed)*rate,cycle=step/(2*pi),
-    stride=walk?Math.cos(step):0,support=walk?Math.sin(step):0,
-    breath=idle?Math.sin(t*lungRate+.26*Math.sin(t*lungRate)):0,
+    step=((locomotionSeconds??time)+seed)*(march?cadence:rate),cycle=step/(2*pi),
+    moving=march&&(walk||idle),
+    speed=motion?.speed??(walk?2.85:0),
+    weight=moving?(motion?.walk??(walk?1:0))*ease(speed/.58):0,
+    still=moving?1-weight:idle?1:0,
+    run=moving?ease((speed-1.42)/1.92):0,
+    stance=.493-.087*run,angle=step-pi*stance,
+    stride=moving?-Math.sin(angle)*weight:walk?Math.cos(step):0,
+    support=moving?Math.cos(angle)*weight:walk?Math.sin(step):0,
+    breath=still?still*Math.sin(t*lungRate+.26*Math.sin(t*lungRate)):0,
     spring=walk?Math.abs(support)*.039:idle?.005*breath:Math.sin(t*2.67)*.005,
     swing=attack?Math.sin(pi*phase):0,impact=swing*swing;
   // Look, hold, and return. Feet stay rooted as the pelvis transfers
   // weight and the shoulders follow the glance by a fraction of a beat.
-  const gaze=idle?Math.sin(t*glanceRate):0;
-  const glance=idle?Math.sign(gaze)*ease((Math.abs(gaze)-.743)/.214):0;
-  const lean=idle&&!mount?.033*Math.sin(t*.737+.41*Math.sin(t*.825)):0;
+  const gaze=still?Math.sin(t*glanceRate):0;
+  const glance=still?still*Math.sign(gaze)*ease((Math.abs(gaze)-.743)/.214):0;
+  const lean=still&&!mount?.033*still*Math.sin(t*.737+.41*Math.sin(t*.825)):0;
   // Combat lands at the simulation hit, phase zero. Tools follow a slower
   // overhead work stroke followed by a weighted recovery.
   const part=attack?(work?phase:(phase+.62)%1):0;
@@ -1735,12 +1765,35 @@ function animate(r,k,seed){
   if(climbing){climb(r,k,phase,t);return}
   const scan=watch?Math.sin(t*1.24+.391*Math.sin(t*2.48)):0;
   const braced=!mount&&(watch||attack);
-  r.waist.position.x=walk&&!mount?.027*support:lean;
-  r.waist.position.y=shift+(mount?.12*spring:walk?-.056-.04*Math.cos(2*step+.248):spring-(braced?.034+.049*contact:idle?.013:0));
-  const saddle=walk&&horse?.036*Math.sin(2*step-.39):0;
-  r.body.rotation.x=(walk?.089:.017)+(idle?-.027*breath:.019*Math.sin(t*2.8))+saddle+(melee?(work?.49:.174)*contact-.088*raise:gun?-.116*recoil:.082*impact);
-  r.body.rotation.y=.122*stride+.049*glance+(melee?.284*contact-.369*raise-.149*follow:gun?-.296-.064*recoil:-.07*swing);
-  r.body.rotation.z=-.048*support+.78*lean+(melee?.084*contact-.116*raise:0);
+  if(moving){
+   r.waist.position.x=(.041-.022*run)*support+lean;
+   const bob=Math.cos(2*angle+.18);
+   const height=shift-.048-.029*run+(.031-.059*run)*bob;
+   let y=(shift-.013)*still+.005*breath+height*weight;
+   // Solve both contacts before posing either leg. Lower the pelvis where
+   // needed so neither leg snaps straight or drags the sole off the ground.
+   for(const s of sides){
+    const target=boots[s<0?0:1],hip=r['leg'+s].position;
+    placeBoot(target,beat(cycle,s<0),s,length,stance,run,weight);
+    const x=target.x-r.waist.position.x-hip.x,z=target.z-hip.z;
+    const ceiling=target.y-hip.y+Math.sqrt(Math.max(0,.697**2-x*x-z*z));
+    const gap=Math.max(0,.03-Math.abs(ceiling-y));
+    y=Math.min(y,ceiling)-gap*gap/.12;
+   }
+   r.waist.position.y=y;
+   // The chest counter-rotates against the advancing thigh. A little roll
+   // towards the loaded leg keeps the head above the supporting boot.
+   r.body.rotation.x=.017-.027*breath+(carriage*(.046+.153*run)+.019*Math.sin(angle*2-.55))*weight;
+   r.body.rotation.y=(.105+.094*run)*stride+.034*support+.049*glance;
+   r.body.rotation.z=-(.041+.029*run)*support+.78*lean;
+  }else{
+   r.waist.position.x=walk&&!mount?.027*support:lean;
+   r.waist.position.y=shift+(mount?.12*spring:walk?-.056-.04*Math.cos(2*step+.248):spring-(braced?.034+.049*contact:idle?.013:0));
+   const saddle=walk&&horse?.036*Math.sin(2*step-.39):0;
+   r.body.rotation.x=(walk?.089:.017)+(idle?-.027*breath:.019*Math.sin(t*2.8))+saddle+(melee?(work?.49:.174)*contact-.088*raise:gun?-.116*recoil:.082*impact);
+   r.body.rotation.y=.122*stride+.049*glance+(melee?.284*contact-.369*raise-.149*follow:gun?-.296-.064*recoil:-.07*swing);
+   r.body.rotation.z=-.048*support+.78*lean+(melee?.084*contact-.116*raise:0);
+  }
   const look=.087*Math.sin(t*.91)+.124*Math.sin(t*.438)**9;
   r.head.rotation.y=look*(attack?0:1)+.243*glance-.72*r.body.rotation.y;
   r.head.rotation.x=-r.body.rotation.x*.51+.026*Math.cos(t*2)-.048*Math.abs(glance)+(work?.326*contact:0);
@@ -1750,13 +1803,19 @@ function animate(r,k,seed){
    r.head.rotation.set(.117+.068*Math.cos(t*2.48),.472*scan+(gun||k.cross?.363:0),0);
   }
   if(r.cape){
-   r.cape.rotation.x=.131*stride+.038*Math.sin(t*3.5)+(walk?.308:.026)+.11*contact;
-   r.train.rotation.x=(walk?.17:.05)*Math.sin(4.5*t-.43)+.093*support;
+   r.cape.rotation.x=.131*stride+.038*Math.sin(t*3.5)+(moving?.026+(.205+.146*run)*weight:walk?.308:.026)+.11*contact;
+   r.train.rotation.x=(moving?.05+.12*weight:walk?.17:.05)*Math.sin(4.5*t-.43)+.093*support;
    r.train.rotation.y=.123*Math.cos(3.76*t)+.079*stride;
   }
   for(const s of sides){
    const thigh=r['leg'+s],calf=r['shin'+s],ankle=r['foot'+s];
-   if(!mount&&walk){
+   if(moving){
+    const target=boots[s<0?0:1];
+    footPoint.set(target.x-r.waist.position.x,target.y-r.waist.position.y,target.z);
+    reach(thigh,calf,ankle,footPoint,s*(.16-.105*weight),0,1);
+    ankle.rotateX(target.pitch);
+    ankle.rotateY(s*(.088-.064*weight));
+   }else if(!mount&&walk){
     const p=beat(cycle,s<0),q=Math.max(0,(p-.454)/.546);
     const dz=2.85*(2*pi/rate)*(.227-p+ease(q)),sweep=Math.sin(q*pi);
     const liftFoot=.122*sweep*(1.17-.37*q);
@@ -1783,6 +1842,19 @@ function animate(r,k,seed){
    arm.rotation.set(s*stride*a+.018*Math.sin(t*2.87+.28*s),0,s*(walk?.041:.013));
    elbow.rotation.set(walk&&!lifted?-.065-.089*Math.max(0,-stride*s):0,0,0);
    hand.quaternion.identity();
+   if(moving&&!lifted){
+    const guarding=s>0&&r.buckler,gripping=s<0&&r.tool;
+    const pulse=s*(stride+.171*support),pump=guarding?.151+.077*run:gripping?.316+.163*run:.511+.259*run;
+    arm.rotation.x=pulse*pump*carriage+.018*Math.sin(t*2.87+.28*s);
+    arm.rotation.y=s*(.059+.08*run)*weight;
+    arm.rotation.z=s*(.013+(.058+.041*run)*weight);
+    // Keep the forearm bent on the drive. The wrist absorbs the swing so
+    // shields protect the chest and long shafts do not whip back and forth.
+    elbow.rotation.x=-(guarding?.033:gripping?.096+.177*run:.29+.603*run)*weight+
+      (guarding?.052:gripping?.142:.186)*pulse;
+    hand.rotation.x=-.855*elbow.rotation.x-(guarding?.914:gripping?.693:.331)*arm.rotation.x*weight;
+    if(guarding)hand.rotation.y=.157*weight-.53*r.body.rotation.y;
+   }
    if(drummer)arm.rotation.x+=Math.sin(t*11.142)*s*.23;
    if(horn&&s<0)elbow.rotation.x=-.051+.047*Math.sin(t*2.7);
    if(watch){
@@ -1808,11 +1880,23 @@ function animate(r,k,seed){
   if(r.stock)aimStock(r,k,reach,attack,watch,phase,t,scan,stride);
   if(r.sling)windSling(r,reach,attack,phase,t,stride);
   if(r.bow)archery(r,attack,watch,phase,t,scan,stride,mount);
+  if(moving&&(r.stock||r.bow||r.sling)){
+   const bend=(.036+.096*run)*weight;
+   r.body.rotation.x+=bend;
+   r.body.rotation.y+=.057*stride;
+   r.body.rotation.z-=.043*support;
+   r.head.rotation.x-=.62*bend;
+   r.head.rotation.y-=.051*stride;
+  }
   if(r.tool){
    const lower=spear?(watch?.692:mount?.392:.078):.096;
    r.tool.rotation.x=banner?0:spear?lower+.65*raise+(mount?1.619:1.901)*contact:.047-.14*raise+1.528*contact+.456*follow;
    r.tool.rotation.y=melee?-.046*raise+.151*contact:0;
    r.tool.rotation.z=k.civ?.196:melee?.31*raise-.187*contact:0;
+   if(moving&&!banner){
+    r.tool.rotation.x+=(spear?.152:.216)*run*weight+.039*support;
+    r.tool.rotation.z+=.119*weight+.046*stride;
+   }
    if(work&&k.civ&&!k.priest&&!k.healer&&!mount){
     // Both hands meet the handle: the left braces the heel of the shaft.
     r.tool.rotation.set(.356-.874*raise+1.399*contact,0,.187);

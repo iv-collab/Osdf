@@ -1,4 +1,4 @@
-Empire Skirmish · Ramparts 2.11.2
+Empire Skirmish · Volley 2.11.3
 =================================
 
 Leaving the game
@@ -47,6 +47,19 @@ Sound effects from 0 to 100%. Test effects plays a short chime.
 Master sound in Settings mutes everything and remembers your levels.
 The music pause button leaves combat and environmental sounds on.
 Your mixer settings apply to new and saved battles on this device.
+
+Plant potatoes
+--------------
+Select a completed farm during the growing season and choose Potatoes.
+It costs 15 wood and replaces the crop on that field. You can also use
+Court → Settlement → Plant potatoes to have the steward pick a field.
+
+The farmer lifts four plants per row and carries the basket to the next
+row. The farm keeps its regular food income and bonuses. One field
+supplies a batch of potatoes every 24 game seconds in normal weather
+at standard production speed. Check Supplies → Food for the harvest.
+Winter stops production. A granary keeps potatoes on the winter menu
+as long as you have food in storage.
 
 Food and starvation
 -------------------
@@ -173,6 +186,11 @@ era to check the weapon, costs and skill. Train queues a fighter at an
 eligible building of that era. Activate uses the skill for selected
 shooters of that era. In a mixed group, choose Use skills on the field
 to activate each ready shooter’s own skill.
+
+Zoom in to see archers draw, release and reach for a fresh arrow.
+Crossbowmen brace the stirrup, draw back the string and load a bolt.
+Bolts have a shallower arc. For fading trails, turn on Weather,
+particles and light in Settings.
 
 Era    Skill            Effect
 I      Steady Aim       Gain 20% range and 15% damage.

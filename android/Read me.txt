@@ -1,5 +1,5 @@
-Empire Skirmish · Ramparts
-Android 12 or later   /   Version 2.11.2   /   Build 21102
+Empire Skirmish · Volley
+Android 12 or later   /   Version 2.11.3   /   Build 21103
 
 INSTALL OR UPDATE
 Save the battle before closing the earlier app. On the same device and
@@ -16,6 +16,25 @@ QUIT GAME
 Save your battle from the pause menu before returning to the main menu.
 Tap Quit game and confirm to close the app and remove it from Recents.
 Choose Continue the next time you play to load your last save.
+
+Grow potatoes
+-------------
+Select a completed farm and choose Potatoes for 15 wood, or open
+Court → Settlement → Plant potatoes. Zoom in to watch the farmer
+fill the basket and carry it to the next row. Check Supplies → Food
+for harvests. Winter stops growth. A granary keeps potatoes on the
+winter menu while you have food in storage.
+
+Watch a volley
+--------------
+Tap the dashed square and drag around a group of archers.
+Choose Attack and select an enemy. Pinch to zoom in
+as the soldiers move into range. Watch the archers draw and release.
+The trails show where each arrow is headed.
+
+An arbalest is a heavy crossbow. After a shot, the soldier draws the
+string back and loads a fresh bolt. Keep infantry in front of your
+crossbowmen to protect them while they reload.
 
 Arm the ramparts
 ----------------

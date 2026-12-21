@@ -8,6 +8,8 @@ import {vikingHall} from './vikingHall.js'
 import {charterHall} from './charterHall.js'
 import {rural} from './rural.js'
 import {estate} from './estate.js'
+import {potatoField,potatoAnimation} from './potato-field.js'
+import {buildingScale} from './scale.js'
 import {layStone,layClay} from './masonry.js'
 import {prepareMasonryScans,masonryFinish} from './masonryScans.js'
 
@@ -227,7 +229,7 @@ function clothSurface(){
  clothDepth.onBeforeCompile=flutter
  return cloth
 }
-function makeModel(item,era,nation,color,seat,keep,attachment,stones){
+function makeModel(item,era,nation,color,seat,keep,attachment,stones,crop){
  const n=item.n, key=item.x, set=item.s, look=(re)=>re.test(n)
  const east=(set!=='asiaset'&&/Egypt|Persia|Caliphate|India/.test(nation))||set==='sahelset'
  const slav=/^(Rus|Ukraine|Russia)$/.test(nation)||set==='russet'
@@ -3573,6 +3575,11 @@ function makeModel(item,era,nation,color,seat,keep,attachment,stones){
   }
  }
  const farm=n==='Farm field'&&set==='buildings'
+ if(farm&&crop==='potato'){
+  potatoField(group,{face,local,box,tube,beam,animated,oval,finish,rand,WO,BL})
+  group.scale.setScalar(1/(item.radius*buildingScale(item)))
+  return group
+ }
  const viking=typeof keep==='string'&&keep.startsWith('viking-')
  const district=typeof keep==='string'&&keep.startsWith('burgh-')
  const imperial=keep==='byzantine'||keep==='barracks'
@@ -3726,7 +3733,8 @@ function construction(g,progress){
  stage.userData.hoist(progress)
  stage.scale.y=Math.min(1,.38+.77*rise)/rise
 }
-export function building(item,era=1,nation='France',color='#2a6dab',seat=0,keep='',attachment='',stones=0){
+let potatoTemplate
+export function building(item,era=1,nation='France',color='#2a6dab',seat=0,keep='',attachment='',stones=0,crop=''){
  const scans=!!prepareMasonryScans()
  if(!material){
   material=new T.MeshStandardMaterial({map:atlas(),vertexColors:true,side:T.DoubleSide,roughness:.83,metalness:.015})
@@ -3741,6 +3749,18 @@ export function building(item,era=1,nation='France',color='#2a6dab',seat=0,keep=
  // Returning to a low-spec match must not upload cached scan maps into the
  // new renderer. Keep sampler declarations out of the low-quality program.
  if(scans!==activeScans){activeScans=scans;material.needsUpdate=true}
+ if(crop==='potato'&&item.n==='Farm field'&&item.s==='buildings'){
+  potatoTemplate??=makeModel(item,era,nation,color,seat,keep,attachment,stones,crop)
+  const g=potatoTemplate.clone(),animate=potatoAnimation(g)
+  g.userData.scaffold=progress=>construction(g,progress)
+  g.userData.dispose=()=>construction(g,0)
+  g.userData.tick=(now,wind=.55,snow=0,rain=0,state,winter=snow>0)=>{
+   clock.value=now;breeze.value=wind;roofSnow.value=snow;wetness.value=rain
+   animate(now,wind,state?.plantedAt||0,winter)
+  }
+  g.userData.tick(0)
+  return g
+ }
  seat=/^Main building/.test(item.n)?(seat===2?2:seat===1?1:0):0
  keep=keep||''
  const id=[item.s,item.n,era,nation,color,seat,keep,attachment,stones].join('|')

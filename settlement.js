@@ -41,7 +41,7 @@ function migration(p,d,residents,beds,rankIndex,poor){
 }
 export function survey(s,p){
  const d=p.court,c=p.counts,{honor}=d,rankIndex=rankOf(honor)
- let residents=0,beds=0,expanded=0,turnips=0,apples=0,grain=0,unitDemand=0
+ let residents=0,beds=0,expanded=0,turnips=0,potatoes=0,apples=0,grain=0,unitDemand=0
  for(const u of s.things){
   if(u.team!==p.id||u.hp<=0||u.site)continue
   if(u.kind==='u'){
@@ -54,6 +54,7 @@ export function survey(s,p){
   }
   if(u.def===B[7].id){
    if(u.crop==='turnip')turnips++
+   else if(u.crop==='potato')potatoes++
    else if(u.crop==='apple')apples++
    else grain++
   }
@@ -64,6 +65,7 @@ export function survey(s,p){
  const {winter,season}=s.w
  if(grain&&!winter)foodTypes.push(c.Bakery?'Bread':'Grain')
  if(turnips&&!winter||c.Granary&&d.fresh.turnip>s.time)foodTypes.push('Turnips')
+ if(potatoes&&!winter||c.Granary&&d.fresh.potato>s.time)foodTypes.push('Potatoes')
  if(apples&&!winter)foodTypes.push('Apples')
  if(c['Sheep farm']||d.fresh.sheep>s.time)foodTypes.push('Mutton')
  if(hunting||d.fresh.deer>s.time)foodTypes.push('Venison')
@@ -88,7 +90,7 @@ export function survey(s,p){
   nextRank:ranks[rankIndex+1]?.[0]??null,nextHonor:ranks[rankIndex+1]?.[1]??null,
   rations:label,foodTypes,demand,unitDemand,bedDemand,event,eventMod,nextEventIn,grain,migration:movement,
   migrationIn:period?Math.max(1,Math.ceil(Math.abs(period)-progress)):null,
-  households,expanded,turnips,apples,cheese,poor,variety:poor?0:variety,modifier,period}
+  households,expanded,turnips,potatoes,apples,cheese,poor,variety:poor?0:variety,modifier,period}
 }
 
 function earn(s,p,honor){
@@ -154,21 +156,33 @@ export function feed(s,p,inc,credit,stats,spawn){
  // shortage after all production, including fixed civic output, is added.
  inc.food+=cheese-stats.demand
  if(!credit)return
- if(stats.turnips&&p.counts.Granary&&!s.w.winter)d.fresh.turnip=s.time+YEAR/4+1
- if(!p.counts.Granary||p.stock.food+inc.food<=0)d.fresh.turnip=0
+ // Stored roots keep their variety bonus over one winter. The reserve
+ // represents food already harvested and never adds another income stream.
+ if(!p.counts.Granary||p.stock.food+inc.food<=0)d.fresh.turnip=d.fresh.potato=0
+ else if(!s.w.winter){
+  if(stats.turnips)d.fresh.turnip=s.time+YEAR/4+1
+  if(stats.potatoes)d.fresh.potato=s.time+YEAR/4+1
+ }
  earn(s,p,stats.honorRate)
  migrate(s,p,stats.period,spawn)
 }
 
-function cropPlot(s,p,crop){
- const plots=s.things.filter(u=>u.def===B[7].id&&complete(u,p)&&!u.up&&u.crop!==crop)
+export const potatoWood=15
+const crops={plantTurnip:'turnip',plantApple:'apple',plantPotato:'potato'}
+function cropPlot(s,p,crop,farm){
+ const available=u=>u.def===B[7].id&&complete(u,p)&&!u.up&&u.crop!==crop
+ // A field command must never fall back to another plot if the player
+ // lost the selected farm or it started upgrading in the meantime.
+ if(farm!==undefined)return farm&&s.index.get(farm.id)===farm&&available(farm)?farm:null
+ const plots=s.things.filter(available)
  return plots.find(u=>!u.crop)||plots[0]
 }
 const cottage=(s,p)=>s.things.find(u=>u.def===B[1].id&&complete(u,p)&&!u.up&&!u.extended)
-export function offerSettlement(s,p,add,cooldown){
+export function offerSettlement(s,p,add,cooldown,farm){
  const d=p.court,c=p.counts,rank=rankOf(d.honor)
  rations.forEach(([name,portion,loyalty],i)=>add('ration'+i,name,'bread',Math.round(portion*100)+'% food · '+(loyalty>0?'+':'')+loyalty+' loyalty',{},'',d.ration===i))
- const field=crop=>s.w.winter?'Wait for spring':cropPlot(s,p,crop)?'':'Needs another available Farm'
+ const field=crop=>s.w.winter?'Wait for spring':cropPlot(s,p,crop,farm)?'':farm!==undefined?'Choose an available farm':'Needs another available farm'
+ add('plantPotato','Plant potatoes','potato','Grow potatoes on one farm. A granary keeps them on the menu through winter.',{wood:potatoWood},field('potato'))
  add('plantTurnip','Plant turnips','field','Sow one farm. A Granary keeps the crop on the menu through winter.',{wood:15},field('turnip'))
  add('plantApple','Plant apples','apple','Convert one farm to an orchard. Gain 2 extra loyalty in autumn.',{wood:20},field('apple'))
  add('expand','Extend a house','house','Gain 3 beds, 3 population spaces and 6 honor. The home earns double honor.',{wood:70,stone:25},cottage(s,p)?'':'Needs an unextended House')
@@ -176,12 +190,14 @@ export function offerSettlement(s,p,add,cooldown){
  add('dairy','Make cheese','barn','Milk the flock. After 20s, the kitchen produces cheese and 0.25 food/s.',{wood:60,gold:25},rank<1?'Reach Village':!c.Bakery||!c['Sheep farm']?'Needs a Sheep farm and Bakery':'',d.dairy)
  add('veteran','Muster a veteran','shield','Crimson Guard with +20% health and one gear upgrade. Takes 2 spaces.',{food:105,iron:40,gold:70},rank<2?'Reach Town':!c.Barracks||!c.Armoury?'Needs a Barracks and Armoury':p.pop+p.queued+elites[1].pop>p.cap?'Build a house':cooldown(d.veteran))
 }
-export function enactSettlement(s,p,code,spawn){
+export function enactSettlement(s,p,code,spawn,farm){
  const d=p.court
  if(code.startsWith('ration'))d.ration=+code.at(-1)
- if(code==='plantTurnip'||code==='plantApple'){
-  const crop=code==='plantTurnip'?'turnip':'apple'
-  cropPlot(s,p,crop).crop=crop
+ if(crops[code]){
+  const crop=crops[code],plot=cropPlot(s,p,crop,farm)
+  if(!plot||s.w.winter)return 'Choose an available farm in the growing season'
+  plot.crop=crop
+  plot.plantedAt=s.time
  }
  if(code==='expand'){
   cottage(s,p).extended=true
@@ -207,6 +223,7 @@ export function steward(s,p,issue){
  if(wood>240&&!s.w.winter&&c.Farm){
   if(!stats.turnips)issue('plantTurnip')
   else if(c.Farm>1&&!stats.apples)issue('plantApple')
+  else if(c.Farm>2&&!stats.potatoes)issue('plantPotato')
  }
  if(c.Bakery&&food>410&&gold>220&&stats.rankIndex<3)issue('banquet')
  if(!d.dairy&&c.Bakery&&c['Sheep farm']&&wood>260&&gold>145)issue('dairy')

@@ -1,6 +1,6 @@
 # Empire Skirmish
 
-**Ramparts · 2.11.2** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
+**Volley · 2.11.3** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
 
 ## Download and play
 
@@ -11,6 +11,22 @@ For maximum visual detail on a capable computer, choose **Settings → Rendering
 ![Castle town in 4K](docs/town-4k.jpg)
 
 [Field controls](docs/field-guide.txt) · [Villagers](docs/people.jpg) · [Group orders](docs/orders.jpg) · [Era progression](docs/progression.jpg) · [Volcanoes](docs/volcano.jpg)
+
+## Volley 2.11.3
+
+[Harvest sequence](docs/harvest.jpg) · [Crossbow reload](docs/arbalest.jpg) · [Arrows in flight](docs/volley.jpg)
+
+### Potato fields
+
+Select a finished farm and choose **Potatoes** for **15 wood**. To let the steward choose a field, go to **Court → Settlement → Plant potatoes**. The new crop replaces the existing one.
+
+Watch the farmer pick four plants, fill the basket and walk to the next row. Each field keeps its normal farm income and produces a batch of potatoes every 24 game seconds in normal weather at standard production speed. Check **Supplies → Food** for the harvest. A granary keeps potatoes on the winter menu while you have food in storage.
+
+### Soldiers and volleys
+
+Zoom in on moving infantry to see foot placement and shield movement change with speed. Archers follow through after release. Crossbowmen brace the stirrup, span the string, fetch a bolt and raise the stock to aim. The five crossbow units share this reload sequence.
+
+Enable **Settings → Weather, particles and light** to follow arrows and bolts through the air. Watch for the flatter path of a crossbow bolt. The stagger between shooters is visual. Combat damage, firing rates and impact times stay the same.
 
 ## Ramparts 2.11.2
 

@@ -39,7 +39,7 @@ export function courtPage(s,p,tab){
  const taxGuide=()=>heading('Resident tax',numberOf(stats.residents,'resident')+' · Personal '+signed(stats.tax)+'/s · City '+signed(p.inc.gold)+'/s')+
  '<div class="courtGrid">'+taxes.map(([,rate],j)=>action('tax'+j,'','<span class="taxReturn">'+signed(stats.residents*rate*(p.counts.Courthouse?1.1:1))+' gold/s</span>')).join('')+'</div>'
  function settlement(){
-  const {residents,beds,honor,honorRate,rank,nextRank,nextHonor,event,eventMod,migration,migrationIn,foodTypes,demand,expanded,households,turnips,apples}=stats
+  const {residents,beds,honor,honorRate,rank,nextRank,nextHonor,event,eventMod,migration,migrationIn,foodTypes,demand,expanded,households,turnips,potatoes,apples}=stats
   const projected=pct(stats.target)
   const meter=(progress,tick='')=>'<div class="civicMeter" aria-hidden="true"><i style="width:'+Math.min(100,Math.max(0,progress))+'%"></i>'+tick+'</div>'
   const moods=(stats.poor?'Below 60 food, immigration and food bonuses stop. ':'')+(stats.cold?'Store at least 60 wood. ':'')
@@ -68,8 +68,8 @@ export function courtPage(s,p,tab){
    '<p class="courtFoot">Units '+stats.unitDemand.toFixed(2)+'/s · Spare beds '+stats.bedDemand.toFixed(2)+'/s. '+(s.cfg.starveLeaders?'Hunger can kill heroes and kings.':'Hunger leaves heroes and kings at 1 HP.')+'</p>'+
    group(['ration0','ration1','ration2'])+
    '<div class="civicFood">'+ico('bread')+'<div><strong>Food variety</strong> '+food+'</div><span>+'+stats.variety+' loyalty</span></div>'+
-   heading('Homes &amp; fields',numberOf(stats.grain,'grain field')+' · '+numberOf(turnips,'turnip field')+' · '+numberOf(apples,'orchard'))+
-   group(['expand','plantTurnip','plantApple'])+
+   heading('Homes &amp; fields','Grain '+stats.grain+' · Potatoes '+potatoes+' · Turnips '+turnips+' · Apples '+apples)+
+   '<div class="courtGrid crops">'+['plantPotato','plantTurnip','plantApple','expand'].map(k=>action(k)).join('')+'</div>'+
    '<p class="courtFoot">Homes and hunting camps earn honor. Extra beds increase food demand.</p>'+
    heading('Settlement orders',dairy||'Borough rank attracts settlers faster')+
    group(['banquet','dairy','veteran'])+

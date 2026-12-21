@@ -1,6 +1,6 @@
 import {elements} from './elements.js'
 import {edgeAura,impactAura} from './element-fx.js'
-import {contact,flight,deflect,edge} from './weaponFx.js'
+import {contact,flight,deflect,edge,flightFraction,arrowWake,wakeSteps} from './weaponFx.js'
 import * as T from 'three'
 import {items,clamp} from './world.js'
 import {cavalry} from './mounts.js'
@@ -75,6 +75,75 @@ function batch(scene,limit,bright){
  emit.dispose=()=>{scene.remove(mesh);geo.dispose();material.dispose()}
  return emit
 }
+// Each sample has two screen-facing edges. Extruding in view space keeps
+// the ribbon continuous around the apex, with depth testing against walls,
+// terrain and units. One dynamic mesh serves the entire volley.
+function wakes(scene,limit){
+ const steps=wakeSteps,vertices=(steps+1)*2*limit
+ const geo=new T.BufferGeometry()
+ const attr=(name,n)=>{
+  const a=new T.BufferAttribute(new Float32Array(vertices*n),n)
+  a.setUsage(T.DynamicDrawUsage);geo.setAttribute(name,a);return a
+ }
+ const pos=attr('position',3),tangent=attr('travel',3),paint=attr('stroke',4)
+ const index=[]
+ for(let i=0;i<vertices;i+=2)
+  if(i%(2*(steps+1))!==steps*2)index.push(i,i+1,i+2,i+1,i+3,i+2)
+ geo.setIndex(index)
+ const mat=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,side:T.DoubleSide,
+  vertexShader:`
+   attribute vec3 travel;
+   attribute vec4 stroke;
+   varying vec3 ink;
+   void main(){
+    vec4 p=modelViewMatrix*vec4(position,1.);
+    vec3 v=mat3(modelViewMatrix)*travel;
+    vec2 d=v.xy;
+    if(!isOrthographic) d-=p.xy*v.z/min(-.01,p.z);
+    vec2 normal=vec2(-d.y,d.x)/max(.0001,length(d));
+    p.xy+=normal*stroke.x*stroke.y;
+    ink=stroke.xzw;
+    gl_Position=projectionMatrix*p;
+   }`,
+  fragmentShader:`
+   varying vec3 ink;
+   void main(){
+    float r=abs(ink.x);
+    float core=1.-smoothstep(.0,.32,r);
+    float mist=1.-smoothstep(.0,1.,r);
+    vec3 color=mix(vec3(1.,.928,.74),vec3(.85,.935,1.),ink.z);
+    gl_FragColor=vec4(color,ink.y*(.56*core+.38*mist));
+    #include <colorspace_fragment>
+   }`
+ })
+ mat.forceSinglePass=true
+ const mesh=new T.Mesh(geo,mat)
+ mesh.name='Arrow wakes';mesh.renderOrder=10;mesh.frustumCulled=false;scene.add(mesh)
+ let n=0
+ function emit(a,h,k,y,dx,dy,dz){
+  if(n>=vertices)return
+  const bolt=a.family==='crossbow'?1:0
+  arrowWake(a,h,k,(j,p,width,strength)=>{
+   const x=h.sx+dx*p.t,z=h.sz+dz*p.t,Y=y+dy*p.t+p.rise
+   for(let sign=-1;sign<=1;sign+=2){
+    pos.setXYZ(n,x,Y,z);tangent.setXYZ(n,dx,dy+p.pitch,dz)
+    paint.setXYZW(n++,sign,width,strength,bolt)
+   }
+  })
+ }
+ emit.finish=()=>{
+  mesh.visible=!!n
+  geo.setDrawRange(0,n/(2*(steps+1))*6*steps)
+  if(n)for(const a of [pos,tangent,paint]){
+   a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true
+  }
+  n=0
+ }
+ emit.dispose=()=>{scene.remove(mesh);geo.dispose();mat.dispose()}
+ return emit
+}
+
 function prop(scene,geo,mat,capacity){
  const mesh=new T.InstancedMesh(geo,mat,capacity)
  mesh.frustumCulled=false;mesh.count=0;mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);scene.add(mesh)
@@ -109,17 +178,20 @@ export function fieldFx(scene,s,ground,pose){
  const steel=prop(scene,new T.ExtrudeGeometry(blade,{depth:.062,bevelSegments:1,bevelSize:.014,bevelThickness:.018,curveSegments:6}).translate(0,0,-.031),
   new T.MeshStandardMaterial({color:0xbfcfdd,metalness:.38,roughness:.28}),96)
  const angle=new T.Euler(),spin=new T.Quaternion(),offset=new T.Vector3()
- const layers=[rock,shaft,point,fletch,steel,haze,shine]
+ const wake=wakes(scene,340)
+ const layers=[rock,shaft,point,fletch,steel,haze,shine,wake]
  const seen=new WeakSet(),feet=new WeakMap(),shots=[],traces=[]
  const dir=new T.Vector3()
  function shot(a,t,wind){
-  const dt=t-a.t,k=dt/a.duration
+  const dt=t-a.t
   if(dt<0)return
-  const hit=contact(s,a,t),{x,z,seed,material}=hit
-  const dx=x-a.x,dz=z-a.z,y=ground(a.x,a.z)+hit.origin,end=ground(x,z)+hit.ty,dy=end-y
+  const hit=contact(s,a,t),{x,z,seed,material,sx,sz}=hit,k=flightFraction(a,hit,t)
+  if(k<0)return
+  const dx=x-sx,dz=z-sz,y=ground(sx,sz)+hit.origin,end=ground(x,z)+hit.ty,dy=end-y
   const d=Math.hypot(dx,dz)
+  if(hit.arrow)wake(a,hit,k,y,dx,dy,dz)
   if(k<1&&a.ranged){
-   const path=flight(a,hit,k),X=a.x+dx*path.t,Z=a.z+dz*path.t,Y=y+dy*path.t+path.rise
+   const path=flight(a,hit,k),X=sx+dx*path.t,Z=sz+dz*path.t,Y=y+dy*path.t+path.rise
    if(path.glint>.1&&(hit.arrow||a.spear)){
     shine(X,Y,Z,.123,.123,0,white,.82*path.glint)
     shine(X,Y,Z,.297,.035,.23,white,.73*path.glint)
@@ -127,7 +199,7 @@ export function fieldFx(scene,s,ground,pose){
    if(a.bullet){
     for(let i=0;i<8;i++){
      let u=k-.009*i
-     if(u>0)shine(a.x+dx*u,y+dy*u,a.z+dz*u,.081,.081,0,i===0?white:gold,1-i*.11)
+     if(u>0)shine(sx+dx*u,y+dy*u,sz+dz*u,.081,.081,0,i===0?white:gold,1-i*.11)
     }
    }else if(a.heavy){
     rock(X,Y,Z,.198,.23,null,k*5)
@@ -144,12 +216,14 @@ export function fieldFx(scene,s,ground,pose){
     shaft(X-.937*dir.x,Y-.937*dir.y,Z-.937*dir.z,1.77,1.591,dir)
     point(X,Y,Z,2.1,2.13,dir)
     fletch(X-.265*dir.x,Y-.265*dir.y,Z-.265*dir.z,.91,.78,dir)
+   }else if(a.family==='sling'){
+    rock(X,Y,Z,.078,.09,null,k*11)
    }else{
     dir.set(dx,dy+path.pitch,dz).normalize()
-    const L=horseScale
-    shaft(X-.43*L*dir.x,Y-.43*L*dir.y,Z-.43*L*dir.z,.91,.76*L,dir)
-    point(X,Y,Z,.9,L,dir)
-    fletch(X-.78*L*dir.x,Y-.78*L*dir.y,Z-.78*L*dir.z,.93,L,dir)
+    const bolt=a.family==='crossbow',L=horseScale*(bolt?.76:1)
+    shaft(X-.43*L*dir.x,Y-.43*L*dir.y,Z-.43*L*dir.z,bolt?1.38:.97,.76*L,dir)
+    point(X,Y,Z,bolt?1.23:.92,horseScale,dir)
+    fletch(X-.78*L*dir.x,Y-.78*L*dir.y,Z-.78*L*dir.z,bolt?1.13:.93,L,dir)
    }
    if(a.element){
     const c=a.conversion,light=elements[a.element].light
@@ -159,7 +233,7 @@ export function fieldFx(scene,s,ground,pose){
      const u=k-span*j/22
      if(u<0)break
      const f=1-j/22,p=flight(a,hit,u),r=(.113+.216*c)*(.53+.47*f)
-     const x1=a.x+dx*p.t,y1=y+dy*p.t+p.rise,z1=a.z+dz*p.t
+     const x1=sx+dx*p.t,y1=y+dy*p.t+p.rise,z1=sz+dz*p.t
      shine(x1,y1,z1,r,r,0,j?light:white,f)
      if(bolt){
       const offset=(1-f)*.176*sin(t*96+Math.floor(j/3)*8+seed)
@@ -179,14 +253,14 @@ export function fieldFx(scene,s,ground,pose){
     if(u<0)break
     const l=1-i/15,r=l*(a.heavy?.51:.26)
     const q=flight(a,hit,u)
-    shine(a.x+dx*q.t,y+dy*q.t+q.rise+.06*sin(i*7+dt*46),a.z+dz*q.t,r,r*1.17,0,i?fire:white,l)
+    shine(sx+dx*q.t,y+dy*q.t+q.rise+.06*sin(i*7+dt*46),sz+dz*q.t,r,r*1.17,0,i?fire:white,l)
    }
   }
   if(a.bullet&&dt<.66){
    shine(a.x,y,a.z,1.05,.51,0,fire,1-dt*9)
    for(let j=0;j<4;j++){
     const r=.21+dt*.88,m=(j*.22+dt)/Math.max(d,1)
-    haze(a.x+dx*m+wind*dt,y+dt*.71,a.z+dz*m,r,r,dt+j,mist,(1-dt/.66)*.54,j+seed)
+    haze(sx+dx*m+wind*dt,y+dt*.71,sz+dz*m,r,r,dt+j,mist,(1-dt/.66)*.54,j+seed)
    }
   }
   const impact=dt-(a.ranged?a.duration:0)

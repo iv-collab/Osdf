@@ -1,3 +1,4 @@
+import {I} from './icons.js'
 // Portable inventory miniatures. The cut shapes use three-value shading to
 // stay distinct even at 18px. No fonts, linked assets or shared SVG IDs.
 const ink='#301c18',cream='#fff0c7',sun='#ffde71',oak='#ae6230',wood='#744325',gold='#e89b31',rust='#a34025',red='#ef4c34',
@@ -90,6 +91,7 @@ function fruit(c,light,d){
  return twig+P(c,d)+D(11,18,2.45,light,4.1)+L(wood,2,'M17 14L20 3')
 }
 art.apples=fruit('#db3023','#ffad61','M17 12Q2 4 5 21Q8 36 18 31Q29 37 31 19Q31 5 17 12Z')
+art.potatoes=G(0,0,0,36/64,I.potato)
 art.quinces=fruit('#e8b930','#fff57d','M17 10Q9 9 6 16Q0 28 12 32Q17 30 22 33Q34 31 30 18Q29 8 17 10Z')
 art.pears=fruit('#a3bf3b','#ffe775','M17 9Q12 8 11 16Q1 23 8 30Q16 36 27 31Q34 25 26 17Q23 7 17 9Z')
 art.berries=twig+repeat(6,i=>G([12,23,7,28,18,17][i],[15,15,22,22,27,19][i],0,.97,E(0,0,6,i%2?'#8f2456':'#b83061')+D(-2,-2,1.8,'#ff98ba')))

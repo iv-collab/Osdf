@@ -9,6 +9,8 @@ import {vents} from './caldera.js'
 import {relicLayer,relicLight,omenLight} from './relic-canvas.js'
 import {dress,outfitKey} from './worn.js'
 import {attackPhase} from './attack-motion.js'
+import {rangedFamily} from './ranged.js'
+import {gait} from './heroMotion.js'
 import {byzantineKey} from './byzantineStyle.js'
 import {districtStyle} from './burgh.js'
 // Orthographic software renderer for devices without WebGL2.
@@ -291,9 +293,9 @@ function atlasOf(mesh,landmark){
  if(!tints.has(img))tints.set(img,img.getContext('2d').getImageData(0,0,img.width,img.height));
  return tints.get(img);
 }
-// The two-weight village rig binds at the origin. Its bone matrices already
-// include the model transform. Skin the normals as well as the vertices so
-// light follows a moving sleeve, the folds of a sash and the metal tool.
+// Both soldiers and villagers bind at the origin with at most two weights.
+// Bone matrices already include the model transform. Skin the normals too,
+// so highlights follow a raised weapon or a moving sleeve.
 function skinAt(a,matrices,i,p,n){
  const joints=a.skinIndex.array,weights=a.skinWeight.array;
  const pos=a.position.array,normal=a.normal.array,j=i*3;
@@ -323,7 +325,7 @@ function renderAsset(root,yaw,tilt,ppm,ownerYaw,fort=false,unit=false,damage=0,w
   if(!obj.isMesh||!obj.geometry.attributes.normal||!obj.geometry.attributes.color)return;
   const geom=obj.geometry,a=geom.attributes,material=atlasOf(obj,landmark),tr=new T.Matrix3().getNormalMatrix(obj.matrixWorld);
   const vert=new Float32Array(a.position.count*4);
-  const skin=obj.isSkinnedMesh&&root.userData.folkBody;
+  const skin=obj.isSkinnedMesh;
   if(skin)obj.skeleton.update();
   const snowRoof=winter&&!unit&&!fort&&root.name!=='Masonry bridge';
   const color=snowRoof?a.color.array.slice():a.color.array;
@@ -465,12 +467,42 @@ function looseImage(v,cam,time){
  }
  return pic
 }
+// Distance in model space drives the same foot plants as the accelerated
+// renderer. Don't advance a stride while blocked, or count teleports.
+const strideClocks=new WeakMap()
+function strideSeconds(u,x,z,t,mounted=false){
+ let a=strideClocks.get(u)
+ if(!a||t-a.t>.57||t<a.t){
+  a={x,z,t,value:0}
+  strideClocks.set(u,a)
+ }
+ const d=Math.hypot(x-a.x,z-a.z)
+ if(u.action==='walk'&&d<.42+(t-a.t)*18)a.value+=d/((mounted?4.25:2.85)*unitScale(items[u.def],u))
+ a.x=x;a.z=z;a.t=t
+ return a.value
+}
+// The crossbow spends most of its actual cycle in the short phase range
+// 0–.385. Concentrate samples around the stirrup, draw, and bolt hand-off.
+const bolts=[0,.026,.05,.074,.10,.123,.146,.169,.192,.216,.237,.26,.282,.296,.312,.33,.349,.365,.385,.46,.52,.58,.645,.713,.98]
+const arrows=[0,.033,.066,.098,.13,.166,.20,.236,.27,.305,.34,.369,.393,.46,.525,.59,.65,.716,.775,.84,.97]
+const rangerShot=[0,.056,.112,.168,.224,.28,.336,.392,.448,.504,.56,.61,.653,.685,.72,.755,.79,.825,.86,.895,.93,.965,1]
+function strikeSample(u,item,time,custom){
+ const mira=custom&&item.artKey==='ranger'
+ const phase=attackPhase(u,time,custom,mira),family=rangedFamily(item,u)
+ const keys=mira?rangerShot:family==='crossbow'?bolts:family==='bow'?arrows:null
+ if(!keys)return round(12*phase)/12
+ // Do not sample the released arrow early. Ordinary rigs wrap to zero
+ // exactly on release, whereas Mira launches at .653 within her clip.
+ let j=0
+ while(j+1<keys.length&&phase>=(keys[j]+keys[j+1])*.5)j++
+ return mira&&keys[j]===.653&&phase<.653-1e-8?.61:keys[j]
+}
 // Civilian appearances belong to individuals. Keep a small, scene-local
 // pool of dressed rigs to avoid sculpting a new mesh on every footfall.
 // View-dependent sprites have an independent pixel budget so a large
 // procession never pushes the buildings and trees out of their cache.
 function villagers(){
- const models=new Map(),frames=new Map(),motion=new WeakMap()
+ const models=new Map(),frames=new Map()
  let pixels=0
  function rig(key,u,p){
   let model=models.get(key)
@@ -488,19 +520,8 @@ function villagers(){
   models.set(key,model)
   return model
  }
- function stride(u,x,z,t){
-  let a=motion.get(u)
-  if(!a||t-a.t>.57||t<a.t){
-   a={x,z,t,value:0}
-   motion.set(u,a)
-  }
-  const d=Math.hypot(x-a.x,z-a.z)
-  if(u.action==='walk'&&d<.42+(t-a.t)*18)a.value+=d/(2.85*unitScale(items[u.def],u))
-  a.x=x;a.z=z;a.t=t
-  return a.value*11.85/tau
- }
  function draw(s,u,cam,t,x,z,scale){
-  const p=s.players[u.team],walk=stride(u,x,z,t)
+  const p=s.players[u.team],walk=strideSeconds(u,x,z,t)*11.85/tau
   const fish=u.action==='work'&&u.task==='gather'&&s.index.get(u.target)?.species==='fish'
   const action=fish?'fish':folkAction(u,t)
   // Sample the same motion and attack clocks as the accelerated renderer.
@@ -556,7 +577,7 @@ function villagers(){
  }
  return {draw,clear}
 }
-function sprite(s,v,cam,time,prefs){
+function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
  const bridge=v.kind==='bridge',unit=v.kind==='u',p=s.players[v.team];
  const item=unit?rideModel(items[v.def],v):v.keep&&!byzantineKey(prefs,p,items[v.def],v)?B[47]:items[v.def];
  const armed=v.kind==='b'&&!v.site&&!!v.emplacement;
@@ -565,16 +586,22 @@ function sprite(s,v,cam,time,prefs){
  const sectors=fort?120:armed?72:24,pitches=fort||armed?24:9;
  const unitAngle=round((v.angle||0)*16/tau),view=round((cam.angle-(unit?unitAngle*tau/16:v.angle||0))*sectors/tau);
  const angle=((view%sectors)+sectors)%sectors,tilt=round(cam.tilt*pitches);
- // Four cached gait phases keep the software path animated on older graphics hardware.
  const action=unit?v.action:'idle',moving=action==='walk',working=action==='work'||action==='attack',climb=action==='climb',watch=action==='watch';
  const hull=unit&&isNorthShip(v.viking),raider=unit&&isVikingFigure(v.viking);
  const imperial=v.kind==='b'&&byzantineKey(prefs,p,item,v);
  const style=!unit&&(v.norse||v.viking),north=!!style||hull||raider,custom=unit&&!north&&bespoke(item);
- const rate=hull?3.76:raider&&(v.riding??v.viking==='knight')?10.46:11.85;
- const trot=moving&&!raider&&(item.rideOverride??nativeHorse(item)),strideRate=trot&&!custom?10.46:9;
+ const articulated=unit&&!hull&&!item.ship&&!item.siege&&item.i!=='wagon';
+ const mounted=articulated&&(raider?(v.riding??v.viking==='knight'):(item.rideOverride??nativeHorse(item))||item.i==='ox'||item.i==='camel'||item.i==='elephant');
+ const rate=custom?gait(1,mounted):item?.i==='elephant'?5.4:mounted?10.46:11.85;
+ const steps=mounted?6:8;
+ const gaitTime=articulated?strideSeconds(v,x,z,time,mounted):0;
+ // Offset the feet per soldier without making a separate sprite set for
+ // every member of a column. Identical units reuse all eight walk poses.
+ const gaitFrame=round((gaitTime*rate/tau+(v.id||0)*.618034)*steps)%steps;
  const guard=raider?clamp(Math.ceil((v.shieldUntil-s.time||0)*3/.65),0,3):0;
  const fury=raider&&(v.furyUntil>s.time||v.skillUntil>s.time&&(v.viking==='axe'||v.viking==='berserk'));
- const mill=item?.title==='Mill'||item===B[7]&&v.era>=3,howitzer=unit&&item.siege&&/howitzer/i.test(item.n);
+ const potatoes=item===B[7]&&v.crop==='potato';
+ const mill=item?.title==='Mill'||item===B[7]&&!potatoes&&v.era>=3,howitzer=unit&&item.siege&&/howitzer/i.test(item.n);
  const works=v.kind==='b'&&['Coal yard','Steamworks','Royal Foundry'].includes(item.title);
  // Eleven samples keep six- and eight-spoke wheels from aliasing to a standstill.
  const rotations=11;
@@ -582,19 +609,19 @@ function sprite(s,v,cam,time,prefs){
  const cycle=climb?((v.lift||0)-(post?deckHeight(items[post.def]):0))/(2*rungPitch):0;
  const frame=climb?floor((cycle-floor(cycle))*6):watch?floor((time+v.id*.57)*1.2)%6:
   mill?floor(time*(1.4+s.w.wind*3.1))%10:works?floor(time*1.35*rotations/tau)%rotations:
-  (raider||hull)&&moving?floor(time*rate*6/tau+v.id)%6:moving?floor(time*(trot?strideRate*4/tau:5.7)+v.id)%4:
-  action==='attack'?round(12*attackPhase(v,time,custom,item.artKey==='ranger')):working?floor(time*5.6+v.id)%5:0;
+  articulated&&moving?gaitFrame:hull&&moving?floor(time*3.76*6/tau+v.id)%6:moving?floor(time*5.7+v.id)%4:
+  action==='attack'?strikeSample(v,item,time,custom):working?floor(time*5.6+v.id)%5:0;
  const gatePhase=gate?round((v.open||0)*6):0,damage=fort?floor(3*(1-v.hp/v.max)):0;
- const pose=imperial?imperial+(floor(time*3.3)%5)+s.w.winter:raider||hull?[action,frame,guard,fury].join(':'):north?'camp'+s.w.winter:fort?['fort',span,gatePhase,damage,s.w.winter].join(':'):
-  mill?'mill'+frame:works?'steam'+frame:trot?'trot'+frame:moving&&howitzer?'wheel'+frame:v.wallPose&&moving?'march'+frame:moving&&frame%2&&!item.ship?'leg'+frame:working||climb||watch?action+frame:'rest';
+ const pose=potatoes?v.crop:imperial?imperial+(floor(time*3.3)%5)+s.w.winter:raider||hull?[action,frame,guard,fury].join(':'):north?'camp'+s.w.winter:fort?['fort',span,gatePhase,damage,s.w.winter].join(':'):
+  mill?'mill'+frame:works?'steam'+frame:moving&&howitzer?'wheel'+frame:moving&&articulated?'march'+frame:working||climb||watch?action+frame:'rest';
  const key=bridge?['bridge',s.map.biome,s.map.seed,s.map.size,v.id,angle,tilt].join('/'): [v.def,!!v.bastion,armed,armed&&v.r,v.viking,v.norse,v.attachment,v.stones,v.onboard,v.gunners,v.spears,!!v.keep,v.townKeep,v.timber,v.townScale,v.plot,v.vineyard,v.era,p.nation,p.color,v.gear,outfitKey(v),v.gem||'',v.female,v.royalStyle,v.livery,v.wallPose,v.wallStyle,v.wallPose&&v.supplyKit,item===main&&p.court?.crown,v.riding,angle,tilt,pose,!unit&&s.w.winter,round(cam.angle*sectors/tau)].join('/');
  let pic=assets.get(key);
  if(pic){
   if(assets.size>150||memory>11000000){assets.delete(key);assets.set(key,pic)}
   return pic;
  }
- const root=bridge?v.model:hull?vikingShip(v.livery||p.color,v.onboard,v.viking,v.gunners,v.spears):custom?modelFor(item,v.livery||p.color,false):unit?character(royalModel(item,v),v.era,p.nation,v.livery||p.color,v.gear,v.gem,v.female,trot||raider?0:undefined,raider?v.viking:undefined):
-  fort?fortAsset(item,v.era,p.nation,p.color,span,!!v.bastion,armed):building(item,v.era,p.nation,p.color,item===main?p.court?.crown?2:1:0,style?'viking-'+style:districtStyle(v,item)||imperial,v.attachment,v.stones);
+ const root=bridge?v.model:hull?vikingShip(v.livery||p.color,v.onboard,v.viking,v.gunners,v.spears):custom?modelFor(item,v.livery||p.color,false):unit?character(royalModel(item,v),v.era,p.nation,v.livery||p.color,v.gear,v.gem,v.female,articulated?0:undefined,raider?v.viking:undefined):
+  fort?fortAsset(item,v.era,p.nation,p.color,span,!!v.bastion,armed):building(item,v.era,p.nation,p.color,item===main?p.court?.crown?2:1:0,style?'viking-'+style:districtStyle(v,item)||imperial,v.attachment,v.stones,v.crop);
  if(armed||v.bastion)root.userData.contact=true
  if(unit){dress(root,v);if(v.wallPose)readyWall(root,v,v.livery||p.color,unitScale(items[v.def],v))}
  if(!unit&&!bridge&&!fort){
@@ -603,17 +630,19 @@ function sprite(s,v,cam,time,prefs){
   root.scale.y*=storeyHeightFactor(item,v)
  }
  if(fort)root.userData.tick?.(time,s.w.wind,s.w.winter?.85:0,s.w.rain,gatePhase/6,damage/3);
- else if(imperial)root.userData.tick?.((floor(time*3.3)%5)/3.3,.7,s.w.winter?.85:0,s.w.rain);
- else if((raider||hull)&&moving){
-  const stepTime=frame*tau/(6*rate);
-  root.userData.tick?.(stepTime,'walk',frame/6,stepTime);
+ else if(potatoes){
+  root.userData.tick(0,0,s.w.winter?.85:0,0,{plantedAt:0},s.w.winter)
+  root.userData.farmer.visible=false
+  root.userData.plants.visible=false
  }
- // Let the same rig as WebGL place the hoof and knee at each trot phase.
- else if(trot)root.userData.tick?.((frame+.5)*tau/(4*strideRate),'walk',frame/4);
- else if(unit&&(climb||watch||action==='attack'))root.userData.tick?.(watch?frame*5/6:.45,action,action==='attack'?frame/12:frame/6);
+ else if(imperial)root.userData.tick?.((floor(time*3.3)%5)/3.3,.7,s.w.winter?.85:0,s.w.rain);
+ else if((articulated||hull)&&moving){
+  const phase=frame/(hull?6:steps),stepTime=phase*tau/(hull?3.76:rate);
+  root.userData.tick?.(stepTime,'walk',phase,stepTime,v);
+ }
+ else if(unit&&(climb||watch||action==='attack'))root.userData.tick?.(watch?frame*5/6:.45,action,action==='attack'?frame:frame/6,undefined,v);
  else if(!bridge)root.userData.tick?.(works?frame*tau/(1.35*rotations):.45,unit?(working?action:'idle'):.63,working?frame*.21:0);
  if(raider&&(guard||fury))root.userData.norse?.(0,{shieldUntil:guard*.65/3,skillUntil:fury?1:0},false)
- if(custom&&moving&&!trot)root.userData.tick?.(frame*.16,'walk',frame/4)
  if(mill&&item===B[7])root.userData.tick?.(frame*.12,.7,s.w.winter?.85:0,s.w.rain)
  if(mill){
   const blade=root.getObjectByName('mill');
@@ -623,20 +652,8 @@ function sprite(s,v,cam,time,prefs){
   root.userData.tick?.(0,'walk',0);
   const stepTime=frame*.081;
   for(let n=1;n<=frame;n++)root.userData.tick?.(n*stepTime/frame,'walk',n/4);
- }else if(!raider&&moving&&!trot&&frame%2&&!item.ship){
-  const stride=frame===1?.44:-.44;
-  for(let n of [-1,1]){
-   const leg=root.getObjectByName('leg'+n);
-   if(leg&&!item.horse)leg.rotation.x=n*stride;
-   const limb=root.getObjectByName('arm'+n);
-   if(limb&&!(v.era>=7&&item.s==='warriors'))limb.rotation.x=-n*stride*.31;
-   for(let end of [-1,1]){
-    const hoof=root.getObjectByName('animal'+n+'x'+end);
-    if(hoof)hoof.rotation.x=n*end*stride*.71;
-   }
-  }
  }
- if(v.wallPose)root.userData.wall?.(moving?frame*tau/(8*(raider?6:4)):0,action,action==='attack'?attackPhase(v,time,false,false):0)
+ if(v.wallPose)root.userData.wall?.(moving?frame*tau/(8*steps):0,action,action==='attack'?attackPhase(v,time,false,false):0)
  if(unit)root.scale.multiplyScalar(unitScale(items[v.def],v));
  pic=renderAsset(root,angle*tau/sectors,tilt/pitches,bridge?28:hull?34:raider?82:north?48:unit?64:works?32:armed||v.bastion?54:41,v.angle||0,fort,unit,damage/3,s.w.winter,armed||!!imperial||north&&!unit);
  if(pic){pic.k=root.scale.x;pic.yaw=angle*tau/sectors;pic.tilt=tilt/pitches}
@@ -652,7 +669,7 @@ function sprite(s,v,cam,time,prefs){
   // Anchor the deflection to the shield boss even during a running strike.
   if(buckler)pic.guardAt=buckler.localToWorld(new T.Vector3(0,0,.17)).toArray();
  }
- if(pic&&v.kind==='b'&&!fort&&!north&&(imperial||v.townKeep||item.req>=7||v.era>=7||item===B[71])){
+ if(pic&&v.kind==='b'&&!fort&&!north&&(potatoes||imperial||v.townKeep||item.req>=7||v.era>=7||item===B[71])){
   pic.details=[];
   for(const part of root.children){
    if(!['lamp','beacon','smoke'].includes(part.name))continue;
@@ -667,11 +684,53 @@ function sprite(s,v,cam,time,prefs){
  if(!fort)root.userData.dispose?.();
  if(!pic)return;
  const cost=pic.cost=pic.img.width*pic.img.height*(unit?2.5:fort||north||imperial?1.5:1);
- while((memory+cost>13500000||assets.size>235)&&assets.size){
+ while((memory+cost>13500000||assets.size>415)&&assets.size){
   const key=assets.keys().next().value;
   memory-=assets.get(key).cost;assets.delete(key);
  }
  memory+=cost;assets.set(key,pic);return pic;
+}
+// Bake the soil, tools and benches once in sprite(). A whole field for each
+// stride would displace hundreds of troop sprites. Instead place small crops
+// and the worker independently, using the farm's own planting clock.
+function potatoRows(){
+ const field=building(B[7],1,undefined,undefined,0,'','',0,'potato')
+ field.scale.setScalar(1)
+ field.updateMatrixWorld(true)
+ const {farmer,plants,tick}=field.userData,frames=new Map()
+ return (ctx,{v,pic,q},weather,time,scale)=>{
+  const {yaw,tilt,k}=pic,c=cos(yaw),d=sin(yaw),st=sin(tilt),ct=cos(tilt)
+  const parts=[],t=max(0,time-(v.plantedAt||0))%12,frame=floor(t*10)
+  tick(time,weather.wind,0,weather.rain,v,false)
+  function part(m,number,person=false){
+   if(!m.visible)return
+   const {x,y,z}=m.position,size=person?1:m.scale.x
+   const key=[yaw,tilt,v.angle,person?'worker':'plant',number].join('/')
+   let a=frames.get(key)
+   if(!a){
+    const saved=m.scale.clone()
+    m.position.set(0,0,0)
+    if(!person)m.scale.setScalar(1)
+    a=renderAsset(m,yaw,tilt,person?74:56,v.angle||0)
+    m.position.set(x,y,z);m.scale.copy(saved)
+    if(!a)return
+    if(frames.size>=144)frames.delete(frames.keys().next().value)
+   }else frames.delete(key)
+   frames.set(key,a)
+   const u=x*c-z*d,depth=x*d+z*c
+   parts.push({a,size,person,depth,x:q.x+u*k*scale,y:q.y+(depth*st-y*ct)*k*scale})
+  }
+  for(let i=0;i<plants.children.length;i++)part(plants.children[i],i)
+  // Four stops along each bed share the same 2.4 s digging movement.
+  // On the return walk, separate the turns into viewing sectors.
+  part(farmer,(t<8.8?frame%24:frame)+':'+round(farmer.rotation.y*16/tau),true)
+  parts.sort((a,b)=>a.depth-b.depth)
+  for(const {a,size,person,x,y} of parts){
+   const r=size*scale*k,w=r*(person?.56:.49)
+   ctx.drawImage(shadowHalo,x-w,y-w*st,2*w,2*w*st)
+   ctx.drawImage(a.img,x+r*a.x,y+r*a.y,r*a.w,r*a.h)
+  }
+ }
 }
 function satchelSprite(v,focus){
  const tier=dropTier(v),sector=round(focus.angle*24/tau),tilt=round(focus.tilt*9)
@@ -1242,11 +1301,10 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs){
   else if(castle)el.pic=last.castles(s,v,focus)
   else if(v.kind==='drop')el.pic=satchelSprite(v,focus)
   else if(resident)el.pic=last.villagers.draw(s,v,focus,time,x,z,scale)
-  else if(v.kind!=='ruin'&&v.kind!=='corpse')el.pic=v.kind==='horse'?looseImage(v,focus,time):node?resource(v.type,v.id,s.w.season,s.map.biome):(fishingSprite(s,v,focus,time,(rig,...args)=>{rig.scale.multiplyScalar(unitScale(items[v.def],v));return renderAsset(rig,...args)})??sprite(s,v,focus,time,prefs));
+  else if(v.kind!=='ruin'&&v.kind!=='corpse')el.pic=v.kind==='horse'?looseImage(v,focus,time):node?resource(v.type,v.id,s.w.season,s.map.biome):(fishingSprite(s,v,focus,time,(rig,...args)=>{rig.scale.multiplyScalar(unitScale(items[v.def],v));return renderAsset(rig,...args)})??sprite(s,v,focus,time,prefs,x,z));
   if(v.type==='wood')el.motion=treeMotion(v,s.w,time,ca,sa*st)
   if(el.pic?.depth&&!v.site){
    if(v.kind==='u'&&items[v.def].ship){if(!s.w.winter)q.y+=scale*.075*sin(time*1.67+v.id)*ct;}
-   else if(!resident&&v.kind==='u'&&v.action==='walk'&&!items[v.def].siege)q.y-=scale*.092*unitScale(items[v.def],v)*abs(sin(time*6.4+v.id));
    el.left=q.x/scale+el.pic.x;el.top=q.y/scale+el.pic.y;
    el.z=(x*sa+z*ca)*ct+(max(.02,s.map.land(x,z))+lift)*st;
    if(fort||v.kind==='b'&&v.emplacement)walls.push(el);
@@ -1330,6 +1388,10 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs){
   }
   else ctx.drawImage(img,0,0,pic.img.width,pic.img.height,x+size*pic.x,y+size*pic.y*fraction,size*pic.w,size*pic.h*fraction);
   ctx.globalAlpha=1;
+  if(v.def===B[7].id&&v.crop==='potato'&&!v.site&&!s.w.winter){
+   last.harvest??=potatoRows()
+   last.harvest(ctx,el,s.w,time,scale)
+  }
   if(el.engine)paintBattery(ctx,el,scale,time,prefs?.effects!==false)
   if(v.stronghold&&v.kind==='b'&&!v.site)strongholdDetails(ctx,el,s,scale,time,prefs?.effects!==false)
   if(v.kind==='sanctum'){relicLight(ctx,el,scale,time,prefs?.effects!==false);continue}

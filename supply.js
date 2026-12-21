@@ -17,7 +17,7 @@ const bins={
   wheatBread:'Wheat bread',ryeBread:'Rye bread',carp:'Carp',eel:'Eel',eggs:'Eggs',chicken:'Chicken',milk:'Milk',
   mutton:'Mutton',chevon:'Chevon',pork:'Pork',sausages:'Sausages',game:'Small game',honey:'Honey',
   berries:'Berries',mushrooms:'Mushrooms',carrots:'Carrots',beetroots:'Beetroots',cabbages:'Cabbages',
-  apples:'Apples',quinces:'Quinces',pears:'Pears'
+  apples:'Apples',quinces:'Quinces',pears:'Pears',potatoes:'Potatoes'
  },
  Fuel:{firewood:'Firewood',charcoal:'Charcoal'},
  Commodities:{ale:'Ale',linenClothes:'Linen clothes',woolClothes:'Woollen clothes',shoes:'Shoes',wax:'Wax',herbs:'Herbs',pelts:'Pelts'},
@@ -56,6 +56,7 @@ gather('carp',17,12,'fish')
 gather('eel',17,16,'fish')
 for(const k of ['carrots','beetroots','cabbages'])gather(k,1,30,'field','Garden · '+names[k])
 for(const k of ['apples','quinces','pears'])gather(k,[7,68],24,'field','Orchard · '+names[k])
+gather('potatoes',7,24,'field','Potato harvest')
 for(const k of ['honey','wax'])gather(k,7,25,'field','Apiary · '+names[k])
 for(const k of ['berries','herbs','mushrooms'])gather(k,16,19,'field','Forage · '+names[k])
 for(const k of ['pelts','game'])gather(k,16,15)
@@ -118,18 +119,32 @@ const fuelNeed=p=>Math.max(1,Math.ceil(count(p,1)/2))
 const enabled=(a,k)=>!a.off[k]
 const qty=(a,k)=>a.stock[k]||0
 const space=(a,r,cap)=>r.goods.some(k=>qty(a,k)+r.yield[k]<=cap)
-const ongoing=(p,r)=>r.sources.reduce((n,title)=>n+(p.counts?.[title]||0),0)
-function paused(s,p,a,r){
+// Potato fields replace ordinary farm lots. Count only complete plots and
+// leave dedicated orchard buildings available even after the last conversion.
+function potatoPlots(s,p){
+ let plots=0
+ for(const b of s.things||[])if(b.team===p.id&&b.crop==='potato'&&b.def===B[7].id&&b.kind==='b'&&b.hp>0&&!b.site)plots++
+ return plots
+}
+function ongoing(p,r,plots){
+ if(r.key==='potatoes')return plots
+ return r.buildingIds.reduce((n,id)=>n+(id===7?Math.max(0,count(p,7)-plots):count(p,id)),0)
+}
+function paused(s,p,a,r,sites){
  if(!enabled(a,r.key))return 'Paused'
- if(!ongoing(p,r))return 'Build '+r.sources[0]
+ if(!sites){
+  if(r.key==='potatoes')return 'Plant potatoes on a farm'
+  if(r.buildingIds.includes(7)&&count(p,7))return 'Needs a farm without potatoes'
+  return 'Build '+r.sources[0]
+ }
  if((r.condition==='field'||r.condition==='fish')&&s.w?.winter)return 'Winter'
  if(r.condition==='oven'&&count(p,9)&&enabled(a,r.key==='wheatOven'?'wheatBread':'ryeBread'))return 'Bakery in use'
  return ''
 }
-function speed(s,p,r){
+function speed(s,p,r,sites){
  const weather=r.condition==='field'?(s.w?.kind==='Drought'?.6:s.w?.rain?1.2:1):1
  const bonus=s.cfg?.mode==='free'?2:1
- return Math.min(r.seconds,ongoing(p,r)*weather*bonus)
+ return Math.min(r.seconds,sites*weather*bonus)
 }
 function take(a,pool){
  const key=pool.find(k=>qty(a,k)>0)
@@ -199,9 +214,9 @@ function consume(s,p,a,dt){
 // hold the partial lot, so inexpensive items cannot starve the armourer.
 export function supplyTick(s,p,dt=1){
  if(!p||p.dead||p.id<0||!p.stock||dt<=0)return
- const a=supply(p),cap=limit(p),ready=[]
+ const a=supply(p),cap=limit(p),ready=[],plots=potatoPlots(s,p)
  for(const r of recipes){
-  if(paused(s,p,a,r)||!space(a,r,cap))continue
+  if(paused(s,p,a,r,ongoing(p,r,plots))||!space(a,r,cap))continue
   const k=r.key
   a.waiting[k]=Math.min(86400,(a.waiting[k]||0)+dt)
   ready.push(r)
@@ -218,7 +233,7 @@ export function supplyTick(s,p,dt=1){
    available[k]=Math.max(0,available[k]-r.cost[k])
   }
   if(!enough)continue
-  a.work[r.key]=(a.work[r.key]||0)+dt*speed(s,p,r)
+  a.work[r.key]=(a.work[r.key]||0)+dt*speed(s,p,r,ongoing(p,r,plots))
   if(a.work[r.key]<r.seconds)continue
   for(const k of r.needs)a.stock[k]-=r.cost[k]
   // Discard surplus secondary byproducts when their separate bins are full.
@@ -297,21 +312,21 @@ for(const k of keys){
  tips[k]='From '+sources.join(' / ')+' · '+uses.join(', ')
 }
 export function supplyPanel(s,p){
- const a=supply(p),cap=limit(p)
+ const a=supply(p),cap=limit(p),plots=potatoPlots(s,p)
  const groups=Object.entries(bins).map(([name,map])=>({name,items:Object.entries(map).map(([key,title])=>({
   key,name:title,stock:qty(a,key),rate:a.rate[key]||0,capacity:cap,tip:tips[key]
  }))}))
  const rows=recipes.map(r=>{
   const k=r.key
   const progress=(a.work[k]||0)/r.seconds
-  const rate=speed(s,p,r)
+  const sites=ongoing(p,r,plots),lock=paused(s,p,a,r,sites),rate=speed(s,p,r,sites)
   const seconds=rate?r.seconds/rate:r.seconds
   const missing=r.needs.filter(k=>qty(a,k)<r.cost[k])
-  const status=paused(s,p,a,r)||(!space(a,r,cap)?'Storage full':missing.length?'Needs '+missing.map(k=>names[k]).join(' + '):
+  const status=lock||(!space(a,r,cap)?'Storage full':missing.length?'Needs '+missing.map(k=>names[k]).join(' + '):
     progress===1?'Ready':Math.ceil((1-progress)*seconds)+'s')
   const tip=(descriptions[r.condition]||'')+' '+Math.round(seconds*10)/10+' s per batch.'
   return {key:k,name:r.name,at:r.at,inputs:r.inputs,outputs:r.outputs,cost:r.cost,yield:r.yield,
-   buildingIds:r.buildingIds,group:r.group,seconds,progress,tip:tip.trim(),status,enabled:enabled(a,k),active:!paused(s,p,a,r)}
+   buildingIds:r.buildingIds,group:r.group,seconds,progress,tip:tip.trim(),status,enabled:enabled(a,k),active:!lock}
  })
  const used=keys.reduce((n,k)=>n+qty(a,k),0)
  return {capacity:cap*keys.length,used,groups,recipes:rows,options:options.map(x=>({...x,enabled:enabled(a,x.key)})),

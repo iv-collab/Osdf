@@ -1,3 +1,4 @@
+import {releaseLag} from './attack-motion.js'
 import {elements} from './elements.js'
 import {items,clamp} from './world.js'
 import {unitScale,horseScale} from './scale.js'
@@ -47,12 +48,20 @@ export function contact(s,a,t=s.time){
   const inset=min(d*.7,built?(v.span?1.12:.84*v.r):ship?.98:v.r*.79*(target?unitScale(target,v):1))
   x-=nx*inset;z-=nz*inset
  }
- const reach=hypot(x-a.x,z-a.z),height=a.bullet?0:a.heavy?clamp(.27*reach,1.9,6.6):
+ // Lead the point out from the bow or raised stock. Shorten this
+ // offset at point blank range. Towers use their own launch positions.
+ const family=a.hero?'bow':a.family
+ const hand=arrow&&(family==='bow'||family==='crossbow')
+ const advance=hand?min(hypot(x-a.x,z-a.z)*.29,family==='crossbow'?.75:.67):0
+ const across=advance&&!attacker?.riding&&!a.hero?(family==='bow'?-.094:-.081):0
+ const sx=a.x+nx*advance+nz*across,sz=a.z+nz*advance-nx*across
+ const lag=hand?releaseLag(a.source,family):0
+ const reach=hypot(x-sx,z-sz),height=a.bullet?0:a.heavy?clamp(.27*reach,1.9,6.6):
   clamp((a.family==='crossbow'?.07:a.spear?.074:a.axe?.101:.135)*reach,.37,4.2)*(.89+.22*noise(seed+7))
  const ground=!ship&&!built&&!(v?.lift>.1)&&!s.map.wet(x,z)
  const spent=arrow&&!a.flaming&&ground&&noise(seed+17)<.42
  const push=/spear|pike|lance/i.test(source?.title)||source?.role==='spear'
- hit={x,z,ty,origin,flying:!!a.pending,ox:x-a.tx,oz:z-a.tz,oy:ty-base,seed,material,arrow,spent,nx,nz,height,reach,push,sign:noise(seed+4)<.5?-1:1}
+ hit={x,z,ty,origin,sx,sz,lag,flying:!!a.pending,ox:x-a.tx,oz:z-a.tz,oy:ty-base,seed,material,arrow,spent,nx,nz,height,reach,push,sign:noise(seed+4)<.5?-1:1}
  marks.set(a,hit)
  return hit
 }
@@ -66,6 +75,54 @@ export function flight(a,hit,k){
  const pitch=4*hit.height*(1-2*k)/(1+drag*(1-2*k))
  const glint=max(0,1-14*Math.abs(k-.23-.41*noise(hit.seed+6)))
  return {t,rise,pitch,glint}
+}
+
+// The clock starts at the model's trigger pull. End it at the original
+// impact time, including in paused, accelerated and reloaded battles.
+export function flightFraction(a,h,time){
+ return (time-(a.t+h.lag))/(a.duration-h.lag)
+}
+
+// Sample the actual parabola in a short time window behind the fletching.
+// Age is continuous, so even a short shot leaves a shrinking trace after
+// the shaft lands. The tail never goes through the shooter or the target.
+export const wakeSteps=10
+export function arrowWake(a,h,k,sample){
+ if(!h.arrow||k<=0||h.reach<.35)return
+ const bolt=a.family==='crossbow'
+ const span=min(.8,(bolt?.124:.146)/(a.duration-h.lag),(bolt?5.15:4.7)/h.reach)
+ const back=min(.24,(bolt?.34:.46)/h.reach)
+ const start=max(0,k-span),end=min(1,k-back)
+ if(end<=start)return
+ const opacity=(a.element||a.flaming ? .46 : 1)*min(1,(end-start)*h.reach/.6)
+ for(let j=0;j<=wakeSteps;j++){
+  const u=start+(end-start)*j/wakeSteps
+  const p=flight(a,h,u)
+  const fresh=clamp(1-(k-u-back)/(span-back),0,1)
+  const width=(bolt?.107:.095)*(1+.74*(1-fresh))
+  const strength=opacity*fresh**1.22*min(1,u*h.reach*2)
+  sample(j,p,width,strength)
+ }
+}
+
+export function paintWake(ctx,a,h,k,q,v,scale,ct){
+ const dx=v.x-q.x,dy=v.y-q.y
+ let last
+ arrowWake(a,h,k,(j,p,w,alpha)=>{
+  const x=q.x+dx*p.t,y=q.y+dy*p.t-scale*ct*p.rise
+  if(j){
+   // Two overlapping strokes keep the mist legible at map zoom and the
+   // centre fine at close range. At 2D game zoom the view is orthographic.
+   ctx.globalAlpha=alpha*.26;ctx.lineWidth=max(2,w*scale*1.63)
+   ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(x,y);ctx.stroke()
+   ctx.globalAlpha=alpha*.56;ctx.lineWidth=max(1,w*scale*.49);ctx.stroke()
+  }else{
+   ctx.save();ctx.strokeStyle=a.family==='crossbow'?'#f2faff':'#fff8df'
+   ctx.lineCap='round'
+  }
+  last={x,y}
+ })
+ if(last)ctx.restore()
 }
 
 // Some arrow shafts deflect off an armoured target. They fall under
@@ -93,7 +150,7 @@ export function edge(h,phase){
 // immediately upon dealing damage.
 export function canvasImpacts(){
  const seen=new WeakSet(),active=[]
- return (ctx,s,t,project,scale)=>{
+ return (ctx,s,t,project,scale,ct)=>{
   for(const a of s.fx)if(!a.water&&!seen.has(a)){
    seen.add(a);active.push({a})
   }
@@ -105,6 +162,7 @@ export function canvasImpacts(){
    if(age<0)continue
    const p=project(h.x,h.z,h.ty)
    if(p.x<-100||p.x>innerWidth+100||p.y<-100||p.y>innerHeight+100)continue
+   if(h.arrow&&age<.15)paintWake(ctx,a,h,flightFraction(a,h,t),project(h.sx,h.sz,h.origin),p,scale,ct)
    if(h.spent&&scale>8){
     const u=deflect(h,age),q=project(u.x,u.z,u.y)
     const length=.83*horseScale*u.length/hypot(1,u.slope)

@@ -367,8 +367,8 @@ export function norseMotion(group,rig,k,reach){
  group.name=k.n;group.scale.setScalar(k.scale)
  const old=control.tick,dispose=control.dispose
  const cast=k.viking==='maiden'?new T.Vector3():null
- control.tick=(time,state,phase,stride)=>{
-  old(time,state,phase,stride)
+ control.tick=(time,state,phase,stride,unit,motion)=>{
+  old(time,state,phase,stride,unit,motion)
   if(state==='climb')return
   if(rig.buckler)rig.buckler.rotation.set(-.15,.42,.04*sin(time*2.7))
   if(k.priest){

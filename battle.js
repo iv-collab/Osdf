@@ -59,6 +59,7 @@ import {warehouse} from './warehouse.js'
 import {supplyOrder} from './supply.js'
 const stills={...baseStills,...cityArt,...byzantineArt}
 import {warcry,recallHero,lineBuild,fieldInfo} from './sim.js'
+import {potatoWood} from './settlement.js'
 import {armsShop,roster,elites,items,eras,ranks,rank,R,B,worker,main,all,by,maps,modes,goal,roman,clamp,dist,isBuild,isUnit,isTech,passive,nations} from './world.js'
 import {courtPage,rulerSeal,portrait} from './court.js'
 import {alive,guard,region,title,proposals} from './realm.js'
@@ -639,6 +640,10 @@ export function battle(s,prefs,api){
   actions+=cmd('findrider','horse','Rider','Select the nearest warrior on foot. Use Mount within 8 m to buy a horse for '+HORSE_COST+' food.')
  }
  if(i===main)actions+=cmd('court','keep','Court','Govern your realm · L')
+ if(i===B[7]&&n===1){
+  const planted=u.crop==='potato'
+  actions+=cmd('plantPotato','potato','Potatoes',planted?'This farm grows potatoes':s.w.winter?'Wait for spring to plant':'Plant potatoes here · '+potatoWood+' wood<br>Replaces this crop and supplies the kitchen.',planted)
+ }
  if([B[1],B[3],B[7],B[9],B[16],B[18]].includes(i))actions+=cmd('courtpage-settlement','keep','Settlement','Manage food, housing and honor')
  let show=available.length>5?available.slice(0,4):available.slice(0,5)
  if(i===main)show=available.slice(0,3)
@@ -1833,6 +1838,14 @@ export function battle(s,prefs,api){
   if(error)return notify(error)
   sound('order');refresh();audience(city,false,true)
   return notify(a==='swapgoods'?row.label+' · Trade complete':city.name+' · 30 warriors dispatched')
+ }
+ if(a==='plantPotato'){
+  if(!own(u)||ui.sel.length!==1||u.def!==B[7].id)return notify('Select a finished farm')
+  if(u.crop==='potato')return notify(s.w.winter?'Potato field · Fallow until spring':'This farm already grows potatoes')
+  const err=sign(s,p,'plantPotato',u)
+  if(err)return notify(err)
+  sound('order');refresh()
+  return notify('Potatoes planted · '+potatoWood+' wood spent')
  }
  if(a==='court'){if(drawerMode==='court')cancel();else showCourt(alive(s,p)?courtTab:'house');return}
  if(a==='courtpage'){showCourt(k);return}

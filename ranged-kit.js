@@ -78,7 +78,10 @@ export function harness(b,k){
  }else if(!gun){
   if(k.viking)return // Nordic fur mantle carries its own arrow case.
   const behind=/Pavise/i.test(n)||k.civic==='arbalist'
-  const center=t=>behind?[-.274-.067*t,.693+.433*t,-.067-.018*t]:
+  // Bolts hang from the belt. A case fixed to the shoulders swings over
+  // the head when the crossbowman puts his foot through the stirrup.
+  if(cross)b.use('waist')
+  const center=t=>cross?[-.284-.054*t,.535+.417*t,.063+.069*t]:behind?[-.274-.067*t,.693+.433*t,-.067-.018*t]:
    [.071-.328*t,.829+.612*t,-.254-(heavy||k.noble||k.north?.163-.107*t:0)]
   const width=cross?.077:.104
   rod(boot,center(-.014),center(1),width*.8,width,10)
@@ -88,11 +91,12 @@ export function harness(b,k){
   const [x,y,z]=center(1)
   for(let i=0;i<7;i++){
    const d=i*2.39,l=.026+.009*i,h=(cross?.19:.253)+.035*cos(i*5)
-   const f=(t,w=0)=>[x+sin(d)*l*(1+t*.58)-t*(behind?.028:.135)+w,y+t*h,z+cos(d)*l*(1+t*.48)+w*(i%2?.84:-.84)]
+   const f=(t,w=0)=>[x+sin(d)*l*(1+t*.58)-t*(behind||cross?.028:.135)+w,y+t*h,z+cos(d)*l*(1+t*.48)+w*(i%2?.84:-.84)]
    rod(elm,f(-.21),f(1.05),.009,.008,5)
    for(const s of sides)panel(i%3?cream:color,[f(.53),f(.74,s*.031),f(1,s*.034),f(.92)])
    rod(brass,f(.45),f(.535),.011,.011,4)
   }
+  if(cross)b.use('body')
  }else if(!k.service){
   const flask=[-.229,.972,-.148]
   egg(walnut,...flask,.197,.224,.128,null,10)
@@ -182,20 +186,27 @@ export function warBow(b,k,left,right){
  }
 }
 
+const bowWidth=k=>k.mount?.356:k.civic||/Pavise/i.test(k.n)?.541:.476
 export function arbalest(b,k,[x,y,z]){
  const {pivot,rod,panel,box,egg}=b
  const p=(u,v=0,w=0)=>[x+v,y+.032+w,z+u]
- const L=k.mount?.356:k.civic||/Pavise/i.test(k.n)?.541:.476
+ const L=bowWidth(k)
  const cap=goldwork(k),inlay=k.viking?0x55b89f:k.civic?edge:k.color
  pivot('stock','hand1',x,y,z)
  rod(lacquer(k),p(-.542),p(.356),.057,.042,10)
  rod(boot,p(-.537,0,-.015),p(-.382,0,-.014),.067,.056,8)
  for(const t of [-.54,-.411,-.359,.106,.284])rod(cap,p(t),p(t+.024),.063,.06,8)
  box(iron,...p(-.271,0,-.074),.034,.095,.044,[.31,0,0])
+ // Horn nut, tiller cheek plates, retaining spring and a flat stirrup.
+ box(boot,...p(-.324,0,.053),.079,.054,.072)
+ rod(brass,p(-.318,-.06,.044),p(-.318,.06,.044),.032,.032,8)
+ rod(steel,p(-.367,0,.066),p(-.221,0,.101),.012,.008,5)
+ rod(iron,p(.536,-.074),p(.536,.074),.016,.016,7)
  for(const s of sides){
+  box(cap,...p(-.292,.05*s,.008),.013,.057,.142)
   rod(steel,p(-.349,s*.023,.051),p(.374,s*.021,.051),.01,.009,5)
-  rod(cap,p(.305,s*.067),p(.49,s*.078),.016,.01,5)
-  rod(steel,p(.49,s*.078),p(.544),.011,.011,5)
+  rod(cap,p(.305,s*.047),p(.387,s*.077),.017,.014,5)
+  rod(steel,p(.387,s*.077),p(.536,s*.074),.014,.016,5)
   egg(gold,...p(-.245,s*.058),.018,.032,.039,null,6)
  }
  pivot('nock','stock',...p(-.29,0,.077))
@@ -204,44 +215,139 @@ export function arbalest(b,k,[x,y,z]){
   const h=t=>p(.315-.19*t*t,s*t*L,.056+.013*t)
   for(let j=0;j<10;j++){
    const d=j/10,w=.043-.028*d
-   if(j===4)pivot('limb'+s,'stock',...h(d))
+   if(j===4){
+    pivot('limb'+s,'stock',...h(d))
+    egg(cap,...h(d),.067,.07,.07,null,7)
+   }
    rod(j===2||j===8?cap:j===7?inlay:iron,h(d),h(d+.1),w,w-.003,7)
    const top=t=>{const a=h(t);a[1]+=.036-.029*t;return a}
    rod(edge,top(d),top(d+.1),.01,.007,4)
   }
+  egg(brass,...h(1),.04,.04,.04,null,6)
   rod(cream,h(1),p(-.29,0,.077),.006,.006,5,'nock')
  }
+ b.use('nock')
+ rod(boot,p(-.29,-.042,.077),p(-.29,.042,.077),.009,.009,5)
  pivot('shaft','nock',...p(-.29,0,.077))
  rod(elm,p(-.288,0,.077),p(.388,0,.077),.013,.011,6)
+ rod(gold,p(-.28,0,.077),p(-.251,0,.077),.015,.015,6)
+ rod(iron,p(.344,0,.077),p(.398,0,.077),.017,.022,6)
  rod(edge,p(.385,0,.077),p(.512,0,.077),.026,.001,4)
- for(const s of sides)panel(inlay,[p(-.26,0,.078),p(-.21,s*.039,.098),p(-.12,s*.026,.109),p(-.1,0,.078)])
+ for(const s of sides)panel(s>0?inlay:cream,[p(-.25,0,.078),p(-.21,s*.039,.098),p(-.12,s*.026,.109),p(-.1,0,.078)])
 }
 
 // Firearms and crossbows share the forward palm's pivot. The trigger arm
 // follows the action independently through the reload and return to aim.
 const palm=new T.Vector3(),trigger=new T.Vector3(),axis=new T.Vector3(0,1,0)
 const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x)
+const invBody=new T.Quaternion(),invStock=new T.Quaternion(),inHand=new T.Quaternion(),attitude=new T.Euler()
+const foot=new T.Vector3(),socket=new T.Vector3(),fingers=new T.Vector3(),pitchAxis=new T.Vector3(1,0,0)
+
+// Each half of the string has constant length. Solve for the rotation of
+// the outer limb from its actual hinge and the sliding string centre.
+function spanBow(r,k,z){
+ const L=bowWidth(k),dx=.4*L,dz=.2846-z,vx=.6*L,vz=-.1596
+ const a=dx*vx+dz*vz,b=dx*vz-dz*vx
+ const c=(L*L+.015*.015-dx*dx-dz*dz-vx*vx-vz*vz)/(2*Math.hypot(a,b))
+ const turn=Math.atan2(b,a)+Math.acos(Math.max(-1,Math.min(1,c)))
+ r.nock.position.z=z
+ r.limb1.rotation.y=turn
+ r['limb-1'].rotation.y=-turn
+}
+
+// In the field, phase wraps from 1 to 0 on release. The slower part of
+// the cycle (0–.385) belongs to the stirrup, draw, and bolt placement.
+function aimCrossbow(r,k,reach,attack,watch,phase,t,scan,stride){
+ const f=attack?phase:1
+ const kick=sin(Math.min(1,f/.068)*PI)*Math.exp(-20*f)
+ const aim=attack?1-smooth((f-.025)/.094)+smooth((f-.407)/.347):watch?.43:0
+ const bend=smooth((f-.053)/.099)*(1-smooth((f-.222)/.122))
+ const down=smooth((f-.037)/.106)*(1-smooth((f-.235)/.11))
+ const pull=smooth((f-.152)/.088)
+ const lift=smooth((f-.236)/.054),seat=smooth((f-.29)/.068)
+ const loading=lift*(1-seat),pinch=smooth((f-.084)/.058)*(1-lift)
+ const fold=k.mount?.31:1
+ if(attack&&!k.mount){
+  // Lower the hips above the forward foot, with both soles planted.
+  r.waist.position.x=.036*bend
+  r.waist.position.y=.775-.193*bend-.018*kick
+  for(const s of sides){
+   foot.set(.177*s-r.waist.position.x,.115-r.waist.position.y,.162*s)
+   const ankle=r['foot'+s]
+   reach(r['leg'+s],r['shin'+s],ankle,foot,.265*s,0,1)
+   ankle.rotateY(s*.157)
+  }
+ }
+ const yaw=(k.mount?.18:.344)+.22*aim-.122*bend
+ const breath=.012*sin(t*2.35)
+ r.body.quaternion.setFromEuler(attitude.set(.053+1.009*bend*fold-.046*kick,-yaw+.25*scan,
+  .126*bend*fold+.028*aim-.037*stride,'YXZ'))
+ r.head.rotation.set(.088+.249*loading-.14*bend*fold-.043*aim,
+  yaw+.16*scan-.21*bend-.32*loading+.036*sin(t*1.41)*(1-aim),.123*aim-.05*bend)
+ invBody.copy(r.body.quaternion).invert()
+ // The stock aims in the world frame. Cancelling the torso's rotation
+ // keeps the rail on the sight line even as the archer leans into it.
+ const level=.121-.146*aim-.095*kick+.033*stride+breath
+ const pitch=level+((k.mount?.83:1.602)-level)*down
+ const sweep=(.927-.927*aim)*(1-down)+.31*scan+(k.mount?.36:-.051)*down
+ const stock=r.stock.quaternion.setFromEuler(attitude.set(pitch,sweep,-.12*(1-aim)*(1-down),'YXZ')).premultiply(invBody)
+ const carryX=k.mount?.301:.111-.22*aim,carryY=.089+.344*aim+.024*stride+breath,carryZ=.439+.104*aim-.055*kick
+ palm.set(carryX+((k.mount?.39:.119)-carryX)*down,
+  carryY+((k.mount?.042:.625-r.waist.position.y-r.body.position.y)-carryY)*down,
+  carryZ+((k.mount?.40:.344)-carryZ)*down).applyQuaternion(invBody)
+ reach(r.arm1,r.elbow1,r.hand1,palm,.79,-1,.083)
+
+ const release=smooth(f/.023)
+ const vibration=.028*sin((f-.023)*221)*Math.exp(-42*Math.max(0,f-.023))*release
+ spanBow(r,k,-.29+(.4*release+vibration)*(1-pull))
+ const handle=(x,y,z)=>socket.set(x,y,z).applyQuaternion(stock).add(palm)
+ const settle=smooth((f-.358)/.027)
+ trigger.copy(handle(-.043,-.044,-.277))
+ trigger.lerp(handle(-.062,.105,r.nock.position.z),pinch)
+ // The right hand leaves the latched string, dips to the bolt case,
+ // lifts the fletching and seats it on the rail before finding the trigger.
+ if(f>=.236&&f<.385){
+  const grip=lift*(1-settle)
+  trigger.lerp(handle(-.059,.124,-.226),grip)
+  trigger.lerp(socket.set(-.416,.28,.134).applyQuaternion(invBody),loading)
+  const fetch=4*lift*(1-lift)
+  const arc=4*seat*(1-seat)
+  trigger.add(socket.set(-.128*arc-.105*fetch,.199*arc,.122*arc).applyQuaternion(invBody))
+ }
+ reach(r['arm-1'],r['elbow-1'],r['hand-1'],trigger,-.98,-.84+.464*aim+.42*loading,-.29)
+ r['hand-1'].rotateX(.89*pinch-.331*loading)
+ r.shaft.scale.setScalar(Math.max(.0001,smooth((f-.282)/.025)))
+ r.shaft.position.set(0,0,0)
+ r.shaft.quaternion.identity()
+ if(f>.282&&f<.358){
+  // Parent the bolt to the pinching fingers in stock space, then transfer
+  // it to the catch. It never stretches to bridge the hand and the rail.
+  invStock.copy(stock).invert()
+  inHand.setFromEuler(attitude.set(1.485,.32,0,'YXZ'))
+  r.shaft.quaternion.copy(invStock).multiply(invBody).multiply(inHand)
+  r.shaft.quaternion.slerp(inHand.identity(),1-loading)
+  // Lift the point over the near limb before lowering it into the groove.
+  r.shaft.quaternion.multiply(inHand.setFromAxisAngle(pitchAxis,-.35*sin(PI*seat)))
+  fingers.set(.059,-.015,-.064).applyQuaternion(r.shaft.quaternion)
+  r.shaft.position.copy(trigger).sub(palm).applyQuaternion(invStock).add(fingers).sub(r.nock.position)
+ }
+}
 export function aimStock(r,k,reach,attack,watch,phase,t,scan,stride){
- const cross=k.cross,scope=/Marksman|Sharpshooter/i.test(k.n)
+ if(k.cross)return aimCrossbow(r,k,reach,attack,watch,phase,t,scan,stride)
+ const scope=/Marksman|Sharpshooter/i.test(k.n)
  const snap=attack?sin(Math.min(1,phase/.137)*PI)*Math.exp(-5*phase):0
  const reload=attack?smooth((phase-.108)/.214)*(1-smooth((phase-.543)/.291)):0
  const ready=attack?1-reload:watch?.49:0
  const turn=(k.mount?.205:.447)+ready*.145
- const pitch=(cross?.283:.387)*(1-ready)-.032*ready-(cross?.049:scope?.09:.174)*snap+.043*stride+.017*sin(t*2.35)
+ const pitch=.387*(1-ready)-.032*ready-(scope?.09:.174)*snap+.043*stride+.017*sin(t*2.35)
  r.body.rotation.set(.053-.053*ready-.054*snap,-turn+(watch?.27*scan:0),-.039*stride)
  r.head.rotation.set(.036+.198*reload-.027*ready,turn+(watch?.15*scan:.042*sin(t*1.41)),.073*ready)
  r.stock.rotation.set(pitch,turn+(1-ready)*.366,-.092*(1-ready),'YXZ')
  palm.set(k.mount?.222:-.015-.066*ready,.246+(scope?.123:.194)*ready+.019*stride,.472+.066*ready-.049*snap).applyAxisAngle(axis,turn)
  reach(r.arm1,r.elbow1,r.hand1,palm,.74,-1,.16)
  const handle=(u,v,w)=>trigger.set(u,v,w).applyQuaternion(r.stock.quaternion).add(palm)
- const pull=cross?.393*(1-smooth((phase-.239)/.292)):0
- if(cross&&r.nock){
-  r.nock.position.z=-.29+(attack?pull:0)
-  for(const s of sides)r['limb'+s].rotation.y=s*(.11-.263*pull)
-  r.shaft.scale.setScalar(attack?Math.max(.0001,smooth((phase-.531)/.116)):1)
- }
  const travel=smooth((phase-.137)/.106)*(1-smooth((phase-.346)/.276))
- handle(-.014-.047*reload,-.014+.109*reload,-.29+reload*(cross?pull:.145*travel))
+ handle(-.014-.047*reload,-.014+.109*reload,-.29+reload*.145*travel)
  reach(r['arm-1'],r['elbow-1'],r['hand-1'],trigger,-1,-.82+.41*ready,-.31)
 }
 

@@ -37,8 +37,8 @@ import {footprint} from './scale.js'
 import {armsShop,heroDef,dorian,roster,elites,cityTroops,honours,degree,items,eras,by,all,main,worker,warrior,R,B,dist,clamp,rank,ranks,rankSteps,geography,spawnNodes,nations,isUnit,isBuild,isTech,passive} from './world.js'
 import {alive,guard,inaugurate,decree,govern,worksRate,materialRate,region,lord} from './realm.js'
 export function recruitGuards(s,p,castle){return recruitSurvivors(s,p,castle,recount)}
-export function sign(s,p,code){
- const result=decree(s,p,code,spawn)
+export function sign(s,p,code,farm){
+ const result=decree(s,p,code,spawn,farm)
  if(!result){recount(s);economy(s,p,false)}
  return result
 }
@@ -895,7 +895,7 @@ export function fieldInfo(s,t){
  const n=fieldsNear(s,t,B[7]).length
  return n+' farm'+(n===1?'':'s')+' · 10 m · +30%'
  }
- if(items[t.def]===B[7])return (t.crop==='apple'?'Apples':t.crop==='turnip'?'Turnips':'Grain')+' · Lv '+Math.min(5,t.era)+' · '+(s.w.winter?'Winter · Fallow':fieldsNear(s,t,B[8]).length?'Mill +30%':'No mill')
+ if(items[t.def]===B[7])return (t.crop==='apple'?'Apples':t.crop==='potato'?'Potatoes':t.crop==='turnip'?'Turnips':'Grain')+' · Lv '+Math.min(5,t.era)+' · '+(s.w.winter?'Winter · Fallow':fieldsNear(s,t,B[8]).length?'Mill +30%':'No mill')
  if(items[t.def]===B[3])return t.era>=2?'Lv 2 · +12% farm yield':'Lv 1 · +8% farm yield'
  if(items[t.def]===B[64])return '+2 faith · +0.3 influence / s'
  if(items[t.def]===B[65])return '+0.5 influence / s'
