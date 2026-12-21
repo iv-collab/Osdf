@@ -2,7 +2,7 @@ import {ravenArt} from './village-art.js'
 import {ico,button,esc,cap,badge,timeStr} from './ui.js'
 import {shield} from './heraldry.js'
 import {rulerSeal} from './court.js'
-import {emblem} from './council.js'
+import {emblem} from './resource-icons.js'
 import {R,B,items,goal,modes,roman,eras,main,isUnit} from './world.js'
 import {eligible,fee,missing,owned} from './sim.js'
 import {fieldMap} from './field-map.js'
@@ -65,10 +65,10 @@ export function workResource(s,u){
 }
 const handMark='<svg class="handMark" viewBox="0 0 16 28" aria-hidden="true"><circle cx="8" cy="4" r="3.3"/><path d="M5 8h6q3 .5 3.3 4l.8 5-2 .4-2-6 .4 7-.6 9H8.9L8 19l-.9 8.4H5L4.5 18l.4-6.6-2 6-2-.4.8-5Q2 8.5 5 8Z"/></svg>'
 const handsButton=(k,j,compact)=>button('gatherers-'+k,(compact?emblem(j):'')+'<span>'+handMark+'<small>0</small></span>','workHands','Select '+k+' workers')
-function supplyRows(full){
+export function supplyRows(full){
  return R.map((k,j)=>{
   const split=full&&j<5
-  const main='<button type="button" data-act="council" id="r'+j+'">'+emblem(j)+'<b></b>'+(split?'':'<small></small>')+'</button>'
+  const main='<button type="button" data-act="council" class="stockLink" aria-label="'+k+'" id="r'+j+'">'+emblem(j)+'<b></b><span class="stockFlow" aria-hidden="true"></span>'+(split?'':'<small></small>')+'</button>'
   return split?'<div class="workRow">'+main+handsButton(k,j,false)+'</div>':main
  }).join('')
 }
@@ -82,6 +82,19 @@ export function syncWorkforce(hud,full){
  }else if(full&&!hud.querySelector('.workPocket')){
   hud.querySelector('.pLeaders').insertAdjacentHTML('afterend','<section class="workPocket fullOnly" aria-label="Select gatherers by resource"><h3>Select gatherers</h3><div>'+R.slice(0,5).map((k,j)=>handsButton(k,j,true)).join('')+'</div></section>')
  }
+}
+// Exact amounts and rates stay in the tooltip and accessible name.
+function amount(n){
+ const size=Math.abs(n)
+ if(size<10000)return n
+ const scale=size>=1e9?1e9:size>=1e6?1e6:1e3
+ return Math.trunc(n*10/scale)/10+(scale===1e9?'B':scale===1e6?'M':'k')
+}
+function stockRate(rate){
+ if(!rate)return '0/s'
+ const n=Math.abs(rate)
+ const digits=n<10?2:n<100?1:0
+ return (rate<0?'−':'+')+(n<.01?'<0.01':Number(n.toFixed(digits)))+'/s'
 }
 export function resources(s,p,people,hud,hint,facts,selection=[]){
  const totals={},selected=new Set(selection),matches={}
@@ -103,15 +116,19 @@ export function resources(s,p,people,hud,hint,facts,selection=[]){
   const hands=full&&j<5&&hud.querySelector('[data-act="gatherers-'+k+'"]')
   const count=totals[k]||0,workers=count+(count===1?' worker':' workers')
   const income=(gain>=0?'+':'')+gain.toFixed(2)+'/s'
-  value(e.querySelector('b'),qty)
+  value(e.querySelector('b'),amount(qty))
+  const flow=e.querySelector('.stockFlow')
+  const trend=gain>0?'rise':gain<0?'fall':'level'
+  if(e.dataset.trend!==trend)e.dataset.trend=trend
+  value(flow,stockRate(gain))
   const small=e.querySelector('small')
   if(small)value(small,j<5?count:(gain>=0?'+':'')+gain.toFixed(1))
   const food=j===0&&p.food
   if(j===0)e.classList.toggle('foodDanger',!!food?.starving)
   const detail=food?'<br>Output '+food.gross.toFixed(2)+'/s · Rations −'+food.demand.toFixed(2)+'/s'+(food.starving?'<br>Starvation · −0.5% HP/s':''):''
-  const stats='<b>'+cap(k)+' · '+qty+'</b>'+detail+'<br>Net income '+income+(j<5?' · '+workers:'')
+  const stats='<b>'+cap(k)+' · '+qty+'</b>'+detail+'<br>Net income '+income+(j<5?' · '+workers+'<br>Gatherers add supplies on delivery.':'')
   e.dataset.tip=stats+'<br>'+facts[j]+(j>=1&&j<=4?'<br>Wood and ore · Shared limit 0.5/s per source':'')+'<br>Open settlement council · C'
-  e.setAttribute('aria-label',cap(k)+' '+qty+' · Open settlement council')
+  e.setAttribute('aria-label',cap(k)+' '+qty+' · Net income '+income+(j<5?' · '+workers:'')+' · Open settlement council')
   if(hands){
    value(hands.querySelector('small'),count)
    hands.classList.toggle('empty',!count)

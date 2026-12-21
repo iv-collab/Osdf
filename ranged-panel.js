@@ -1,6 +1,7 @@
-import {items,roman,eras,warrior} from './world.js'
+import {items,roman,eras,warrior,rangedBow} from './world.js'
 import {esc,ico} from './ui.js'
-import {rangedFamily,rangedSkill,rangedOrder,rangedCounter,rangedBonuses} from './ranged.js'
+import {goldArt} from './gold-stills.js'
+import {bowScale,unitReach,rangedFamily,rangedSkill,rangedOrder,rangedCounter,rangedBonuses} from './ranged.js'
 
 const repeat=(n,render)=>Array.from({length:n},(_,i)=>render(i)).join('')
 const svg=(box,content,cls='')=>'<svg class="'+cls+'" viewBox="'+box+'" aria-hidden="true">'+content+'</svg>'
@@ -141,13 +142,13 @@ function selectedOrders(s,p,units){
  return group
 }
 
-function roster(group,epoch){
+function roster(group,epoch,unit){
  return '<nav class="rr-epochs" aria-label="Ranged unit eras">'+repeat(8,j=>{
-  const n=j+1,unit=unitFor(n),g=group[n]
+  const n=j+1,entry=n===epoch?unit:unitFor(n),g=group[n]
   const status=[g.ready?g.ready+' ready':'',g.active?g.active+' active':'',g.waiting?g.waiting+' cooling':''].filter(Boolean).join(' · ')
-  const label=esc('Era '+roman[n]+' · '+unit.title+(status?' · '+status:''))
+  const label=esc('Era '+roman[n]+' · '+entry.title+(status?' · '+status:''))
   return '<button type="button" title="'+label+'" aria-label="'+label+'" data-act="rangeEra-'+n+'" aria-pressed="'+(epoch===n)+'">'+
-   '<strong>'+roman[n]+'</strong>'+weapon(n)+'<span>'+esc(unit.title)+'</span>'+
+   '<strong>'+roman[n]+'</strong>'+weapon(n)+'<span>'+esc(entry.title)+'</span>'+
    (status?'<i class="'+(g.ready?'rr-ready':g.active?'rr-active':'')+'">'+(g.ready||g.active||g.waiting)+'</i>':'')+'</button>'
  })+'</nav>'
 }
@@ -156,13 +157,21 @@ function training(p,unit,epoch){
  return '<div class="rr-train"><div><h3>Training</h3><span>'+unit.seconds+' s base · '+unit.pop+' population</span></div>'+
   '<div class="rr-price">'+cost+'</div>'+(p.era>=epoch?button('rangeTrain-'+epoch,ico('plus')+'Train'):'<span class="rr-future">Requires era '+roman[epoch]+'</span>')+'</div>'
 }
-function fieldCard(unit,epoch,p){
+function variants(unit){
+ return '<div class="rr-variants" role="group" aria-label="Era II archers">'+[unitFor(2),rangedBow].map(i=>
+  '<button type="button" aria-pressed="'+(unit===i)+'" data-act="rangeVariant-'+i.id+'">'+
+  ico(i===rangedBow?'bow':'horse')+esc(i.title)+'</button>').join('')+'</div>'
+}
+function fieldCard(unit,epoch,p,alternatives){
  const family=rangedFamily(unit),skill=rangedSkill(unit),base=rangedBonuses(unit,{def:unit.id,era:epoch},0)
  const [counter,factor]=rangedCounter(family)
- const reach=+(parseFloat(unit.m.Range)*.59).toFixed(1)
+ const reach=+(unitReach(unit)*bowScale(unit,p.nation)).toFixed(1)
+ const tactics=unit===rangedBow?'+5 m beyond the longest bow. +20% damage. Fire from behind shields.':advice[epoch-1]
+ const portrait=p.nation==='England'?goldArt.rangedBowEngland:goldArt.rangedBow
  return `<article class="rr-card" style="--rr-color:${esc(skill.color)}">
+   ${alternatives?variants(unit):''}
    <div class="rr-focus">
-    <div class="rr-picture">${svg('0 0 420 236',engraving+'<g class="rr-hero">'+reference('weapon-'+epoch)+'</g>','rr-engraving')}</div>
+    <div class="rr-picture">${unit===rangedBow?'<img alt="" class="rr-bowman" src="'+portrait+'">':svg('0 0 420 236',engraving+'<g class="rr-hero">'+reference('weapon-'+epoch)+'</g>','rr-engraving')}</div>
     <div class="rr-intro">
      <small>Era ${roman[epoch]} · ${esc(eras[epoch-1])}</small>
      <h2>${esc(unit.title)}</h2>
@@ -178,7 +187,7 @@ function fieldCard(unit,epoch,p){
    </div>
    <div class="rr-tactics">
     <div><h3>${reticle}Best target</h3><strong>${esc(counter)} <b>×${factor}</b></strong></div>
-    <div><h3>${ico('banner')}Field tactics</h3><p>${advice[epoch-1]}</p></div>
+    <div><h3>${ico('banner')}Field tactics</h3><p>${tactics}</p></div>
    </div>
    ${training(p,unit,epoch)}
   </article>`
@@ -192,17 +201,19 @@ function commands(group,epoch){
   (all.ready>row.ready?button('rangeCast-0','Use all · '+all.ready):'')+
   button('rangeCast-'+epoch,ico(skill.icon)+'Activate '+esc(skill.name)+(row.ready?' · '+row.ready:''),!row.ready)+'</div></footer>'
 }
-export function rangedPanel(s,p,units,epoch){
+export function rangedPanel(s,p,units,epoch,choice){
  const group=selectedOrders(s,p,units),all=group[0]
  epoch=Number(epoch)
  if(!Number.isInteger(epoch)||epoch<1||epoch>8)epoch=p.era
+ const alternatives=epoch===rangedBow.e&&rangedBow.nations.includes(p.nation)
+ const unit=alternatives&&choice===rangedBow?rangedBow:unitFor(epoch)
  return `<section class="rr-page" role="dialog" aria-modal="true" aria-labelledby="rr-title">
   ${svg('0 0 1 1','<defs>'+drawings+'</defs>','rr-defs')}
   <header class="rr-head"><h2 id="rr-title">${emblem}Archery orders</h2>
    <div class="rr-summary">${amount(all.total,'Ranged')}${amount(all.ready,'Ready','rr-ready')}${amount(all.active,'Active','rr-active')}${amount(all.waiting,'Cooling')}</div>
    <button type="button" data-act="cancel" aria-label="Close archery orders">${ico('close')}</button>
   </header>
-  <div class="rr-scroll">${roster(group,epoch)}${fieldCard(unitFor(epoch),epoch,p)}</div>
+  <div class="rr-scroll">${roster(group,epoch,unit)}${fieldCard(unit,epoch,p,alternatives)}</div>
   ${commands(group,epoch)}
  </section>`
 }

@@ -1,8 +1,8 @@
-Empire Skirmish · Fjord
-Android 12 or later   /   Version 2.15.0   /   Build 21500
+Empire Skirmish · Goldfields
+Android 12 or later   /   Version 2.16.0   /   Build 21600
 
 INSTALL OR UPDATE
-To update from 2.14.1 or an earlier version, save your battle and close
+To update from 2.15.0 or an earlier version, save your battle and close
 the app. Open the new APK on the same device and Android profile, then
 choose Update. For a first installation, choose Install. Only install
 software from a source you trust. The game runs offline and requests

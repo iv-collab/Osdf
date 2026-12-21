@@ -10,6 +10,18 @@ const lacquer=k=>k.viking?0x233d47:k.east||k.mount?0x982e1f:walnut
 // A sewn leather vambrace, archer's wrist guard and laced cuff.
 export function bracer(b,k,s,elbow,hand){
  const p=t=>elbow.map((v,i)=>v+(hand[i]-v)*t)
+ if(k.paddedBow){
+  // The rolled edges overlap towards the wrist. White linen shows at both ends.
+  b.rod(cream,p(-.04),p(.93),.084,.068,10)
+  for(let i=0;i<4;i++){
+   const t=.115+i*.172,w=.099-.005*i
+   b.rod(i%2?0xa9bbc9:0x879db1,p(t),p(t+.172),w-.008,w,12)
+   b.rod(edge,p(t+.149),p(t+.179),w+.001,w+.001,12)
+   b.rod(iron,p(t+.179),p(t+.19),w,w,12)
+  }
+  b.rod(boot,p(.837),p(.911),.08,.074,10)
+  return
+ }
  const accent=goldwork(k),metal=k.cross||k.heavy||k.gear>1
  const paint=k.gun?k.cloth:s>0?metal?steel:boot:walnut
  b.rod(paint,p(.09),p(.93),.087,.069,10)
@@ -27,8 +39,52 @@ export function bracer(b,k,s,elbow,hand){
  }
 }
 
+// The archer's coat covers a mail skirt. Bind the small silver rivets to
+// the same two bones as the cloth so the rows flex with each leg.
+function bowCoat(b,k){
+ const {use,rod,panel,shell,finishAs}=b
+ function studs(y,w,d,hem){
+  finishAs(1)
+  for(let j=0;j<16;j++){
+   const a=(j+.5)*PI/8,x=w*sin(a),z=d*cos(a)
+   shell(edge,[[y-.012,.004,.004,x,z],[y,.014,.014,x,z],[y+.012,.004,.004,x,z]],5,0,0,hem)
+  }
+  finishAs(-1)
+ }
+ use('waist')
+ const skirt=[[.551,.275,.223],[.62,.266,.214],[.70,.257,.206],[.78,.245,.198],[.86,.236,.19],[.94,.214,.161]]
+ shell(k.cloth,skirt,32,16,.012,true)
+ for(const [y,w,d] of skirt.slice(1,-1))studs(y,w,d,true)
+ shell(boot,[[.54,.277,.225],[.56,.277,.225]],32,0,0,true)
+ shell(k.color,[[.562,.277,.225],[.59,.272,.222]],32,0,0,true)
+
+ // The draw hand reaches down to a leather case on the right hip.
+ const hip=t=>[-.284-.033*t,.533+.418*t,-.218+.257*t]
+ rod(boot,hip(0),hip(1),.072,.09,10)
+ for(const [a,d,c] of [[.031,.109,walnut],[.146,.815,0x985230],[.832,.932,walnut],[.944,.999,goldwork(k)]])
+  rod(c,hip(a),hip(d),.075+.018*a,.075+.018*d,10)
+ for(let i=0;i<7;i++){
+  const a=i*2.39,l=.026+.007*i,h=.181+.038*cos(i*5)
+  const f=(t,w=0)=>[-.317+l*sin(a)*(1+.63*t)+w,.951+t*h,.039+l*cos(a)*(1+.59*t)+.104*t+w*(i%2?.65:-.65)]
+  rod(elm,f(-.19),f(1.05),.009,.008,5)
+  for(const s of sides)panel(s===1?0xef3431:0xad1d27,[f(.46),f(.69,s*.031),f(1,s*.034),f(.93)])
+  rod(cream,f(.437),f(.515),.01,.01,4)
+ }
+
+ use('body')
+ const coat=[[.966,.214,.16],[1.028,.234,.163],[1.105,.238,.174],[1.182,.257,.191],[1.259,.283,.199],[1.318,.285,.186],[1.375,.136,.119]]
+ shell(k.cloth,coat,32,16,.012)
+ for(const [y,w,d] of coat.slice(1,-2))studs(y,w,d,false)
+ finishAs(7)
+ shell(0x9ca8b7,[[1.27,.289,.207],[1.318,.293,.194],[1.368,.198,.176],[1.409,.163,.136]],28,8,.03)
+ finishAs(-1)
+ shell(iron,[[1.261,.291,.211],[1.281,.294,.211]],28,8,.03)
+ shell(cream,[[1.349,.239,.193],[1.382,.203,.182],[1.399,.155,.164]],24,10,.023)
+}
+
 // Team-coloured shoulder yoke, articulated brigandine strips and baldric.
 export function harness(b,k){
+ if(k.paddedBow)return bowCoat(b,k)
  const {use,rod,box,egg,panel,shell}=b
  const {n,gear,mount,color,cross,gun,era,heavy}=k
  const accent=goldwork(k),hide=mount?0x843622:cross?0x733c28:0x5d3525
@@ -112,6 +168,24 @@ export function harness(b,k){
 // down the rachis so a change of viewing angle catches both vanes.
 export function rangedCap(b,k){
  const {shell,egg,rod,panel}=b,{color,dark,era}=k
+ if(k.paddedBow){
+  // Open, draped aventail with stitched leather chin straps below a rolled kettle brim.
+  b.finishAs(7)
+  shell(0x99aabe,[[1.34,.182,.128,0,-.045],[1.44,.169,.128,0,-.047],[1.603,.184,.146,0,-.038]],22,8,.02)
+  for(const d of sides)rod(steel,[d*.136,1.58,.037],[d*.128,1.378,.023],.054,.064,10)
+  b.finishAs(-1)
+  for(const d of sides)rod(boot,[d*.136,1.574,.11],[d*.052,1.393,.136],.013,.014,6)
+  shell(iron,[[1.555,.256,.269],[1.573,.259,.27],[1.64,.177,.188]],32)
+  shell(edge,[[1.563,.259,.271],[1.575,.26,.273]],32)
+  shell(0x899caf,[[1.575,.26,.273],[1.605,.211,.223],[1.634,.182,.191],[1.687,.165,.173],[1.732,.124,.144],[1.758,.069,.094],[1.769,.001,.004]],32)
+  shell(iron,[[1.622,.197,.206],[1.649,.183,.194]],32)
+  for(let j=0;j<14;j++){
+   const a=j*PI/7
+   egg(edge,.191*sin(a),1.636,.202*cos(a),.019,.02,.02,null,5)
+  }
+  egg(edge,0,1.692,0,.032,.17,.369,null,12)
+  return true
+ }
  const frontier=k.mount&&!k.north&&!k.east,early=k.roman&&!k.greek
  if(k.east||k.north||k.sahel||k.greek)return false
  if(frontier){
@@ -154,9 +228,9 @@ export function rangedCap(b,k){
 // Horse bows have a short reflex tip. A war bow is taller than its archer.
 export function warBow(b,k,left,right){
  const {pivot,rod,panel}=b,[x,y,z]=left
- const long=/longbow/i.test(k.n),horse=k.mount||k.east,recurve=!long&&(horse||k.era<3)
+ const long=/longbow/i.test(k.n),horse=k.mount||k.east,recurve=!long&&(k.paddedBow||horse||k.era<3)
  const L=horse?.544:long?.926:k.viking?.787:.686
- const wood=long?elm:lacquer(k),cap=goldwork(k)
+ const wood=k.paddedBow?0xeabc78:long?elm:lacquer(k),cap=goldwork(k)
  pivot('bow','hand1',...left)
  pivot('nock','bow',...right)
  for(const s of sides){
@@ -180,7 +254,7 @@ export function warBow(b,k,left,right){
  rod(elm,arrow(.01),arrow(.749),.011,.01,6)
  rod(brass,arrow(.69),arrow(.729),.015,.014,7)
  for(const s of sides){
-  panel(s>0?k.color:cream,[arrow(.017),arrow(.034,s*.029),arrow(.103,s*.031),arrow(.157)])
+  panel(k.paddedBow?0xe2312e:s>0?k.color:cream,[arrow(.017),arrow(.034,s*.029),arrow(.103,s*.031),arrow(.157)])
   panel(edge,[arrow(.718),arrow(.721,s*.03),arrow(.852),arrow(.763,0,.014)])
   panel(iron,[arrow(.718),arrow(.721,0,s*.029),arrow(.852),arrow(.763,.013)])
  }

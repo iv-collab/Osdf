@@ -1,3 +1,5 @@
+import {digging,oreShare,isMine} from './goldfields.js'
+import {cart,mineSprite} from './gold-canvas.js'
 import {fjordStyle} from './fjord.js'
 import {hasSpringald} from './stone-combat.js'
 import {previewBay} from './stone-preview.js'
@@ -23,7 +25,7 @@ import * as T from 'three';
 import {addWild,paintWild,fishWork,fishingSprite} from './wildCanvas.js';
 import {canopy,treeMotion,drawTree} from './canopy2d.js';
 import {windPressure} from './grove-wind.js'
-import {B,items,rand,clamp,main} from './world.js';
+import {B,items,rand,clamp,main,orderKnights} from './world.js';
 import {bridgeLights} from './flames.js';
 import {bespoke,modelFor} from './companyModels.js';
 import {nativeHorse,rideModel} from './mounts.js';
@@ -321,6 +323,20 @@ function skinAt(a,matrices,i,p,n){
  }
  n.normalize();
 }
+// The order soldiers use the eight-lane unit atlas. In the software pass
+// the same brush of reflected sky should travel across steel as a sword
+// swings, while mail has a broader glint and the tabard stays matte.
+function armourLight(n,light,eye,halfway,lane){
+ const facing=n.dot(eye),edge=1-abs(facing);
+ if(lane!==1&&lane!==4&&lane!==7)return light+.12*edge*edge;
+ const soft=lane===7;
+ const horizon=2*facing*n.y-eye.y;
+ const sky=clamp(.5+horizon*2.7,0,1);
+ const gleam=max(0,1-abs(horizon-.2)*(soft?2:4.7));
+ const spot=max(0,n.dot(halfway));
+ const bounce=.44*gleam*gleam+.33*edge**3+.88*spot**20;
+ return light*(.74+.28*sky)+.09+(soft?.43:1)*bounce;
+}
 // Rasterize only on a change of viewing sector or equipment. Cached sprites then cost one drawImage.
 function renderAsset(root,yaw,tilt,ppm,ownerYaw,fort=false,unit=false,damage=0,winter=false,norseHall=false,landmark=false,portrait=null,overlay=false){
  root.updateMatrixWorld(true);
@@ -328,10 +344,13 @@ function renderAsset(root,yaw,tilt,ppm,ownerYaw,fort=false,unit=false,damage=0,w
  const sun=portrait?new T.Vector3(-.78,1,1.08).normalize().applyAxisAngle(new T.Vector3(0,1,0),yaw):
   new T.Vector3(-1.01,1,.41).normalize().applyAxisAngle(new T.Vector3(0,1,0),-ownerYaw);
  const rim=portrait&&new T.Vector3(.82,.43,-1).normalize().applyAxisAngle(new T.Vector3(0,1,0),yaw);
+ const order=unit&&root.userData.orderFinish;
+ const eye=order&&new T.Vector3(sa*ct,st,ca*ct),halfway=order&&sun.clone().add(eye).normalize();
  let x0=1e5,x1=-1e5,y0=1e5,y1=-1e5;
  root.traverseVisible(obj=>{
   if(!obj.isMesh||!obj.geometry.attributes.normal||!obj.geometry.attributes.color)return;
-  const geom=obj.geometry,a=geom.attributes,material=atlasOf(obj,landmark),tr=new T.Matrix3().getNormalMatrix(obj.matrixWorld);
+  const geom=obj.geometry,a=geom.attributes,material=atlasOf(obj,landmark||order),tr=new T.Matrix3().getNormalMatrix(obj.matrixWorld);
+  const lanes=order&&material&&a.uv?.array;
   const vert=new Float32Array(a.position.count*4);
   const skin=obj.isSkinnedMesh;
   if(skin)obj.skeleton.update();
@@ -353,6 +372,7 @@ function renderAsset(root,yaw,tilt,ppm,ownerYaw,fort=false,unit=false,damage=0,w
    vert[j]=u;vert[j+1]=v;vert[j+2]=(dz*ct+p.y*st)*ppm;
    vert[j+3]=portrait?.483+.147*n.y+1.02*max(0,n.dot(sun))+1.46*max(0,n.dot(rim))**2:
     .429+.137*n.y+.862*max(0,n.dot(sun));
+   if(lanes)vert[j+3]=armourLight(n,vert[j+3],eye,halfway,floor(8*lanes[2*i+1]));
    if(fort){
     const wear=sin(4.1*p.x+6.5*p.y)*cos(3.2*p.z+8.8*p.y);
     vert[j+3]*=(1-.31*max(0,1-p.y*1.35))*(1-damage*(.23+.14*wear));
@@ -407,8 +427,8 @@ function renderAsset(root,yaw,tilt,ppm,ownerYaw,fort=false,unit=false,damage=0,w
      }
     }
     const p=at*4;
-    if(portrait){
-     // Smooth shading for larger swatches in People, including skin and eyes.
+    if(portrait||order){
+     // Smooth shading on portrait faces and the curved plates of great helms.
      const a=u*L0,b=v*L1,c=w*L2;
      dst[p]=Math.sqrt(C[u0]*a+C[u1]*b+C[u2]*c)*264*f;
      dst[p+1]=Math.sqrt(C[u0+1]*a+C[u1+1]*b+C[u2+1]*c)*256*f;
@@ -590,7 +610,7 @@ function villagers(){
  }
  return {draw,clear}
 }
-function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
+function sprite(s,v,cam,time,prefs,x=v.x,z=v.z,scale=0){
  const bridge=v.kind==='bridge',unit=v.kind==='u',p=s.players[v.team];
  const item=unit?rideModel(items[v.def],v):v.keep&&p.nation!=='Ukraine'&&!byzantineKey(prefs,p,items[v.def],v)?B[47]:items[v.def];
  const armed=v.kind==='b'&&!v.site&&(!!v.emplacement||hasSpringald(v));
@@ -609,7 +629,12 @@ function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
  const articulated=unit&&!hull&&!item.ship&&!item.siege&&item.i!=='wagon';
  const mounted=articulated&&(raider?(v.riding??v.viking==='knight'):(item.rideOverride??nativeHorse(item))||item.i==='ox'||item.i==='camel'||item.i==='elephant');
  const rate=custom?gait(1,mounted):item?.i==='elephant'?5.4:mounted?10.46:11.85;
- const steps=mounted?6:8;
+ const knight=articulated&&orderKnights.includes(items[v.def]),close=knight&&scale>54;
+ const steps=mounted?6:close?12:8;
+ // Sample a reversible two-second rest so breath and the cape don't jump
+ // at the wrap. At strategy zoom an entire rank shares a single idle pose.
+ const idleKnight=close&&!v.wallPose&&action==='idle'&&prefs?.effects!==false;
+ const rest=idleKnight?abs(8-floor(time*4+(v.id||0)*.57)%16):0;
  // Match the formation's shared travel to this interpolated position.
  // Independent troops keep their own stride clocks and footfall offsets.
  const gaitTime=articulated&&!marching?strideSeconds(v,x,z,time,mounted):0
@@ -632,8 +657,8 @@ function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
  // The bow draw and the legs can have different phases. Cache both when
  // firing on the move, independently of stationary archers and loose ranks.
  const pose=marching?['wall',gaitFrame,action,frame,guard,fury].join(':'):v.sheltering?'refuge':potatoes?v.crop:imperial?imperial+(floor(time*3.3)%5)+s.w.winter:raider||hull?[action,frame,guard,fury].join(':'):north?'camp'+s.w.winter:fort?[fallen?'ruin'+v.id%3:'fort',span,gatePhase,damage,s.w.winter].join(':'):
-  mill?'mill'+frame:works?'steam'+frame:moving&&howitzer?'wheel'+frame:moving&&articulated?'march'+frame:working||climb||watch?action+frame:'rest';
- const key=bridge?['bridge',s.map.biome,s.map.seed,s.map.size,v.id,angle,tilt].join('/'): [v.def,!!v.bastion,armed,armed&&v.r,v.viking,style,v.attachment,v.stones,v.onboard,v.gunners,v.spears,!!v.keep,v.townKeep,v.timber,v.townScale,v.plotVersion,v.plot,v.vineyard,v.era,p.nation,p.color,v.gear,outfitKey(v),v.gem||'',v.female,v.royalStyle,v.livery,v.wallPose,v.wallFront,v.wallStyle,v.wallPose&&v.supplyKit,item===main&&p.court?.crown,v.riding,angle,tilt,pose,!unit&&s.w.winter,round(cam.angle*sectors/tau)].join('/');
+  mill?'mill'+frame:works?'steam'+frame:moving&&howitzer?'wheel'+frame:moving&&articulated?'march'+frame:working||climb||watch?action+frame:idleKnight?'rest'+rest:'rest';
+ const key=bridge?['bridge',s.map.biome,s.map.seed,s.map.size,v.id,angle,tilt].join('/'): [v.def,!!v.bastion,armed,armed&&v.r,v.viking,style,v.attachment,v.stones,v.onboard,v.gunners,v.spears,!!v.keep,v.townKeep,v.timber,v.townScale,v.plotVersion,v.plot,v.vineyard,v.era,p.nation,p.color,v.gear,outfitKey(v),v.gem||'',v.female,v.royalStyle,v.livery,v.wallPose,v.wallFront,v.wallStyle,v.wallPose&&v.supplyKit,item===main&&p.court?.crown,v.riding,angle,tilt,close?'close'+pose:pose,!unit&&s.w.winter,round(cam.angle*sectors/tau)].join('/');
  let pic=assets.get(key);
  if(pic){
   if(assets.size>150||memory>11000000){assets.delete(key);assets.set(key,pic)}
@@ -642,6 +667,7 @@ function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
  const root=bridge?v.model:hull?vikingShip(v.livery||p.color,v.onboard,v.viking,v.gunners,v.spears):custom?modelFor(item,v.livery||p.color,false):unit?character(royalModel(item,v),v.era,p.nation,v.livery||p.color,v.gear,v.gem,v.female,articulated?0:undefined,raider?v.viking:undefined):
   fallen?fallenStone(v,span,p.color):fort?fortAsset(item,v.era,p.nation,p.color,span,!!v.bastion,armed):building(item,v.era,p.nation,p.color,item===main?p.court?.crown?2:1:0,style?'viking-'+style:districtStyle(v,item)||imperial,v.attachment,v.stones,v.crop,armed,!!v.sheltering);
  if(armed||v.bastion)root.userData.contact=true
+ if(knight)root.userData.orderFinish=true
  if(unit){dress(root,v);if(v.wallPose)readyWall(root,v,v.livery||p.color,unitScale(items[v.def],v))}
  if(!unit&&!bridge&&!fort){
   const radius=armed&&v.r&&!v.viking&&!v.norse&&!v.town&&!v.plotVersion&&s.cfg.layout!==2?v.r:item.radius*buildingScale(item)*(v.townScale||1);
@@ -661,6 +687,7 @@ function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
   root.userData.tick?.(stepTime,'walk',phase,stepTime,v);
  }
  else if(unit&&(climb||watch||action==='attack'))root.userData.tick?.(watch?frame*5/6:.45,action,action==='attack'?frame:frame/6,undefined,v);
+ else if(idleKnight)root.userData.tick?.(rest*.25,'idle',0,0,v);
  else if(!bridge)root.userData.tick?.(works?frame*tau/(1.35*rotations):.45,unit?(working?action:'idle'):.63,working?frame*.21:0);
  if(raider&&(guard||fury))root.userData.norse?.(0,{shieldUntil:guard*.65/3,skillUntil:fury?1:0},false)
  if(mill&&item===B[7])root.userData.tick?.(frame*.12,.7,s.w.winter?.85:0,s.w.rain)
@@ -675,7 +702,8 @@ function sprite(s,v,cam,time,prefs,x=v.x,z=v.z){
  }
  if(v.wallPose)root.userData.wall?.(moving||marching?gaitFrame*tau/(8*steps):0,action,action==='attack'?attackPhase(v,time,false,false):0,marching?gaitFrame*shieldStride/steps:undefined)
  if(unit)root.scale.multiplyScalar(unitScale(items[v.def],v));
- pic=renderAsset(root,angle*tau/sectors,tilt/pitches,bridge?28:hull?34:raider?82:north?48:unit?64:works?32:armed||v.bastion?54:41,v.angle||0,fort,unit,damage,s.w.winter,armed||!!imperial||north&&!unit);
+ const ppm=knight?(close?136:78):bridge?28:hull?34:raider?82:north?48:unit?64:works?32:armed||v.bastion?54:41;
+ pic=renderAsset(root,angle*tau/sectors,tilt/pitches,ppm,v.angle||0,fort,unit,damage,s.w.winter,armed||!!imperial||north&&!unit);
  if(pic){pic.k=root.scale.x;pic.yaw=angle*tau/sectors;pic.tilt=tilt/pitches}
  if(pic&&raider){
   const cross=v.viking==='skane',wallTool=root.getObjectByName('Formation weapon'),tool=wallTool||root.getObjectByName(cross?'stock':'tool')
@@ -764,15 +792,22 @@ function satchelSprite(v,focus){
 }
 function resource(type,id,season,biome){
  if(type==='wood')return canopy(id,season,biome)
- const seed=id%11,key=type+'/'+seed+'/'+season
+ const mine=type==='gold'||type==='iron',snow=season==='Winter'
+ const seed=id%(mine?6:11),key=type+'/'+seed+'/'+snow
  if(shapes.has(key))return shapes.get(key)
- const bush=type==='food',rock=!bush
- const R=rand(9283+seed*79),snow=season==='Winter',g=paper(180,174)
+ if(shapes.size>=138)shapes.delete(shapes.keys().next().value)
+ const R=rand(9283+seed*79)
+ if(mine){
+  const pic=mineSprite(paper,R,snow,type==='iron')
+  shapes.set(key,pic)
+  return pic
+ }
+ const bush=type==='food',rock=!bush,g=paper(180,174)
  function dot(x,y,r,c,q=1){
   g.fillStyle=c;g.beginPath();g.ellipse(x,y,r,r*q,0,0,tau);g.fill();
  }
  if(bush){
-  const [dark,mid,sun,high]=['#435326','#637638','#8baa42','#b0c85e']
+  const [dark,mid,sun,high]=['#283f23','#486c32','#77a036','#acc75a']
   const base=91,count=19
   const clusters=[];
   for(let i=0;i<count;i++){
@@ -797,14 +832,15 @@ function resource(type,id,season,biome){
    }
    for(let i=0;i<4;i++){
     const u=x+R()*25-12,v=y+R()*29-14;
-    dot(u,v,3.8,'#b52e16');dot(u-.7,v-1,2.4,'#f95829');
+    g.fillStyle='#387339';g.beginPath();g.ellipse(u+2,v-3,6,2.3,-.48,0,tau);g.fill()
+    dot(u+.4,v+.9,4.36,'#531b1c');dot(u,v,3.91,'#b72720')
+    dot(u-.58,v-.9,2.86,'#fc4932');dot(u-1.42,v-1.8,1.12,'#ffc980')
    }
   }
  }else{
   outcrop(g,type,R,snow)
  }
  const sprite={img:g.canvas,x:-1.38,y:rock?-1.31:-1.68,w:2.76,h:2.53};
- if(shapes.size>=138)shapes.delete(shapes.keys().next().value);
  shapes.set(key,sprite);return sprite;
 }
 function cast(ctx,x,y,r,w){
@@ -1312,6 +1348,7 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs,preview,li
  last.streets.sync();
  drawGround(ctx,last,s,project,scale,focus,time,prefs?.effects!==false);
  const draws=[],walls=[],troops=[],clearings=[];
+ const working=digging(s,last.working??=new Set())
  // Discard distant resources before asking the terrain for their elevation.
  const halfWidth=innerWidth/(2*scale),halfHeight=innerHeight/(2*scale);
  const nearby=v=>{
@@ -1340,8 +1377,9 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs,preview,li
   const q=project(x,z,lift);
   if(q.x<-edge||q.x>innerWidth+edge||q.y<-edge||q.y>innerHeight+max(edge*2,r*5.5))return;
   const el={v,q,r,lift,y:q.y+lift*ct*scale-(v.kind==='bridge'?r*1.24:0)};
-  // Thin only the near-side canopy that crosses the market or gate in
+  // Thin only the near-side canopy that crosses a mine, market or gate in
   // screen space. Keep the tree, its resource, motion and shadow intact.
+  if(scale>9&&isMine(v))clearings.push({x:q.x,y:q.y-.4*r,rx:r*1.25,ry:r*1.28})
   if(scale>20){
    if(village)clearings.push({x:q.x,y:q.y-.39*ct*scale,rx:scale*2.7*(v.villageScale||1),ry:scale*1.9*(v.villageScale||1)})
    if(castle&&ca>.25)clearings.push({x:q.x-5*sa*scale,y:q.y+scale*(5*ca*st-ct),rx:scale*2.08,ry:scale*1.84})
@@ -1353,7 +1391,7 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs,preview,li
   else if(v.kind==='drop')el.pic=satchelSprite(v,focus)
   else if(resident)el.pic=last.villagers.draw(s,v,focus,time,x,z,scale)
   else if(v.kind==='ruin'&&stonePart(items[v.def]))el.pic=sprite(s,v,focus,time,prefs);
-  else if(v.kind!=='ruin'&&v.kind!=='corpse')el.pic=v.kind==='horse'?looseImage(v,focus,time):node?resource(v.type,v.id,s.w.season,s.map.biome):(fishingSprite(s,v,focus,time,(rig,...args)=>{rig.scale.multiplyScalar(unitScale(items[v.def],v));return renderAsset(rig,...args)})??sprite(s,v,focus,time,prefs,x,z));
+  else if(v.kind!=='ruin'&&v.kind!=='corpse')el.pic=v.kind==='horse'?looseImage(v,focus,time):node?resource(v.type,v.id,s.w.season,s.map.biome):(fishingSprite(s,v,focus,time,(rig,...args)=>{rig.scale.multiplyScalar(unitScale(items[v.def],v));return renderAsset(rig,...args)})??sprite(s,v,focus,time,prefs,x,z,scale));
   if(v.type==='wood')el.motion=treeMotion(v,s.w,time,ca,sa*st)
   if(el.pic?.depth&&!v.site){
    if(v.kind==='u'&&items[v.def].ship){if(!s.w.winter)q.y+=scale*.075*sin(time*1.67+v.id)*ct;}
@@ -1446,6 +1484,7 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs,preview,li
   }
   else ctx.drawImage(img,0,0,pic.img.width,pic.img.height,x+size*pic.x,y+size*pic.y*fraction,size*pic.w,size*pic.h*fraction);
   ctx.globalAlpha=1;
+  if(node&&pic.glints)cart(ctx,pic,x,y,r,time,v.id,working.has(v.id),oreShare(v),prefs?.effects!==false)
   if(v.def===B[7].id&&v.crop==='potato'&&!v.site&&!s.w.winter){
    last.harvest??=potatoRows()
    last.harvest(ctx,el,s.w,time,scale)

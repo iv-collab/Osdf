@@ -1,5 +1,14 @@
-Empire Skirmish · Fjord 2.15.0
+Empire Skirmish · Goldfields 2.16.0
 ==================================
+
+National architecture and order troops
+--------------------------------------
+France, England and Germany / Austria use their own house, market and
+barracks designs. The designs change as the settlement advances. Select
+Build and inspect the building portrait before placing it. An Era III
+barracks trains the Temple Knight, Crested Knight or Hooded Brother.
+The Crested Knight is strongest against cavalry and the Hooded Brother
+heals after a soldier kill.
 
 Protect the ruler
 ------------------

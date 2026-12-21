@@ -1,9 +1,8 @@
 import {button,esc,ico} from './ui.js'
-import {emblem} from './council.js'
 import {fieldMap} from './field-map.js'
-import {R,modes} from './world.js'
+import {modes} from './world.js'
 import {isLine,isFort} from './walls.js'
-import {relief,navSwitch} from './navigation.js'
+import {relief,navSwitch,supplyRows} from './navigation.js'
 
 // Use the same layout on Android with a paired mouse or pen and on touch tablets.
 export const phone=/Android|iPhone|iPad/i.test(navigator.userAgent)||navigator.maxTouchPoints>0||matchMedia('(any-pointer:coarse)').matches
@@ -18,7 +17,7 @@ const lines=svg('<path d="M9 15h46M9 32h46M9 49h46"/>')
 const key=(a,icon,label,cls='')=>button(a,icon+'<span>'+label+'</span>',cls,label)
 const shortcut=(a,icon,name)=>key(a,typeof icon==='number'?relief(icon):ico(icon),name)
 export function makePhoneHUD(s,p){
- const supplies=R.map((k,j)=>'<button data-act="council" aria-label="'+k+'" id="r'+j+'">'+emblem(j)+'<b></b><small></small></button>').join('')
+ const supplies=supplyRows(false)
  const group=actions=>actions.map(a=>shortcut(...a)).join('')
  return '<header class="pTop">'+
  '<button type="button" data-act="base" id="nameplate" aria-label="Home"></button>'+

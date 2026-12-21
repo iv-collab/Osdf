@@ -604,62 +604,150 @@ function lump(b,R,x,y,z,w,h,color,sides=6,vein=null,part=0,axis=null){
    const j=face(p[2],cap,edge);face(pivot,cap,color);face(q[2],cap,edge);b.ix.push(j,j+1,j+2)
  }
 }
-function deposit(R,kind,fast){
- const b=new Patch(),gold=kind==='gold',ore=kind!=='stone';
- if(kind==='food'){
-  for(let i=0;i<(fast?4:6);i++){
-    let a=i*2.35,w=i===0?0:.45,x=cos(a)*w,z=sin(a)*w,h=.25+R()*.18;
-    crown(b,R,x,h,z,fast?.65:.48,fast?.56:.45,rgb(i%2?0x83a636:0x5d922d),.22,fast);
-    for(let j=0;j<4;j++){
-      const tx=x+.25*cos(a+j),tz=z+.25*sin(a+j),ty=h+.29+R()*.10;
-      for(let k=0;k<(fast?2:3);k++){
-        let px=tx+.08*cos(k*2.15),pz=tz+.08*sin(k*2.15),py=ty+(k===2?.055:0);
-        const c=rgb(k%2?0xac1725:0xdb311e,.9+R()*.25);
-        for(let l=0;l<(fast?3:5);l++){
-          const a1=l*TAU/(fast?3:5),a2=a1+TAU/(fast?3:5);
-          let m=b.v([px,py+.069,pz],UP,c.clone().multiplyScalar(1.48));
-          b.v([px+cos(a1)*.074,py,pz+sin(a1)*.074],[cos(a1),.6,sin(a1)],c);
-          b.v([px+cos(a2)*.074,py,pz+sin(a2)*.074],[cos(a2),.6,sin(a2)],c);
-          b.v([px,py-.059,pz],[0,.36,1],c.clone().multiplyScalar(.26));b.ix.push(m,m+1,m+2,m+1,m+2,m+3);
-        }
-      }
-    }
-  }
- }else{
-   const colors=gold?[0x826b52,0x64554c,0x594a40]:ore?[0x403f49,0x3f454b,0x565960]:[0x989891,0xbeb9ac,0x888d90];
-   const layer=gold?11:ore?12:10;
-   // A broken ridge of dark host rock, with inclusions on exposed faces.
-   // Their local positions also drive the mineral grain in the material.
-   if(kind==='stone'){
-     // Three heavier remnants of one broken seam with an apron of rubble.
-     // Keep the entire upright section well inside the mineable node radius.
-     const slabs=[[-.29,.08,.54,.94],[.30,.05,.49,.79],[.13,-.39,.40,.65],
-       [-.54,-.27,.30,.39],[.57,-.19,.25,.32],[-.11,.48,.42,.49],[.46,.33,.31,.34]]
-     for(const [x,z,w,h] of slabs){
-       lump(b,R,x,-.03,z,w,h,rgb(colors[R()*3|0]),fast?5:8,null,layer,-.21+.53*R());
-     }
-     for(let i=0;i<(fast?6:15);i++){
-       const a=i*2.4,r=.63+.19*R(),w=.099+.17*R()
-       lump(b,R,r*cos(a),-.027,r*sin(a),w,w*(.72+.48*R()),rgb(colors[i%3]),5,null,layer)
-     }
-   }else for(let i=0;i<(fast?8:14);i++){
-     const a=i*2.4,r=Math.sqrt(i/(fast?8:14)),w=(fast?.21:.16)+.31*(1-r)+R()*.16;
-     const h=w*(.71+.97*R())*(i===0?1.13:1);
-     lump(b,R,r*cos(a),-.035,r*sin(a),w,h,rgb(colors[i%3]),fast?5:7,null,layer);
-   }
-   if(ore)for(let i=0;i<(fast?8:15);i++){
-     const a=i*2.4,r=.17+.74*R(),w=(fast?.089:.063)+.072*R(),h=.21+.39*(1-r)+R()*.17;
-     const fleck=gold?(i%2?0xd88c19:0xffcf48):(i%2?0xb85b36:0x813725);
-     lump(b,R,r*cos(a),0,r*sin(a),w,h,rgb(fleck,1.14),5,null,13);
-   }
-   // Low skirts of smaller chips soften the outline where the rock meets turf.
-   for(let i=0;i<(fast?8:25);i++){
-     const a=i*2.399,r=.89+R()*.29,w=.034+R()**2*.099;
-     const chip=ore&&i%5===0;
-     lump(b,R,r*cos(a),-.012,r*sin(a),w,w*(.48+.65*R()),rgb(chip?(gold?0xf9b124:0x9c5030):colors[i%3]),4,null,chip?13:10);
+// Branchlets, fruit and foliage share the existing wind and snow pass.
+// Each berry has a dark underside and a pale sun-facing facet. Shared ring
+// vertices keep the individual fruit legible without dozens of draw calls.
+function thicket(b,R,fast){
+ const leaf=rgb(0x9aca49),wood=rgb(0x62422c),stem=rgb(0x899635)
+ const fruit=[0xdc1735,0xff4a34,0xb70c34,0xf32120],n=fast?5:6
+ function berry(p,r,tone){
+   const c=rgb(tone),tip=c.clone().lerp(rgb(0xffcd94),.34)
+   const top=b.v(add(p,0,r,0),UP,tip,.17,3)
+   b.v(add(p,0,-r,0),[0,-1,0],c.clone().multiplyScalar(.23),.17,3)
+   const sides=fast?4:6
+   for(let j=0;j<sides;j++){
+     const a=j*TAU/sides,x=cos(a),z=sin(a)
+     b.v(add(p,r*x,0,r*z),[x,.16,z],c,.17,3)
+     const u=top+2+j,v=top+2+(j+1)%sides
+     b.ix.push(top,v,u,top+1,u,v)
    }
  }
- return b.finish();
+ function spray(p,a,L,c,k=1){
+   const x=L*cos(a),z=L*sin(a),h=L*.34
+   const j=b.v(p,UP,c.clone().multiplyScalar(.55),.14,k)
+   b.v(add(p,x*.46-z*.31,h*.56,z*.46+x*.31),[-.23,.94,.11],c,.31,k)
+   b.v(add(p,x,h,z),UP,c.clone().multiplyScalar(1.34),.48,k)
+   b.v(add(p,x*.46+z*.31,h*.14,z*.46-x*.31),[.22,.92,-.17],c,.31,k)
+   b.quad(j)
+ }
+ for(let i=0;i<n;i++){
+   const a=TAU*i/(n-1)+R()*.23,d=i?.365+R()*.061:0
+   const x=cos(a)*d,z=sin(a)*d,y=(i?.282:.441)+R()*.073
+   const c=rgb([0x4c8838,0x598f33,0x33763f,0x78a933][i%4])
+   const branch=[x,y+.107,z]
+   b.trunk([x*.46,-.18,z*.46],branch,.04,.021,wood,stem,4)
+   crown(b,R,x,y,z,i?.383:.353,.406,c,.31,fast)
+   for(let j=0;j<3;j++){
+     const v=a+j*2.094,h=.122+R()*.073
+     const p=add(branch,.189*cos(v),h-.109,.189*sin(v))
+     if(!fast)b.trunk(branch,p,.014,.009,wood,stem,3)
+     spray(p,v+.5,.262,leaf)
+     spray(p,v-1.09,.231,c)
+     for(let k=0;k<(fast?2:3);k++){
+       const t=v+2.094*k
+       berry(add(p,.056*cos(t),k===2?.111:.037,.056*sin(t)),.055+R()*.019,fruit[(i+j+k)%4])
+     }
+   }
+   if(!fast){
+     const p=add(branch,.131*cos(a),.173,.131*sin(a))
+     for(let k=0;k<5;k++)spray(p,k*TAU/5,.089,rgb(0xfff6d7),3)
+     berry(add(p,0,.026,0),.037,0xffbd3f)
+   }
+ }
+}
+
+// Both outcrops use a single bedding direction. Sections split along
+// tilted planes with a recessed seam, bevelled shoulder and exposed cap.
+// Material 10 catches lichen, 12 has iron inclusions, and 13 marks the
+// freshly fractured mineral rather than the weathered parent rock.
+function outcrop(b,R,iron,fast){
+ const colors=iron?[0x344351,0x536278,0x4a4249,0x374156]:[0xb4bdc4,0xcac8c0,0xa0abb8,0x89969f]
+ const seams=iron?[0xf57a37,0xc74722,0xe56429]:[0xf8efdd,0xdbe5ec,0xf5ebd4]
+ const material=iron?12:10
+ function slab(x,z,w,d,h,tilt,accent){
+   const angle=tilt+(R()-.5)*.24,dx=cos(angle),dz=sin(angle)
+   const main=rgb(colors[Math.floor(4*R())]),vein=rgb(seams[Math.floor(3*R())])
+   const shift=iron?.175:.078,cap=iron?.53:.79,split=.43+.19*R()
+   const profile=fast?[[1,-.28,.32],[.98,split,.75],[.91,split+.139,1],[.87,.84,.96],[cap,1,1.31]]:
+     [[1,-.31,.27],[.98,split-.045,.78],[.91,split,.48],[.96,split+.13,1.13],[.89,.864,.87],[cap,1,1.31]]
+   const part=R()*.38
+   const corners=fast?[[1,.46],[.28,1],[-1,.68],[-.77,-.84],[.58,-1]]:
+     [[1,.47],[.69,1],[-.71,.89],[-1,.54],[-.93,-.75],[-.46,-1],[.61,-.87],[1,-.46]]
+   const rings=corners.map(([u,v])=>{
+     const chip=R()*.13,fault=.093*(R()-.5)+u*(iron?.12:.071)+v*.032
+     return profile.map(([width,height])=>{
+       const a=w*(u*(width-chip)+shift*height),c=d*v*(width-chip)
+       return [x+dx*a-dz*c,h*(height+fault),z+dz*a+dx*c]
+     })
+   })
+   const point=(p,n,c,layer)=>{
+     const u=.862+.047*(p[0]-.48*p[1]),v=.612+.043*(p[2]+.35*p[1])
+     return b.v(p,n,c,0,layer+part,u,v)
+   }
+   const top=profile.length-1,centre=[x+w*dx*shift,h*1.013,z+w*dz*shift]
+   for(let j=0;j<rings.length;j++){
+     const p=rings[j],q=rings[(j+1)%rings.length]
+     const face=main.clone().multiplyScalar(.81+.37*R())
+     for(let k=1;k<=top;k++){
+       const ore=accent&&(k===top-2||k===top&&j%3===0)
+       const layer=ore||iron&&k<top?13:material,col=ore?vein:face
+       const low=col.clone().multiplyScalar(profile[k-1][2])
+       const high=col.clone().multiplyScalar(profile[k][2])
+       const normal=stoneFacet(p[k-1],p[k],q[k])
+       point(p[k-1],normal,low,layer);point(p[k],normal,high,layer)
+       point(q[k],normal,high,layer);point(q[k-1],normal,low,layer);b.quad()
+     }
+     const normal=stoneFacet(p[top],centre,q[top])
+     const cut=accent&&iron&&(j===0||j===Math.floor(rings.length/2))
+     const layer=cut?13:material,lip=(cut?vein:face).clone().multiplyScalar(1.42)
+     const i=point(p[top],normal,lip,layer)
+     point(centre,normal,cut?vein:main,layer);point(q[top],normal,lip,layer)
+     b.ix.push(i,i+1,i+2)
+   }
+ }
+ const blocks=iron?[
+   [-.136,-.143,.314,.331,.965,-.36,true],[.281,.118,.254,.321,.681,-.43,true],
+   [-.431,.247,.232,.202,.537,-.19,true],[.247,-.442,.222,.187,.432,-.31,false],
+   [-.094,.504,.263,.167,.319,-.49,true],[-.506,-.29,.168,.184,.307,-.3,false]
+ ]:[
+   [-.206,-.146,.412,.311,.827,.19,true],[.362,-.171,.277,.317,.583,.08,false],
+   [.17,.349,.378,.251,.409,.22,true],[-.429,.297,.231,.21,.492,.17,false],
+   [-.035,-.539,.276,.145,.372,.03,true],[-.65,-.102,.125,.213,.264,.17,false]
+ ]
+ for(const spec of blocks)slab(...spec)
+ // Scree, mica chips and rusted fragments anchor the upright faces. The
+ // coarse mesh keeps the same silhouette and drops only the finer gravel.
+ for(let i=0;i<(fast?14:26);i++){
+   const a=i*2.399,r=.51+.281*R(),w=min(.894-r,.061+.14*R())
+   const chip=i%3===0
+   const tint=chip?seams[i%2]:colors[i%4]
+   lump(b,R,r*cos(a),-.014,r*sin(a),w,w*(.54+R()*.91),rgb(tint),fast?4:5,null,chip?13:material)
+ }
+}
+function deposit(R,kind,fast){
+ const b=new Patch()
+ if(kind==='food')thicket(b,R,fast)
+ else if(kind==='stone'||kind==='iron')outcrop(b,R,kind==='iron',fast)
+ else{
+   // Untouched gold ore is still used in the illustrated terrain gallery.
+   // The live map draws the working gold mine in its own render pass.
+   const colors=[0x826b52,0x64554c,0x594a40]
+   const count=fast?8:14
+   for(let i=0;i<count;i++){
+     const a=i*2.4,r=Math.sqrt(i/count),w=(fast?.21:.16)+.31*(1-r)+R()*.16
+     const h=w*(.71+.97*R())*(i===0?1.13:1)
+     lump(b,R,r*cos(a),-.035,r*sin(a),w,h,rgb(colors[i%3]),fast?5:7,null,11)
+   }
+   for(let i=0;i<(fast?8:15);i++){
+     const a=i*2.4,r=.17+.74*R(),w=(fast?.089:.063)+.072*R(),h=.21+.39*(1-r)+R()*.17
+     lump(b,R,r*cos(a),0,r*sin(a),w,h,rgb(i%2?0xd88c19:0xffcf48,1.14),5,null,13)
+   }
+   for(let i=0;i<(fast?8:25);i++){
+     const a=i*2.399,r=.89+R()*.29,w=.034+R()**2*.099,chip=i%5===0
+     lump(b,R,r*cos(a),-.012,r*sin(a),w,w*(.48+.65*R()),rgb(chip?0xf9b124:colors[i%3]),4,null,chip?13:10)
+   }
+ }
+ return b.finish()
 }
 function renderTrees(group,map,nodes,R,mat,roads,fast,sources){
  const sets=new Map(),templates=new Map(),farTrees=new Map(),clusters=[],watch=[],dummy=new T.Object3D();
@@ -712,6 +800,12 @@ function renderTrees(group,map,nodes,R,mat,roads,fast,sources){
  }
  for(const n of all){
   const {x,z,type,r}=n;
+  if(type==='gold'||type==='iron'){
+    // Keep the ground mask in sync when a separately drawn mine depletes.
+    let open=n.amount>0
+    watch.push(()=>{const active=n.amount>0,changed=active!==open;open=active;return changed})
+    continue
+  }
   const R=seeded(map.seed^Math.imul(Math.round(31*x),1997107)^Math.imul(Math.round(53*z),20091231));
   const y=map.height(x,z),cell=Math.floor(x/32)+Math.floor(z/32)*(Math.ceil(map.size/32)+3);
   const wood=type==='wood',mix=R()+.19*sin(z*.32)+.17*cos(x*.3);
@@ -738,6 +832,14 @@ function renderTrees(group,map,nodes,R,mat,roads,fast,sources){
     dummy.scale.y*=hedge*(1+.33*mature+.11*sin(z*1.1+x*2.95)+.065*cos(x*.62-z*.28));
   }
   dummy.updateMatrix();
+  if(!wood){
+    // Fit the base to the local slope without moving the selection centre
+    // or tipping tall seams sideways into the next plot. Only Y changes.
+    const d=.65*r,e=dummy.matrix.elements
+    const sx=(map.height(x+d,z)-map.height(x-d,z))/(2*d)
+    const sz=(map.height(x,z+d)-map.height(x,z-d))/(2*d)
+    e[1]=sx*e[0]+sz*e[2];e[9]=sx*e[8]+sz*e[10]
+  }
   if(wood&&(biome==='alpine'||biome==='steppe')){
     const narrow=biome==='alpine'?.85:.78;
     dummy.scale.x*=narrow;dummy.scale.z*=narrow;

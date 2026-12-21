@@ -49,6 +49,13 @@ html #drawer.court.rangedPanel{
  background:#ffdca2;transform:rotate(45deg);box-shadow:0 0 .57em #e78f46
 }
 .rr-card{display:flex;flex-direction:column;min-width:0;color:var(--rr-soft)}
+.rr-variants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.32em;padding:.46em;border-bottom:1px solid var(--rr-edge)}
+.rr-variants button{
+ display:flex;align-items:center;justify-content:center;gap:.45em;min-height:max(44px,2.85em);padding:.25em;
+ background:#12212a;border:1px solid var(--rr-edge);color:var(--rr-soft);font-weight:700
+}
+.rr-variants .ico{width:1.28em;height:1.28em;color:var(--rr-bright)}
+.rr-variants [aria-pressed=true]{color:var(--rr-paper);background:linear-gradient(100deg,#75422595,#352619b8);border-color:#c39b60}
 .rr-focus{
  position:relative;flex:auto;min-height:15.65em;display:grid;grid-template-columns:47% minmax(0,1fr);align-items:center;
  background:radial-gradient(ellipse at 3% 39%,#cc85452d,transparent 65%),linear-gradient(104deg,#13232b,#19232a30)
@@ -225,3 +232,4 @@ html #drawer.court.rangedPanel{
  .rr-command [aria-live]{display:grid;gap:.19em}
  .rr-command [aria-live] span{text-align:left}
 }
+.rr-picture .rr-bowman{position:absolute;width:100%;height:100%;object-fit:contain;filter:drop-shadow(.15em .42em .3em #0009)}

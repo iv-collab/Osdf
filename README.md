@@ -1,6 +1,6 @@
 # Empire Skirmish
 
-**Fjord · 2.15.0** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
+**Goldfields · 2.16.0** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
 
 ## Download and play
 
@@ -11,6 +11,10 @@ For maximum visual detail on a capable computer, choose **Settings → Rendering
 [![Verdant citadel and river at 3840 × 2160](docs/verdant-citadel-4k.jpg)](docs/verdant-citadel-4k.jpg)
 
 [Field controls](docs/field-guide.txt) · [Villagers](docs/people.jpg) · [Group orders](docs/orders.jpg) · [Era progression](docs/progression.jpg) · [Volcanoes](docs/volcano.jpg)
+
+## Goldfields 2.16.0
+
+France, England and Germany / Austria now have distinct house, market and barracks architecture that changes with the era. Their Era III barracks recruit the Temple Knight, Crested Knight and Hooded Brother. England and France can train Ranged Bow II in Era II.
 
 ## Fjord 2.15.0
 

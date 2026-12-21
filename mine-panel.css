@@ -1,0 +1,11 @@
+.dock[data-resource]:not([data-resource=""]) .info{--seam:#eee1ae}
+#hud .dock[data-resource="gold"] .info{--seam:#ffce55}
+#hud .dock[data-resource="iron"] .info{--seam:#a2d4f1}
+#hud .dock[data-resource="food"] .info{--seam:#c8df7b}
+#hud .dock[data-resource="wood"] .info{--seam:#edbb80}
+.dock[data-resource]:not([data-resource=""]) #hp{background:linear-gradient(to bottom,#fff4d080,var(--seam) 45%,#22150530),var(--seam)}
+.dock[data-resource]:not([data-resource=""]) .infohead small{color:var(--seam);font-variant-numeric:tabular-nums}
+.dock .stockPortrait .token{width:80%;height:80%}
+.dock .info .siteRate{font-variant-numeric:tabular-nums;color:#f5e3b9}
+.dock[data-resource]:not([data-resource=""]) [data-act="assign"]{background:linear-gradient(#624627,#462a19);box-shadow:inset 0 0 0 1px #e3bd78}
+.dock[data-resource]:not([data-resource=""]) [data-act="assign"]:hover{filter:brightness(1.3)}

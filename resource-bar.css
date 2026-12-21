@@ -1,0 +1,69 @@
+/* Resource links and the separate crew controls share the existing HUD rail. */
+#hud .stockLink{--ore:#cebcff;--flow:#acbecd;font-variant-numeric:tabular-nums}
+#hud #r0{--ore:#ffb877}
+#hud #r1{--ore:#e09252}
+#hud #r2{--ore:#d8d1c5}
+#hud #r3{--ore:#94c5ff}
+#hud #r4{--ore:#ffca44}
+#hud #r5{--ore:#ff7f46}
+#hud [data-trend=rise]{--flow:#afe1ac}
+#hud [data-trend=fall]{--flow:#ffa890}
+#hud .stockFlow{display:none}
+#hud .stockLink .token{pointer-events:none}
+#hud #r4 b{color:#ffdc81}
+#hud .supplies,#hud[data-navigation=full] .supplies{
+ background:linear-gradient(112deg,#1d3046fc,#0a172afa 68%);border:1px solid #c0a36d;
+ box-shadow:inset 0 0 0 2px #0c1625,inset 0 0 0 3px #ffd79924,var(--rim);
+ padding:.22em .34em .32em
+}
+#hud .supplies header{padding:.2em .12em .3em;margin-bottom:.14em}
+#hud .supplies .stockLink{
+ background-image:radial-gradient(ellipse 1.65em 1.5em at .85em 50%,color-mix(in srgb,var(--ore) 19%,transparent),transparent);
+ line-height:1;column-gap:.22em;row-gap:0
+}
+#hud .supplies .stockLink:is(:hover,:focus-visible){
+ background-color:#365574;outline:1px solid #d3b072;outline-offset:-1px
+}
+#hud .supplies .stockLink .token{width:1.55em;height:1.55em;filter:drop-shadow(0 1px 1px #000b)}
+#hud .supplies .workHands{margin:.12em 0;align-self:stretch}
+#hud .supplies .workHands:not(.empty):not([aria-pressed=true]):not(:hover){
+ background:linear-gradient(115deg,#344962,#16283c);border-color:#a6a58375
+}
+#hud .supplies>.stockLink:nth-last-child(-n+2) small{
+ color:var(--flow);font-weight:bold;background:none;padding:0 .25em 0 0
+}
+/* The 7-row version retains its original width. Tall rows fit only on desk displays. */
+@media(min-width:1050px) and (min-height:640px){
+ #hud .supplies .stockLink:not(#r5,#r6){
+  grid-template-rows:1.05em .86em;padding-block:.08em
+ }
+ #hud .supplies .stockLink:not(#r5,#r6) .token{grid-row:1/3;width:1.76em;height:1.76em}
+ #hud .supplies .stockLink:not(#r5,#r6) b{align-self:end;font-size:1.08em}
+ #hud .supplies .stockLink:not(#r5,#r6) .stockFlow{
+  display:block;grid-column:2;grid-row:2;align-self:start;
+  font-size:.8em;color:var(--flow);white-space:nowrap;line-height:1.05
+ }
+ #hud .supplies>.stockLink:not(#r5,#r6) small{grid-column:3;grid-row:1/3}
+ #hud .supplies .workHands{margin:.17em 0}
+ #hud .supplies .stockLink:is(#r5,#r6){min-height:1.7em}
+ /* Keep the army shortcuts above the queue as the stock rows grow. */
+ html:not(.phone) #hud:has(.production:not(:empty)) #teams{bottom:22.5em}
+ html:not(.phone) #hud[data-navigation=full]:has(.production:not(:empty)):not(:has(.unitTypes)) #teams{bottom:25em}
+}
+.phone #hud .pTop .pStock button.stockLink{
+ background:linear-gradient(0deg,color-mix(in srgb,var(--ore) 10%,transparent),transparent 82%);
+ box-shadow:inset 1px 0 #f1e2bb18
+}
+.phone #hud .pStock button.stockLink:active{background-color:#355572}
+.phone #hud .pTop .pStock button.stockLink .token{flex:none}
+.phone #hud .pTop .pStock button.stockLink b{line-height:1}
+@container(min-width:440px){
+ .phone #hud .pTop .pStock button.stockLink .token{width:1.48em;height:1.48em}
+}
+@media(orientation:landscape){
+ html.phone.special #hud[data-navigation=full] .pStock button.stockLink{
+  background:linear-gradient(90deg,color-mix(in srgb,var(--ore) 13%,transparent),transparent 56%);
+  gap:.21em
+ }
+ html.phone.special #hud[data-navigation=full] .pStock button:nth-child(n+6) small{color:var(--flow)}
+}

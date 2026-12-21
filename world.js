@@ -88,6 +88,35 @@ export const ukrainianSites=[
 ].map(([ukraineKey,n,e,i,HP,Cost,seconds,t])=>({ukraineKey,n,e,i,t,s:'ubuild',k:'Ukraine',x:'',r:[],
  artKey:'ua-'+ukraineKey,m:{Function:t,Cost,Build:seconds+' s',HP,'Armour class':'Heavy',Sight:'22 m'}}))
 items.push(...ukrainianSites)
+// One shared entry for the two courts. Keep the mounted Era II archer
+// in the regular warrior progression and preserve the older save indices.
+export const rangedBow={
+ n:'Ranged Bow II',s:'newunits',k:'Foot archers',e:2,i:'bow',artKey:'rangedBow',x:'',r:[],
+ nations:['England','France'],extraReach:5,
+ t:'England and France · +5 m beyond the longest standard bow and +20% arrow damage. Fire Arrows ignite targets. Post on a rampart or behind a shield wall.',
+ m:{Role:'archer',HP:115,Speed:'1.22 m/s',Sight:'38 m','Armour (melee / ranged)':'2 / 3',Pop:'1',
+  'Trained at':'Archery range',Requires:'England or France, Era II archery range',
+  'Improved by':'Fletching, Bodkin points, Bowyers & fletchers','Weak vs':'Cavalry, rifle fire'}
+}
+items.push(rangedBow)
+// Keep order troops out of the era-based warrior slots and append their
+// stable save IDs after Ranged Bow II. Each kingdom trains the same order.
+export const orderKnights=[
+ {n:'Temple Knight',artKey:'templeKnight',i:'shield',
+  t:'A slow swordsman in heavy armour. Hold a narrow pass or lead an advance under arrow fire.',
+  m:{Role:'heavy-inf',HP:275,Attack:'21 melee',Range:'1.65 m',Speed:'1.08 m/s',
+   'Armour (melee / ranged)':'10 / 12',Pop:'2',Train:'34 s',Cost:'92 food, 45 iron, 35 gold'}},
+ {n:'Crested Knight',artKey:'crestedKnight',i:'sword',antiCavalry:true,
+  t:'Heavy infantry with a long sword. Deals 65% extra damage against cavalry.',
+  m:{Role:'heavy-inf',HP:212,Attack:'27 melee',Range:'1.88 m',Speed:'1.29 m/s',
+   'Armour (melee / ranged)':'7 / 6',Pop:'2',Train:'32 s',Cost:'88 food, 36 iron, 40 gold'}},
+ {n:'Hooded Brother',artKey:'hoodedBrother',i:'sword',healOnKill:12,
+  t:'A swift swordsman who recovers 12 HP for each enemy soldier he kills.',
+  m:{Role:'light-inf',HP:160,Attack:'19 melee',Range:'1.55 m',Speed:'1.62 m/s',
+   'Armour (melee / ranged)':'4 / 3',Pop:'1',Train:'24 s',Cost:'60 food, 16 iron, 24 gold'}}
+].map(u=>({...u,s:'newunits',k:'Military orders',e:3,x:'',r:[],nations:['England','France','Germany / Austria'],
+ m:{...u.m,Sight:'18 m','Trained at':'Barracks',Requires:'England, France or Germany / Austria, Era III Barracks'}}))
+items.push(...orderKnights)
 export const honours=[
  {family:'wolf',name:'Wolf of the realm',goal:'supplies delivered',levels:[0,200,600,1400,3000],value:p=>Math.floor(p.delivered||0)},
  {family:'helm',name:'Helm of valour',goal:'enemies defeated',levels:[0,3,10,25,50],value:p=>p.kills}

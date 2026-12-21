@@ -5,6 +5,7 @@ import {wares} from './treasure.js'
 // misleading (Mira and the two Crimson elites all use the shield icon).
 const NONE=0,SMALL=1,LARGE=2
 const bespoke={
+ templeKnight:[NONE,'blade'],crestedKnight:[NONE,'blade'],hoodedBrother:[NONE,'blade'],
  hero:[LARGE,'spear'],dorian:[LARGE,'spear'],spartan:[LARGE,'blade'],
  veteran:[NONE,'blade'],ranger:[NONE,'other'],guardelite:[NONE,'other'],riderelite:[NONE,'other']
 }

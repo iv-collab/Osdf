@@ -11,6 +11,9 @@ import {charterHall} from './charterHall.js'
 import {rural} from './rural.js'
 import {estate} from './estate.js'
 import {potatoField,potatoAnimation} from './potato-field.js'
+import {westernPlan} from './west.js'
+import {westBarracks} from './west-barracks.js'
+import {westHomes} from './west-homes.js'
 import {ukrainianKey} from './ukraine.js'
 import {ukrainianCourt} from './ukraine-court.js'
 import {ukrainianChurch} from './ukraine-church.js'
@@ -3624,10 +3627,13 @@ function makeModel(item,era,nation,color,seat,keep,attachment,stones,crop,deck=0
   return group // Map landmarks and their occupants use metres.
  }
  const ua=!keep&&ukrainianKey(item,nation)
- const cottageDone=ua||imperial||district||item.civic||viking||farm||byre()||(n!=='Granary'&&rural({item,era,nation,local,face,box,tube,disc,beam,barrel,crate,hay,bouquet,chimney,windowAt,crest,paving,team,rand,east,slav,norway}))
- if(ua){
+ const regional=!keep&&westernPlan(item,nation)
+ const cottageDone=regional||ua||imperial||district||item.civic||viking||farm||byre()||(n!=='Granary'&&rural({item,era,nation,local,face,box,tube,disc,beam,barrel,crate,hay,bouquet,chimney,windowAt,crest,paving,team,rand,east,slav,norway}))
+ if(ua||regional){
   const kit={...northKit,PL,TI,CI,BR,gable,bouquet,chimney,paving,crest,oval,fence,glazing,clockFace,fleche}
-  if(ua==='church'||ua==='cathedral')ukrainianChurch(ua,era,kit)
+  if(regional?.kind==='barracks')westBarracks(nation,era,kit)
+  else if(regional)westHomes(regional.kind,nation,era,kit)
+  else if(ua==='church'||ua==='cathedral')ukrainianChurch(ua,era,kit)
   else if(ua==='manor'||ua==='council')ukrainianCourt(ua,era,kit)
   else if(ua==='forge'||ua==='barracks'||ua==='arsenal')ukrainianForge(ua,era,kit)
   else ukrainianFarm(ua,era,kit)
@@ -3682,8 +3688,8 @@ function makeModel(item,era,nation,color,seat,keep,attachment,stones,crop,deck=0
  else if(look(/Storehouse|Granary|Bakery|Lumber|Sawpit|Woodcutter|Bloomery|Hunting|Weaver|Tailor|Tannery|Cobbler|Malthouse|Brewery|Tavern|workshop|Forge|Armoury|Gem cutter|Infirmary|Apothecary|Mercenary|Courthouse|Royal Road|Brewhouse|Guildhall|Tithe barn|smithy/i))workshop()
  else if(!cottageDone)home()
  if(stones&&!viking)vikingHall('stones',northKit,'',stones)
- if(!ua&&!industrial&&!keep&&!item.civic)artisanDetails()
- if(!ua&&!industrial&&!viking&&!imperial&&!district&&era>=7&&look(/^House \(plot\)|^Market|Storehouse|Village hall|Barracks|Tavern|Court|Armoury|Scholarium|Infirmary/))lightPost(-2.539,2.25)
+ if(!regional&&!ua&&!industrial&&!keep&&!item.civic)artisanDetails()
+ if(!regional&&!ua&&!industrial&&!viking&&!imperial&&!district&&era>=7&&look(/^House \(plot\)|^Market|Storehouse|Village hall|Barracks|Tavern|Court|Armoury|Scholarium|Infirmary/))lightPost(-2.539,2.25)
  finish('masonry')
 
  let rad=0

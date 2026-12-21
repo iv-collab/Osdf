@@ -156,7 +156,7 @@ function modal(name,label,title,html,wide=false,force=false){
 }
 function help(){
  optionsBack=overlay==='pause'?'pause':''
- modal('help','Fjord 2.15.0','How to play','<div class="help">'+(phone?fieldGuide:[
+ modal('help','Goldfields 2.16.0','How to play','<div class="help">'+(phone?fieldGuide:[
  ['The full panel','Choose Full to see objectives, resources and worker counts. Select the era seal to compare monuments and see their requirements. Open Battle statistics for the running totals.'],
  ['Full navigation','Choose an era in the construction grid or press <kbd>Shift + 1</kbd> through <kbd>Shift + 8</kbd>. Right-click an existing building type to locate it. Choose a notification on the right to see the location or open its controls.'],
  ['Plan a street','Choose a building and move the preview over the map. Leave 1 m between plots. Press <kbd>R</kbd> to turn 45°, <kbd>G</kbd> for grid or free placement, or <kbd>F</kbd> to find a clear spot within 8 m. Click or press Enter to build. Hold Shift to keep placing. Escape discards the preview.'],

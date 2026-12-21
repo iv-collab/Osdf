@@ -30,6 +30,7 @@ const roster={
  184:shot('bow',      9,1.4,.4,24,{food:90,wood:40,gold:20}),
  185:shot('sling',    6,1.2,.4,14,{food:35,stone:10}),
  609:shot('crossbow',23,2.2,.5,30,{food:58,wood:35,iron:25,gold:18}),
+ 618:shot('bow',      10*1.20,1.5,.5,26,{food:60,wood:35,iron:12}),
  // Mercenaries bring their own equipment and are hired for gold alone.
  129:shot('bow',      9,1.3,.4,22,{gold:160}),
  130:shot('crossbow',18,1.9,.4,22,{gold:150}),
@@ -95,11 +96,23 @@ const notes={
  184:'Mounted archers with a quick draw and the speed to outflank enemy lines.',
  185:'Slingers use stone instead of timber. Rapid shots wear down light infantry.'
 }
+// The national archers take their reach from the longest ordinary bow,
+// including its home nation's passive. Store that distance in world metres
+// so neither map scaling nor England's passive is applied a second time.
+export const bowScale=(i,nation)=>i.role==='archer'&&nation==='England'&&!i.extraReach?1.15:1
+export const unitReach=i=>i.worldReach??(parseFloat(i.m.Range)||1)*.59
 export function balanceRanged(items){
+ const standard=Math.max(...items.filter(i=>!i.extraReach&&rangedFamily(i)==='bow')
+  .map(i=>unitReach(i)*bowScale(i,i.k)))
+
  for(const i of items){
   const q=roster[i.id]
   if(!q?.fee)continue
   const [label,mult]=rangedCounter(q.family)
+  if(i.extraReach){
+   i.worldReach=standard+i.extraReach
+   i.m.Range=i.worldReach.toFixed(1)+' m'
+  }
   const type=q.family==='sling'?'blunt':q.family==='gun'||q.family==='rifle'?'pierce (gunpowder)':'pierce'
   i.m.Attack=q.attack+' '+type+' / '+q.cycle+' s'
   i.m['Strong vs']=label+' ×'+mult

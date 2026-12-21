@@ -1,4 +1,4 @@
-import {rangedBonuses,rangedFamily,rangedMatchup,rangedPriority,rangedCounter} from './ranged.js'
+import {bowScale,rangedBonuses,rangedFamily,rangedMatchup,rangedPriority,rangedCounter} from './ranged.js'
 import {stoneStops,onDeck,hasSpringald,springald} from './stone-combat.js'
 import {royalGlory} from './glory.js'
 import {items,rank} from './world.js'
@@ -30,7 +30,7 @@ export function reachOf(u,p,w,dir,time=0){
  const base=onDeck(u)?(ranged?u.range+3:3):u.range
  if(!ranged)return base
  const shot=rangedBonuses(items[u.def],u,time)
- return base*(shot?.reach||1)*(w.rain?.8:w.kind==='Fog'?.7:w.kind==='Blizzard'?.5:1)*(items[u.def].role==='archer'&&p.nation==='England'?1.15:1)*(1+dir*.09*w.wind)
+ return base*(shot?.reach||1)*(w.rain?.8:w.kind==='Fog'?.7:w.kind==='Blizzard'?.5:1)*bowScale(items[u.def],p.nation)*(1+dir*.09*w.wind)
 }
 // Score only legal targets in actual weapon reach. Keep explicit orders in
 // the simulator separate from this automatic choice.
@@ -55,13 +55,14 @@ export function rangedTarget(s,p,u,canFight,hold=false){
  }
  return target
 }
+const antiHorse=i=>i.role==='spear'||i.antiCavalry
 export function counter(u){
  const i=items[u.def]
  const family=rangedFamily(i,u)
  if(u.viking==='skane')return ['Heavy troops',1.5]
  if(family)return rangedCounter(family)
  if(folkRole(u))return u.atk?['Work tools',1.45] : ['Support',1]
- if(!u.viking&&i.role==='spear')return ['Anti-cavalry',1.65]
+ if(!u.viking&&antiHorse(i))return ['Anti-cavalry',1.65]
  if(/crossbow/i.test(i.title))return ['Heavy troops',1.55]
  if(cavalry(u))return ['Archers',1.65]
  if(i.role==='archer')return ['Light infantry',1.65]
@@ -74,9 +75,9 @@ export function matchup(u,v){
  const family=rangedFamily(i,u)
  // Skåne has its own heavy-armour passive in vikingHit.
  if(u.viking==='skane')return 1
- if(family&&!(i.role==='spear'&&cavalry(v)))return rangedMatchup(family,j,v)
+ if(family&&!(antiHorse(i)&&cavalry(v)))return rangedMatchup(family,j,v)
  let mod=1
- if(!u.viking&&i.role==='spear'&&cavalry(v)||cavalry(u)&&j.role==='archer'||i.role==='archer'&&j.role==='light-inf')mod=1.65
+ if(!u.viking&&antiHorse(i)&&cavalry(v)||cavalry(u)&&j.role==='archer'||i.role==='archer'&&j.role==='light-inf')mod=1.65
  else if(/crossbow/i.test(i.title)&&j.role.startsWith('heavy'))mod=1.55
  else if(cavalry(u)&&!i.siege&&j.siege)mod=1.32
  return mod*(i.siege?.72:1)

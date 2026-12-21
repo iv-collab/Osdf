@@ -1,3 +1,5 @@
+import {unitReach} from './ranged.js'
+import {recordYield} from './goldfields.js'
 import {plotFor,existingPlot,snapPoint,rowLots} from './plots.js'
 import {foundationIssue,touchesNode} from './foundations.js'
 import {batteryTick,springaldTick} from './siege-works.js'
@@ -41,7 +43,7 @@ import {attachHorses,horseTick,releaseHorse,initRide,attackPower,cavalry,absorbH
 import {YEAR,PERIOD,WARNING,DURATION,exposed,vents,crater} from './caldera.js'
 import {attachWild,advanceWild,bankSpot} from './foraging.js'
 import {footprint} from './scale.js'
-import {armsShop,heroDef,dorian,roster,elites,cityTroops,honours,degree,items,eras,by,all,main,worker,warrior,R,B,dist,clamp,rank,ranks,rankSteps,geography,spawnNodes,nations,isUnit,isBuild,isTech,passive} from './world.js'
+import {armsShop,rangedBow,orderKnights,heroDef,dorian,roster,elites,cityTroops,honours,degree,items,eras,by,all,main,worker,warrior,R,B,dist,clamp,rank,ranks,rankSteps,geography,spawnNodes,nations,isUnit,isBuild,isTech,passive} from './world.js'
 import {incomeFactor,recordVacancy} from './succession.js'
 import {alive,guard,inaugurate,decree,govern,materialRate,region,lord} from './realm.js'
 export function recruitGuards(s,p,castle){return recruitSurvivors(s,p,castle,recount)}
@@ -338,7 +340,7 @@ function stats(i,p){
  const defense=building&&(/tower|castle|keep|donjon|fort|outpost|kremlin|manor|lighthouse/i.test(i.title)||i.s==='castles')
  let range=parseFloat(i.m.Range)||1,atk=parseFloat(i.m.Attack)||0
  if(building){range=i===main?11:16;atk=defense?15:0}
- if(!building&&!i.civic&&range>4)range*=.59
+ if(!building&&!i.civic&&range>4)range=unitReach(i)
  if(i.siege&&!atk)atk=15
  return {max:hp,hp,r:building?footprint(i):i.radius,range,atk,spd:(parseFloat(i.m.Speed)||1.3)*(i.horse?2.45:2),armor:parseFloat(i.m['Armour (melee / ranged)'])||0}
 }
@@ -431,6 +433,7 @@ function recount(s){
  }
 }
 export function eligible(p,i){
+ if(i.nations)return i.nations.includes(p.nation)
  if(i.civic)return true
  if(['unique','ubuild','ntechs'].includes(i.s)&&i.k!==p.nation)return false
  if(i.s==='castles'){
@@ -447,6 +450,8 @@ function offeredAt(p,b,i){
  const h=b.norse==='baugr'?B[26]:b.norse==='cathedral'?B[35]:items[b.def],lib=h.s==='castles'?'Castle':h.title
  if(norse(p)&&(i===worker||replacedByMuster(i)))return false
  if(roster.includes(i)||i===lord||!eligible(p,i)||i.req>b.era||p.tech.includes(i.id))return false
+ if(i===rangedBow)return h===B[27]&&p.era>=i.req
+ if(orderKnights.includes(i))return h===B[26]&&p.era>=i.req
  if(h.ukraineKey==='council')return i.s==='unique'
  if(h.ukraineKey==='arsenal')return i.s==='machines'&&['Bombard','Field cannon','Mortar'].includes(i.n)
  if(h.ukraineKey==='cathedral')return i.s==='ntechs'||isUnit(i)&&i.role==='religious'
@@ -557,18 +562,24 @@ export function useRanged(s,group,epoch=0){
  return count?{count,note:name+' · '+count+' active'}:inactive
 }
 
-export function trainRanged(s,p,epoch,preferred=null){
+export function trainRanged(s,p,epoch,preferred=null,unit=warrior(epoch,2)){
  const failed=note=>({count:0,note})
  if(!p||s.players[0]!==p||s.result||p.dead||p.split||!Number.isInteger(epoch)||epoch<1||epoch>p.era)return failed('Reach the selected epoch first')
- const i=warrior(epoch,2)
- if(!i||!rangedFamily(i))return failed('Training unavailable')
- const trainers=owned(s,p,b=>b.kind==='b'&&!b.site&&!b.up&&b.era===epoch&&choices(p,b).includes(i))
- if(!trainers.length)return failed(norse(p)&&replacedByMuster(i)?'Use Norse recruitment':'Need a Barracks, Archery range, Military academy or Castle of that epoch')
+ // Only the two national ranges offer an alternative to the standard
+ // line. The contract check below still runs for every candidate trainer.
+ const regional=unit===rangedBow
+ const allowed=regional?epoch===unit.e&&eligible(p,unit):unit===warrior(epoch,2)
+ if(!allowed||!rangedFamily(unit))return failed('Training unavailable')
+ const trainers=owned(s,p,b=>b.kind==='b'&&!b.site&&!b.up&&offeredAt(p,b,unit))
+ if(!trainers.length){
+  if(regional)return failed('Need an Archery range of Era II or later')
+  return failed(norse(p)&&replacedByMuster(unit)?'Use Norse recruitment':'Need a Barracks, Archery range, Military academy or Castle of that epoch')
+ }
  const load=b=>b.queue.reduce((t,q)=>t+q.t,0)
  const b=trainers.filter(t=>t.queue.length<6).sort((a,b)=>(b===preferred)-(a===preferred)||a.queue.length-b.queue.length||load(a)-load(b))[0]
  if(!b)return failed('Training queues are full')
- const err=produce(s,b,i)
- return err?failed(err):{count:1,note:i.title+' queued · '+items[b.def].title}
+ const err=produce(s,b,unit)
+ return err?failed(err):{count:1,note:unit.title+' queued · '+items[b.def].title}
 }
 export function unqueue(s,b){
  if(!activeTrainer(s,b)||!b.queue.length)return
@@ -922,6 +933,7 @@ function settleExtraction(s){
   if(!total)continue
   const n=Math.min(v.amount,.5*list[0].dt,total)
   v.amount-=n
+  recordYield(v,s.time,n,list[0].dt)
   for(const {u,rate,dt} of list){
    u.pack=(u.pack||0)+n*rate*dt/total
    if(u.pack>=carryLimit(s.players[u.team],u)||!v.amount)unload(s,u,v)
@@ -1092,7 +1104,13 @@ function destroy(s,v,byUnit){
  if(v.kind==='u'){const prev=degree(o,honours[1]);o.kills++;honourNotice(s,o,1,prev)
  if(v.team!==byUnit.team)experience(s,byUnit,v.hero||v.royal?55:30)
  byUnit.kills++;o.stock.influence+=2
- if(byUnit.hp>0&&rankSteps.includes(byUnit.kills)){byUnit.max*=1.05;byUnit.hp=Math.min(byUnit.max,byUnit.hp+byUnit.max*.3);if(!o.id)message(s,items[byUnit.def].title+' promoted to '+ranks[rank(byUnit)].n)}}
+ if(byUnit.hp>0&&rankSteps.includes(byUnit.kills)){byUnit.max*=1.05;byUnit.hp=Math.min(byUnit.max,byUnit.hp+byUnit.max*.3);if(!o.id)message(s,items[byUnit.def].title+' promoted to '+ranks[rank(byUnit)].n)}
+ const heal=items[byUnit.def]?.healOnKill
+ if(heal&&byUnit.kind==='u'&&byUnit.hp>0&&v.team!==byUnit.team&&v.atk>0&&!i.civ&&!i.ship&&!i.siege){
+  byUnit.hp=Math.min(byUnit.max,byUnit.hp+heal)
+  limitHealth(byUnit)
+ }
+ }
  else o.stock.gold+=50
  }
  if(v.kind==='u'){p.lost++;v.kind='corpse';v.at=s.time;v.diseaseAt=s.time+(s.w.kind==='Drought'?17:26)*(bonus(p,'healing')?1.5:1);v.loot=10+Math.floor(rnd(s)*30)
@@ -1530,7 +1548,7 @@ function unitTick(s,u,p,i,dt){
   x=u.x*2-x;z=u.z*2-z
  }
  const soldier=q.viking?spawnViking(s,p,q.viking,x,z,spawn):spawn(s,p,def,x,z)
- if(!q.viking&&def.s==='warriors'&&+def.x===2)soldier.era=def.e
+ if(!q.viking&&(def===rangedBow||def.s==='warriors'&&+def.x===2))soldier.era=def.e
  if(q.name)soldier.nickname=q.name
  if(!def.civ&&!def.ship&&!def.siege)supplyEquip(s,p,soldier)
  if(u.rally)order(s,[soldier],u.rally,true)

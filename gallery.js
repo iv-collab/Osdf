@@ -7,17 +7,23 @@ import {bespoke,modelFor} from './companyModels.js'
 import {canRide,nativeHorse,rideModel,attackPower} from './mounts.js'
 import {character} from './units.js'
 import {building} from './buildings.js'
-import {cityBuildings,cityTroops,items,B,heroDef,roster,elites,isUnit,clamp,roman} from './world.js'
+import {cityBuildings,cityTroops,items,B,heroDef,roster,elites,isUnit,clamp,roman,rangedBow} from './world.js'
 import {stills as baseArt} from './stills.js'
 import {ukrainianPlans,ukrainianArt} from './ukraine.js'
 import {homePlots} from './fjord.js'
 import {ravenArt} from './village-art.js'
+import {goldMine,animateMine} from './gold-mine.js'
+import {ironMine,animateIron} from './iron-mine.js'
+import {westernPlans,westernArt} from './west.js'
+import {westArt} from './west-stills.js'
+import {orderKnights} from './world.js'
+import {goldArt} from './gold-stills.js'
 import {vikingShip,isNorthShip} from './vikingShip.js'
 import {north,traits,galleryOrder} from './raven.js'
 import {cityArt} from './city-stills.js'
 import {byzantineArt} from './byzantine-stills.js'
 import refugeArt from './assets/royal-refuge.png'
-const stills={royalRefuge:refugeArt,...baseArt,...royalStills,...obsidianStills,...ravenArt,...cityArt,...byzantineArt}
+const stills={royalRefuge:refugeArt,...baseArt,...royalStills,...obsidianStills,...ravenArt,...cityArt,...byzantineArt,...goldArt,...westArt}
 import {animal} from './wildlife.js'
 import {fish} from './shoals.js'
 import {ico} from './ui.js'
@@ -86,14 +92,36 @@ for(const {key,def,title,copy,era} of ukrainianPlans){
  plates.push({key:'ua-'+key,epochs,def,era,index:plates.length,levels:epochs.length,unit:false,
   title,copy,role:'Ukraine · Architecture'})
 }
-export const plateId=(plate,level=1)=>plate.epochs?ukrainianArt(plate.def,'Ukraine',plate.epochs[level-1]):plate.key+(level>1?level:'')
-const make=(item,level)=>item.epochs?building(item.def,item.epochs[level-1],'Ukraine','#205299'):
+for(const [key,title,mine,animate,copy] of [
+ ['gold-mine','Gold mine',goldMine,animateMine,'Send a worker to the mine. The cart shuttles along the rails while gold is being extracted. A nearby storehouse shortens the return trip.'],
+ ['iron-mine','Iron mine',ironMine,animateIron,'Assign a worker to extract iron for troops and equipment. The iron cart tips its load at the end of the track. Miners share the output of each deposit.']
+])plates.push({key,title,mine,animate,copy,def:key,era:1,levels:1,unit:false,index:plates.length,
+ role:'Resources · Mining',poses:['Idle','Working'],facts:[['0.4/s','Base rate'],['0.5/s','Mine limit'],[16,'Base carry']]})
+for(const nation of ['France','England']){
+ const english=nation==='England'
+ plates.push({key:english?'rangedBowEngland':'rangedBow',nation,def:rangedBow,era:rangedBow.req,levels:1,unit:true,index:plates.length,
+  title:rangedBow.title,role:nation+' · Archery range',
+  copy:'Train at an Era II Archery range. Gain 5 m beyond the longest standard bow and 20% more arrow damage. Use Fire Arrows to ignite buildings.',
+  facts:[[rangedBow.m.HP,'Health'],[parseInt(rangedBow.m.Attack),'Attack'],[rangedBow.m.Range,'Reach']]})
+}
+for(const plan of westernPlans){
+ plates.push({...plan,epochs:[1,4],era:4,levels:2,unit:false,index:plates.length,
+  role:plan.nation+' · '+plan.def.title})
+}
+const liveries=['#1a53b5','#bb2136','#e2a72f']
+for(const [index,def] of orderKnights.entries()){
+ plates.push({def,key:def.artKey,title:def.title,role:'Barracks · Era III',copy:def.t,
+  era:def.req,levels:1,unit:true,index:plates.length,color:liveries[index],gear:0})
+}
+export const plateId=(plate,level=1)=>plate.epochs&&plate.nation?westernArt(plate,plate.epochs[level-1]):
+ plate.epochs?ukrainianArt(plate.def,'Ukraine',plate.epochs[level-1]):plate.key+(level>1?level:'')
+const make=(item,level)=>item.mine?item.mine():item.epochs?building(item.def,item.epochs[level-1],item.nation||'Ukraine',item.color||'#205299'):
  item.home?building(item.def,3,'Vikings','#864a2e',0,'viking-'+item.key):item.imperial?building(item.def,level,'Rome','#2067ba',2,item.key):item.viking?
  (item.ship?vikingShip('#b34832',item.viking==='ship'?6:0,item.viking):
   item.unit?character(item.def,3,'Vikings','#864a2e',0,null,item.female,0,item.viking):building(item.def,item.era,'Vikings','#864a2e',0,'viking-'+(item.style||item.viking),item.attachment)):
  item.wild?(item.key==='fish'?fish(0):animal(item.key,0,true)):
  bespoke(item.def)?modelFor(item.def,'#254d87',true):
- item.unit?character(item.def,item.era,item.key==='guard'?'Rome':'France','#235db6',item.key==='knight'?2:1,null,item.female):
+ item.unit?character(item.def,item.era,item.nation||(item.key==='guard'?'Rome':'France'),item.color||(item.nation==='England'?'#b92236':'#235db6'),item.gear??(item.key==='knight'?2:1),null,item.female):
  building(item.def,item.levels>1?level:item.era,'France','#2067ba',item.def===B[0]?2:0)
 
 export function studio(canvas,capture=false){
@@ -116,20 +144,39 @@ export function studio(canvas,capture=false){
  let m,p,az,el,zoom=1,aim=new T.Vector3(),size=1,span=1,pan=0,w=1,h=1
  function reset(){
   az=({sheep:-.87,deer:-1.06,fish:-1.235,veteran:-.28,ranger:-.38,spartan:-.28,dorian:-.36,king:-.32,queen:-.32,obsidianKing:-.315,obsidianQueen:.277,guardelite:.17,riderelite:-.87,knight:.86})[p.key]??(p.viking&&p.unit?(p.viking==='bow'?-.53:-.29):p.unit?-.16:.72)
+  if(p.mine)az=p.key==='iron-mine'?-.439:.493
+  if(p.nation)az=-.74
   if(p.ship)az=-.898
   if(p.imperial)az=p.key==='barracks'?.41:.52
   if(p.civic)az=p.unit?(p.civic==='arbalist'?-.603:-.49):.532
   if(p.def.rideOverride||p.civic&&p.def.horse&&p.def.rideOverride!==false||p.viking==='knight'&&p.def.rideOverride!==false)az=p.key==='knight'?.86:p.key==='ranger'?.93:-.91
   el=p.ship?.34:p.wild?.138:p.unit?(bespoke(p.def)?.06:.14):.54
-  if(p.key==='barracks')el=.441
+  if(p.mine)el=.417
+  if(p.nation)el=.025
+  if(p.key==='barracks'||p.kind==='barracks')el=.441
   if(p.key==='armsShop'){az=.365;el=.462}
   zoom=1;pan=0
  }
+ function release(){
+  if(!m)return
+  scene.remove(m)
+  m.userData.dispose?.()
+  // Mine batches are built per preview. Their sibling meshes can share
+  // a material, so release each resource just once on a plate change.
+  if(p.mine){
+   const assets=new Set()
+   m.traverse(o=>{if(o.isMesh){assets.add(o.geometry);assets.add(o.material)}})
+   for(const asset of assets)asset.dispose()
+  }
+  m=null
+ }
  function load(item,level=1){
-  if(m){scene.remove(m);m.userData.dispose?.()}
+  release()
   graze=previous=0
   p=item;m=make(item,level);scene.add(m);reset()
-  if(p.unit||p.wild)m.userData.tick?.(0,'idle',0)
+  renderer.clippingPlanes=p.mine?[new T.Plane(new T.Vector3(0,1,0),.032)]:[]
+  if(p.mine)p.animate(m,0,false,1,true)
+  else if(p.unit||p.wild)m.userData.tick?.(0,'idle',0)
   else m.userData.tick?.(0,.68,0,0)
   m.updateMatrixWorld(true)
   // Fit actual vertex extents, including the spear and off-centre dock.
@@ -139,10 +186,11 @@ export function studio(canvas,capture=false){
   let low=Infinity,max=0
   m.traverse(o=>{
    if(!o.isMesh||!o.visible)return
-   o.castShadow=true;o.receiveShadow=true
+   if(!p.mine)o.castShadow=o.receiveShadow=true
    if(o.isSkinnedMesh)o.skeleton.update()
    for(let j=0;j<o.geometry.attributes.position.count;j++){
     o.getVertexPosition(j,point).applyMatrix4(o.matrixWorld)
+    if(p.mine)point.y=Math.max(point.y,-.032)
     low=Math.min(low,point.y);max=Math.max(max,point.length())
     box.expandByPoint(point.applyQuaternion(inv))
    }
@@ -152,6 +200,8 @@ export function studio(canvas,capture=false){
   if(p.index===0&&!p.def.rideOverride){aim.set(0,1.17,0);size=2.42;span=1.1}
   if(!Number.isFinite(size)||size<=0)throw Error('Empty model '+p.title)
   if(p.wild){span*=1.11;size*=1.08}
+  // The upper bow tip rises past the idle bounds on a full draw.
+  if(p.def.artKey==='rangedBow'){aim.y+=size*.03;size*=1.07;span*=1.06}
   pad.position.y=p.key==='fish'?low-.09:p.unit||p.wild?low-.003:Math.max(-.02,low)-.01;pad.scale.setScalar(max*5)
   sun.position.set(-5,8,6).normalize().multiplyScalar(max*3)
   Object.assign(sun.shadow.camera,{left:-max,right:max,bottom:-max,top:max,near:.01,far:max*6})
@@ -159,7 +209,8 @@ export function studio(canvas,capture=false){
  }
  function draw(t,action='idle',mode=0){
   if(!m)return
-  if(p.key==='fish')m.userData.tick(t*(action==='glide'?.28:action==='dart'?1.92:1))
+  if(p.mine)p.animate(m,t,action==='working',1,true)
+  else if(p.key==='fish')m.userData.tick(t*(action==='glide'?.28:action==='dart'?1.92:1))
   else if(p.wild){
    const dt=t<previous?t:t-previous
    graze=clamp(graze+(action==='graze'?1:-1)*dt*2.7,0,1)
@@ -185,9 +236,9 @@ export function studio(canvas,capture=false){
   renderer.render(scene,camera)
  }
  return {load,draw,reset,software,resize(width,height){w=width;h=height;renderer.setSize(w,h,false)},
-  turn(dx,dy){az-=dx;el=clamp(el+dy,-.16,1.49)},zoomBy(f){zoom=clamp(zoom*f,.55,4.6);if(zoom<=1)pan=0},
+  turn(dx,dy){az-=dx;el=clamp(el+dy,p.mine?.09:-.16,1.49)},zoomBy(f){zoom=clamp(zoom*f,.55,4.6);if(zoom<=1)pan=0},
   shift(d){pan=clamp(pan+d/zoom,-.6,.6)},
-  dispose(){m?.userData.dispose?.();clay.dispose();mesh.dispose();pad.material.dispose();pad.geometry.dispose();sun.shadow.dispose();renderer.dispose();renderer.forceContextLoss()}}
+  dispose(){release();clay.dispose();mesh.dispose();pad.material.dispose();pad.geometry.dispose();sun.shadow.dispose();renderer.dispose();renderer.forceContextLoss()}}
 }
 const toggles=(group,values,selected=0)=>values.map((v,j)=>'<button data-'+group+'="'+j+'" aria-pressed="'+(j===selected)+'">'+v+'</button>').join('')
 const step=(dir)=>'<button class="plateStep" data-dir="'+dir+'" aria-label="'+(dir>0?'Next':'Previous')+' model"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="'+(dir>0?'M8 3l9 9-9 9':'M16 3l-9 9 9 9')+'"/></svg></button>'
@@ -204,7 +255,10 @@ export function openGallery(host,back,def=heroDef,era=0,riding=undefined){
  <section class="plateStage">${medallion()}<img alt="" hidden><canvas aria-label="Drag to rotate, pinch or scroll to zoom"></canvas>
  <div class="plateZoom"><button data-view="in" aria-label="Zoom in">${ico('plus')}</button><button data-view="out" aria-label="Zoom out">${ico('minus')}</button><button data-view="reset" aria-label="Reset camera">${ico('target')}</button></div></section>
  <section class="plateDetails"><article></article></section>
- <footer>${step(-1)}<nav class="plateStrip">${plates.map(p=>'<button data-plate="'+p.index+'" aria-label="'+p.title+'" title="'+p.title+'"><img alt="" src="'+stills[plateId(p,p.levels)]+'"></button>').join('')}</nav>${step(1)}</footer>`
+ <footer>${step(-1)}<nav class="plateStrip">${plates.map(p=>{
+  const label=p.nation?p.title+' · '+p.nation:p.title
+  return '<button data-plate="'+p.index+'" aria-label="'+label+'" title="'+label+'"><img alt="" src="'+stills[plateId(p,p.levels)]+'"></button>'
+ }).join('')}</nav>${step(1)}</footer>`
  host.append(root)
  const find=q=>root.querySelector(q),canvas=find('canvas'),img=find('.plateStage img'),strip=find('.plateStrip'),details=find('article')
  let gpu=null,frame,p,level,mode=0,pose=0,start=performance.now(),discard=false
@@ -251,7 +305,7 @@ export function openGallery(host,back,def=heroDef,era=0,riding=undefined){
     p.levels>1?[[level+' / '+p.levels,'Level'],[p.def===B[7]?(level===1?'Base':'+'+(level-1)*10+'%'):(level===1?'+8%':'+12%'),'Farm yield']]:
     [[roman[p.era],'Era'],[stats.HP||2300,'Health']]
   const control=p.levels>1?'<div class="plateLevels">'+Array.from({length:p.levels},(_,j)=>'<button data-level="'+(j+1)+'" aria-label="'+(p.epochs?'Era '+roman[p.epochs[j]]:'Level '+(j+1))+'" aria-pressed="'+(level===j+1)+'"><img alt="" src="'+stills[plateId(p,j+1)]+'">'+roman[p.epochs?.[j]??j+1]+'</button>').join('')+'</div>':
-    (p.unit||p.wild)&&gpu?'<nav class="platePoses">'+toggles('pose',p.poses||unitPoses)+'</nav>':''
+    (p.unit||p.wild||p.mine)&&gpu?'<nav class="platePoses">'+toggles('pose',p.poses||unitPoses)+'</nav>':''
   details.classList.toggle('wildPlate',!!p.wild)
   details.classList.toggle('ridePlate',ride)
   details.innerHTML='<small>'+p.role+'</small><h2>'+p.title+'</h2><div class="plateFacts">'+facts.map(([v,k])=>'<div><b'+(ride&&k==='Attack'?' data-attack aria-live="polite"':'')+'>'+v+'</b><span>'+k+'</span></div>').join('')+'</div>'+stances+'<p>'+p.copy+'</p>'+control+'<div class="plateHint">'+(gpu?'Drag to turn · Pinch or scroll to zoom':'Still view · 3D needs WebGL 2')+'</div>'
@@ -300,7 +354,7 @@ export function openGallery(host,back,def=heroDef,era=0,riding=undefined){
   if(discard||!gpu)return
   if(now-lastPaint<(gpu.software?115:16)){frame=requestAnimationFrame(animate);return}
   lastPaint=now
-  try{gpu.draw(Math.max(0,now-start)/1000,p.wild?p.poses[pose].toLowerCase():['idle','walk','attack'][pose],mode)}catch(e){console.warn(e);fallback();select(p.index,level);return}
+  try{gpu.draw(Math.max(0,now-start)/1000,p.wild||p.mine?p.poses[pose].toLowerCase():['idle','walk','attack'][pose],mode)}catch(e){console.warn(e);fallback();select(p.index,level);return}
   frame=requestAnimationFrame(animate)
  }
  frame=requestAnimationFrame(animate)

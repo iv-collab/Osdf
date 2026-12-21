@@ -11,6 +11,8 @@ const {outputFiles}=require('esbuild').buildSync({
   export {building} from './buildings.js'
   export {sites} from './vikingMuster.js'
   export {districtStyle} from './burgh.js'
+  export {westernPlans,westernPlan,westernArt} from './west.js'
+  export {byzantineKey} from './byzantineStyle.js'
   export {Box3} from 'three'
  `},
  bundle:true,platform:'node',format:'cjs',write:false
@@ -108,4 +110,25 @@ test('Ukrainian homes, courts, workshops and landmarks fit from the first era th
   for(const era of [1,4,5,6,7,8])fits(B[j],era,'Ukraine',j===0?2:0)
  }
  for(const i of buildings.filter(i=>i.ukraineKey))fits(i,8,'Ukraine')
+})
+
+test('French, English and Austrian construction and upgrades use the same lots in both architecture modes',()=>{
+ const {westernPlans,westernPlan,westernArt,byzantineKey}=mod.exports
+ assert.equal(westernPlans.length,9)
+ const seen=new Set()
+ for(const plan of westernPlans){
+  const {def,nation}=plan
+  assert.equal(westernPlan(def,nation),plan)
+  for(const architecture of ['byzantine','classic']){
+   assert.equal(byzantineKey({architecture},{nation},def),'')
+  }
+  assert.equal(westernArt(plan,3),westernArt(plan,1))
+  assert.equal(westernArt(plan,8),westernArt(plan,4))
+  for(const era of [1,4])seen.add(westernArt(plan,era))
+  for(const era of [1,2,3,4,5,6,7,8])fits(def,era,nation)
+ }
+ assert.equal(seen.size,18)
+ assert.equal(westernPlan(B[26],'Ukraine'),undefined)
+ assert.equal(byzantineKey({architecture:'byzantine'},{nation:'Rome'},B[26]),'barracks')
+ assert.equal(byzantineKey({architecture:'byzantine'},{nation:'England'},B[0]),'byzantine')
 })

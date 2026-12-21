@@ -13,7 +13,7 @@ Function('module','require',outputFiles[0].text)(mod,require)
 const {items,cost,warrior,VIKING_ROLES,balanceRanged,rangedFamily,rangedSkill,rangedOrder,
  rangedBonuses,rangedCounter,rangedPriority,rangedMatchup}=mod.exports
 const families={
- bow:[43,44,46,74,80,129,141,149,152,155,162,181,184,597],
+ bow:[43,44,46,74,80,129,141,149,152,155,162,181,184,597,618],
  crossbow:[45,130,140,159,609],sling:[185],gun:[47,48,79,119,120,134],
  rifle:[121,573,574,575,576,580,581,582]
 }

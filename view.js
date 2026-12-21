@@ -1,3 +1,5 @@
+import {workings} from './mine-scene.js'
+import {isMine,oreShare} from './goldfields.js'
 import {fjordStyle} from './fjord.js'
 import {hasSpringald} from './stone-combat.js'
 import {previewBay,previewKey,stoneGhost} from './stone-preview.js'
@@ -171,6 +173,7 @@ export function view(s,prefs,f){
  const grazers=renderer?wildlife(scene,s,low):null, fishing=renderer?shoals(scene,s,low):null
  const remounts=renderer?remountHerd(scene,s,ground,pose):null
  const aquatic=renderer?riverLife(scene,s.map,low):null
+ const mines=renderer?workings(scene,s,low):null
  const banks=renderer?riverbank(scene,s,low):null
  const relics=renderer?antiquities(scene,s,low):null
  const mountain=renderer&&s.map.volcano?volcanoField(scene,s,low):null
@@ -292,14 +295,14 @@ export function view(s,prefs,f){
   }
  }
  for(const t of s.wild)if(t.amount>0)check(t,heightOf(t),t.r*1.14*wildlifeScale(t.species),.015)
- if(!found){let v=unproject(x,y);for(let t of s.nodes)if(t.amount>0&&Math.abs(t.x-v.x)<8&&Math.abs(t.z-v.z)<9)check(t,t.type==='wood'?4*t.r:1.3,1.17*t.r,.3)}
+ if(!found){let v=unproject(x,y);for(let t of s.nodes)if(t.amount>0&&Math.abs(t.x-v.x)<8&&Math.abs(t.z-v.z)<9)check(t,t.type==='wood'?4*t.r:isMine(t)?t.r*1.14:1.3,(isMine(t)?1.05:1.17)*t.r,.3)}
  return found
  }
  function heightOf(u){
  if(u.kind==='drop')return sackHeight
  if(u.kind==='horse')return 2.26*horseScale
  if(u.species)return wildlifeScale(u.species)*(u.species==='fish'?.12:u.species==='deer'?1.95:1.26)
- if(u.kind==='node')return u.type==='wood'?3.4:1.4
+ if(u.kind==='node')return u.type==='wood'?3.4:isMine(u)?u.r*1.23:1.4
  if(u.kind==='u')return unitHeight(items[u.def],u)+.09
  if(u.kind!=='b')return .35
  if(fort(u))return (deckHeight(items[u.def])+(items[u.def]===B[51]?1.7:1))*progress(u)
@@ -346,6 +349,7 @@ export function view(s,prefs,f){
  }
  valley.tick(frame,sun,s.w,t,inPhoto)
  land.tick(t,wind,rain,season,s.things,prefs.effects?f:null,half)
+ mines.tick(t,f,sz,inPhoto?inspect:null,prefs.effects)
  aquatic.tick(t,s.w,f,half)
  mountain?.tick(t,f,half,eruption(s,t))
  const snowCover=season==='Winter'?.55+.4*clamp(((t+Number(s.cfg.front||0))%540-405)/88,0,1):0
@@ -874,7 +878,19 @@ export function view(s,prefs,f){
  }
  if(!ui.cinema)for(const v of ui.sel.concat(ui.hover&&!ui.sel.includes(ui.hover)?[ui.hover]:[]))if(v.kind==='node'&&v.amount>0){
    const q=anchor(v),r=v.r*wildlifeScale(v.species)+.14
-   ellipse(q,r-.05,'#141920',false,.57);ellipse(q,r,v.species==='fish'?'#adfaff':'#f9edab')
+   if(isMine(v)){
+    const radius=r*scale,tint=v.type==='gold'?'#ffcd51':'#afdeff'
+    ctx.save()
+    ctx.lineWidth=3.5
+    ctx.strokeStyle='#151511bc'
+    ctx.beginPath();ctx.ellipse(q.x,q.y,radius,radius*st,0,0,Math.PI*2);ctx.stroke()
+    ctx.lineWidth=1.9
+    ctx.strokeStyle=tint
+    ctx.beginPath();ctx.ellipse(q.x,q.y,radius,radius*st,0,-Math.PI/2,Math.PI*(2*oreShare(v)-.5));ctx.stroke()
+    ctx.restore()
+   }else{
+    ellipse(q,r-.05,'#141920',false,.57);ellipse(q,r,v.species==='fish'?'#adfaff':'#f9edab')
+   }
  }
  for(let a of s.fx){
  if(field&&prefs.effects&&!a.water)continue
@@ -1077,6 +1093,6 @@ export function view(s,prefs,f){
  }
  overlay(t,ui)
  }
- function dispose(){relics?.dispose();valley?.dispose();birds?.dispose();field?.dispose();grading?.dispose();mountain?.dispose();remounts?.dispose();grazers?.dispose();fishing?.dispose();aquatic?.dispose();banks?.dispose();flames?.dispose();breaches.dispose();ghost?.userData.dispose?.();if(renderer){for(let obj of objects.values())disposeModel(obj);land.dispose();shade.geometry.dispose();shade.material.dispose();shade.dispose();good.dispose();bad.dispose();disc.dispose();sm?.dispose();for(let obj of rings)obj.material.dispose();sun.shadow.dispose();renderer.dispose()}canvas.replaceWith(Object.assign(document.createElement('canvas'),{id:'view'}))}
+ function dispose(){mines?.dispose();relics?.dispose();valley?.dispose();birds?.dispose();field?.dispose();grading?.dispose();mountain?.dispose();remounts?.dispose();grazers?.dispose();fishing?.dispose();aquatic?.dispose();banks?.dispose();flames?.dispose();breaches.dispose();ghost?.userData.dispose?.();if(renderer){for(let obj of objects.values())disposeModel(obj);land.dispose();shade.geometry.dispose();shade.material.dispose();shade.dispose();good.dispose();bad.dispose();disc.dispose();sm?.dispose();for(let obj of rings)obj.material.dispose();sun.shadow.dispose();renderer.dispose()}canvas.replaceWith(Object.assign(document.createElement('canvas'),{id:'view'}))}
  return {panorama:!!renderer,smooth:!!renderer&&(!low||balanced&&!soft),draw,project,anchor,unproject,pick,dispose,ground,heightOf,renderer:renderer?low?'Performance':'WebGL 2':'Compatibility',scale:()=>scale}
 }
