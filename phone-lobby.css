@@ -46,7 +46,7 @@ html.phone .menu .menulink:nth-last-child(-n+2):before{content:'';position:absol
  html.phone .home .menu [data-act=resumeSave]+button{background:none;border:none}
  html.phone .home .menu .menulink+.menulink:before{display:block}
 }
-@media(orientation:landscape) and (max-height:380px){
+@media(orientation:landscape) and (max-height:520px){
  html.phone .home{font-size:min(2.22dvh,1.15vw,calc((var(--menu-h) - 145px)/24.5))}
  html.phone .home .menu{margin-top:1.3em}
 }
@@ -222,3 +222,21 @@ html.phone body:has(#veil:not([hidden]) .modal) #toast{
 }
 /* The native wrapper is already immersive. */
 html.phone.appView #veil .modal:has(#quality) .stack .primary{grid-column:1/-1}
+
+/* A dedicated exit row keeps Quit game away from Continue and New Skirmish. */
+html.phone .home .menu [data-act=quit]{grid-column:1/-1;justify-self:center}
+@media(orientation:landscape){
+ html.phone .home .menu [data-act=quit]{width:62%}
+ html.phone .home .menu [data-act=help]:before{display:block}
+ html.phone .home .menu{margin-top:1.04em}
+ html.phone .home .menu button{min-height:clamp(39px,10.6dvh,56px)}
+}
+@media(orientation:landscape) and (max-height:355px){
+ html.phone .home .crest{display:none}
+ html.phone .home .masthead{margin-top:auto}
+}
+@media(orientation:portrait) and (max-height:660px){
+ html.phone .home{padding-bottom:1px}
+ html.phone .home .menu{margin-top:1.2em;gap:0}
+ html.phone .home .menu button,html.phone .home .menu .primary{min-height:43px}
+}

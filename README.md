@@ -1,6 +1,6 @@
 # Empire Skirmish
 
-**Ramparts · 2.11.1** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
+**Ramparts · 2.11.2** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
 
 ## Download and play
 
@@ -12,7 +12,11 @@ For maximum visual detail on a capable computer, choose **Settings → Rendering
 
 [Field controls](docs/field-guide.txt) · [Villagers](docs/people.jpg) · [Group orders](docs/orders.jpg) · [Era progression](docs/progression.jpg) · [Volcanoes](docs/volcano.jpg)
 
-## Ramparts 2.11.1
+## Ramparts 2.11.2
+
+### Quit to the system
+
+Choose **Quit game** on the main menu and confirm. Android returns to the previous screen and Windows closes the game window. If your browser keeps the tab open, close it manually. To keep an active battle, pause and choose **Return to main menu → Save and return** first.
 
 ### Feed your army
 

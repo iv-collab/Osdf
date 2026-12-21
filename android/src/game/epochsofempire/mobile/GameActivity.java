@@ -43,6 +43,7 @@ public final class GameActivity extends Activity {
     // Do not change the origin. Older releases already store saves in this WebView.
     private static final String FILE = "empire.html";
     private static final String PAGE = "https://appassets.androidplatform.net/assets/" + FILE;
+    private static final String QUIT = "https://appassets.androidplatform.net/quit";
     private static final int PICK_MP3 = 41;
     private ValueCallback<Uri[]> pendingMusic;
 
@@ -109,7 +110,7 @@ public final class GameActivity extends Activity {
         browser.setHorizontalScrollBarEnabled(false);
         browser.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         WebSettings settings = browser.getSettings();
-        settings.setUserAgentString(settings.getUserAgentString() + " EpochsAndroid/2.11.1");
+        settings.setUserAgentString(settings.getUserAgentString() + " EpochsAndroid/2.11.2");
         settings.setDomStorageEnabled(true);
         settings.setJavaScriptEnabled(true);
         settings.setAllowFileAccess(false);
@@ -217,6 +218,16 @@ public final class GameActivity extends Activity {
         }
 
         @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest request) {
+            // The main menu's confirmation click requests a local action.
+            // Never fetch the URL or allow a redirect or frame to quit.
+            if (QUIT.equals(request.getUrl().toString())) {
+                if (w == game && PAGE.equals(w.getUrl()) && request.isForMainFrame()
+                        && "GET".equals(request.getMethod()) && request.hasGesture()
+                        && !request.isRedirect() && !isFinishing() && !isDestroyed()) {
+                    finishAndRemoveTask();
+                }
+                return true;
+            }
             return !isGame(request);
         }
 

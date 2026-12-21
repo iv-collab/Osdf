@@ -2,6 +2,7 @@ import {I} from './icons.js'
 import {R,nations,items,all} from './world.js'
 export const $=q=>document.querySelector(q),esc=s=>String(s??'').replace(/[<>"'&]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]),timeStr=t=>String(Math.floor(t/60)).padStart(2,'0')+':'+String(Math.floor(t%60)).padStart(2,'0')
 const art={
+quit:'<path stroke-width="3.8" d="M37 18V8H9v48h28V46M24 32h33M44 19l13 13-13 13"/>',
 swap:'<path d="M7 20h49L44 8m12 36H7l12 12M56 20 44 31M7 44l12-11"/>',
 
 river:'<path stroke-width="3.3" d="M5 38V19h54v19M5 29h9m36 0h9M15 38a17 14 0 0 1 34 0M11 19v-7m41 7v-7M3 43q7-5 14 0t14 0t14 0t14 0M3 53q7-5 14 0t14 0t14 0t14 0"/>',

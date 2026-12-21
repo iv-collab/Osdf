@@ -1,3 +1,4 @@
+import {exitGame} from './exit-game.js'
 import {missionResult} from './victory.js'
 import {RADIUS} from './caldera.js'
 import {phone,phoneInput,nextNavigation} from './phone.js'
@@ -74,7 +75,7 @@ function home(){
  $('#battle').hidden=true;sky.hidden=false;screen.hidden=false
  screen.innerHTML=edges+'<main class="home">'+crest()+'<h1 class="masthead" aria-label="Empire Skirmish"><div class="shine">EMPIRE</div><div class="of">'+ico('battle')+'</div><div class="shine last">SKIRMISH</div></h1><nav class="menu">'+
  (save?button('resumeSave',ico('play')+'Continue','primary')+button('lobby',ico('battle')+'New Skirmish','menulink'):button('lobby',ico('battle')+'New Skirmish','primary'))+
- button('portrait',ico('shield')+'Ruler &amp; arms','menulink')+button('codex',ico('book')+'Element Codex','menulink')+button('help',ico('guide')+'How to Play','menulink')+button('settings',ico('setting')+'Settings','menulink')+'</nav></main>'+button('gallery',ico('shield')+'3D Gallery','modelButton','Inspect heroes, troops and buildings')+'<div class="utilities">'+(document.querySelector('#battleFilm')?round('film','play','Play the field film'):'')+round('music',settings.sound?'sound':'mute',settings.sound?'Mute sound':'Enable sound')+round('full','fullscreen','Toggle fullscreen')+'</div>'
+ button('portrait',ico('shield')+'Ruler &amp; arms','menulink')+button('codex',ico('book')+'Element Codex','menulink')+button('help',ico('guide')+'How to Play','menulink')+button('settings',ico('setting')+'Settings','menulink')+button('quit',ico('quit')+'Quit game','menulink')+'</nav></main>'+button('gallery',ico('shield')+'3D Gallery','modelButton','Inspect heroes, troops and buildings')+'<div class="utilities">'+(document.querySelector('#battleFilm')?round('film','play','Play the field film'):'')+round('music',settings.sound?'sound':'mute',settings.sound?'Mute sound':'Enable sound')+round('full','fullscreen','Toggle fullscreen')+'</div>'
 }
 const numbered=(arr,start=0)=>Object.fromEntries(arr.map((name,i)=>[i+start,name]))
 function lobby(){
@@ -131,7 +132,20 @@ function fillSetup(){
  $('#mapNote').textContent=!volcano?'':cfg.mode==='survive'?'Last stand ends at 12:00, before the first eruption.':'Every 2 years (18 min), lava burns units and buildings within ' + RADIUS + ' m.'
  $('#goal').innerHTML='<b>'+modes[cfg.mode]+'</b><br>'+(cfg.defences==='citadel'?'Protect your castle manor and its four gates. ':cfg.defences==='siege'?'Repel the opening raid. ':cfg.defences==='fire'?(phone?'Tap Douse fire to save your house. ':'Save the burning house with Shift + F. '):'')+goal[cfg.mode]
 }
+function askQuit(){
+ modal('quit','Empire Skirmish','Quit game?','<p>Leave the game and return to your system? Your saves and settings will stay on this device.</p><div class="stack">'+
+  button('quitNow',ico('quit')+'Quit game','primary')+button('close','Cancel')+'</div>')
+ veil.querySelector('.stack [data-act=close]').focus()
+}
+function quitGame(){
+ if(exitGame(window))return
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
+ sound('off')
+ modal('exitTab','Empire Skirmish','Close this tab','<p>Your browser kept this tab open. Close it to exit the game.</p><div class="stack">'+button('close','Return to menu','primary')+'</div>',false,true)
+ veil.querySelector('[data-act=close]').focus()
+}
 function close(){
+ if(overlay==='exitTab'&&started&&settings.sound)sound('on')
  if(cleanup){cleanup();cleanup=null}
  veil.hidden=true;veil.innerHTML='';overlay='';hideTip()
  if(game)game.lock(false)
@@ -142,7 +156,7 @@ function modal(name,label,title,html,wide=false,force=false){
 }
 function help(){
  optionsBack=overlay==='pause'?'pause':''
- modal('help','Ramparts 2.11.1','How to play','<div class="help">'+(phone?fieldGuide:[
+ modal('help','Ramparts 2.11.2','How to play','<div class="help">'+(phone?fieldGuide:[
  ['The full panel','Choose Full to see objectives, resources and worker counts. Select the era seal to compare monuments and see their requirements. Open Battle statistics for the running totals.'],
  ['Full navigation','Choose an era in the construction grid or press <kbd>Shift + 1</kbd> through <kbd>Shift + 8</kbd>. Right-click an existing building type to locate it. Choose a notification on the right to see the location or open its controls.'],
  ['Winter crossings','Ships freeze in place and troops can cross the ice. Select the thaw timer to find everyone on the ice. Move them to land or a bridge before time runs out. Exposed units drown in spring. Passengers stay safe.'],
@@ -356,6 +370,9 @@ function back(){
  if(['result','split','loading'].includes(overlay))return
  if(overlay==='gallery'&&optionsBack==='ravens'){close();game.act('ravens-back');return}
  if(overlay==='gallery'&&optionsBack.startsWith('company')){const tab=+optionsBack.slice(-1);close();showHeroes(tab);return}
+ if(overlay==='quit'||overlay==='exitTab'){
+  close();screen.querySelector('[data-act=quit]')?.focus({preventScroll:true});return
+ }
  const menu=optionsBack==='pause'&&['gallery','codex','settings','help','confirm'].includes(overlay)
  close();if(menu&&game)pause()
 }
@@ -437,6 +454,8 @@ document.addEventListener('click',e=>{
   }
  }
  else if(k==='film')showFilm()
+ else if(k==='quit'&&position==='home'&&!overlay)askQuit()
+ else if(k==='quitNow'&&position==='home'&&overlay==='quit')quitGame()
  else if(k==='lobby')lobby()
  else if(k==='home')home()
  else if(k==='nation'){cfg.nation=nations[+v];fillSetup()}

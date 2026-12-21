@@ -1,5 +1,5 @@
 Empire Skirmish · Ramparts
-Windows x64   /   Version 2.11.1
+Windows x64   /   Version 2.11.2
 
 PLAY
 1. Right-click the downloaded ZIP file and choose Extract All.
@@ -10,6 +10,11 @@ Choose New Skirmish to set up a match or Continue to load your save.
 How to Play explains the controls and objectives. Select a hero or an
 elite unit and choose Inspect to open the 3D gallery. Rotate the models,
 watch combat animations or compare farm and granary levels.
+
+QUIT GAME
+Save your battle from the pause menu before returning to the main menu.
+Select Quit game and confirm to close the game window. Choose Continue
+the next time you play to load your last save.
 
 Arm the ramparts
 ----------------
@@ -513,7 +518,8 @@ Choose Build, select a building and tap a valid spot to place it directly.
 For a wall, tap its two endpoints or drag from start to finish.
 
 SAVES
-Use Save game in the battle menu before quitting. To upgrade from 2.11.0, 2.10.0,
+Use Save game in the battle menu before quitting.
+To upgrade from 2.11.1, 2.11.0, 2.10.0,
 2.9.0, 2.8.0, 2.7.0, 2.6.0, 2.5.0, 2.4.2, 2.4.1 or 2.4.0, close the
 game and extract the new ZIP to a fresh folder. Choose Continue on the
 same Windows account. This edition shares a local save with earlier

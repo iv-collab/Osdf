@@ -1,5 +1,5 @@
 Empire Skirmish · Ramparts
-Android 12 or later   /   Version 2.11.1   /   Build 21101
+Android 12 or later   /   Version 2.11.2   /   Build 21102
 
 INSTALL OR UPDATE
 Save the battle before closing the earlier app. On the same device and
@@ -11,6 +11,11 @@ Choose Continue to reopen an existing match. The save stays in the app on
 this device. Uninstalling or clearing app data deletes local saves. If an
 update fails, keep the old app installed while you check the Android version,
 available space and the source of the new APK.
+
+QUIT GAME
+Save your battle from the pause menu before returning to the main menu.
+Tap Quit game and confirm to close the app and remove it from Recents.
+Choose Continue the next time you play to load your last save.
 
 Arm the ramparts
 ----------------

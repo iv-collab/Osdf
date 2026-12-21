@@ -1,5 +1,12 @@
-Empire Skirmish · Ramparts 2.11.1
+Empire Skirmish · Ramparts 2.11.2
 =================================
+
+Leaving the game
+----------------
+To keep an active battle, pause and choose Return to main menu, then
+Save and return. Choose Quit game on the main menu and confirm.
+Cancel or Back returns to the main menu. If your browser keeps the
+tab open, close it manually.
 
 Before a match
 --------------
