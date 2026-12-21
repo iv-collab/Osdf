@@ -1,0 +1,47 @@
+name: Assemble Fjord 2.15.0 downloads
+on:
+  push:
+    branches: [downloads-v2.15.0]
+    paths: ['.github/workflows/assemble-fjord.yml']
+permissions:
+  contents: write
+jobs:
+  publish-assets:
+    if: github.repository == 'iv-collab/Osdf'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Fetch signed package parts
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check out the exact game source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 888de010b2c9f2536b979970ddbce575384cb41d
+          path: game-src
+          persist-credentials: false
+      - name: Reassemble the original packages and verify all four downloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 source.py game-src Empire-Skirmish-Fjord-Source.zip
+          unzip -tq Empire-Skirmish-Fjord-Source.zip
+          for name in Browser.zip Windows.zip Android.apk; do
+            file="Empire-Skirmish-Fjord-$name"
+            cat "$file.head" game.part* "$file.tail" > "$file"
+            unzip -tq "$file"
+          done
+          sha256sum --check SHA256SUMS.txt
+          zip -0 -q Empire-Skirmish-Fjord-Complete.zip Empire-Skirmish-Fjord-{Browser.zip,Windows.zip,Android.apk,Source.zip} Field-guide.txt SHA256SUMS.txt
+          unzip -tq Empire-Skirmish-Fjord-Complete.zip
+          sha256sum Empire-Skirmish-Fjord-Complete.zip >> SHA256SUMS.txt
+      - name: Attach files only to the 2.15.0 draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view v2.15.0 --json isDraft --jq .isDraft)" = true
+          test "$(gh release view v2.15.0 --json targetCommitish --jq .targetCommitish)" = '888de010b2c9f2536b979970ddbce575384cb41d'
+          gh release upload v2.15.0 Empire-Skirmish-Fjord-{Browser.zip,Windows.zip,Android.apk,Source.zip} SHA256SUMS.txt Field-guide.txt
+          gh release upload v2.15.0 Empire-Skirmish-Fjord-Complete.zip

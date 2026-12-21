@@ -1,0 +1,4 @@
+50a96f2bcbdda9d2846b779ec5e2d9aac06fc6aa84bd83ead0c23f6a5ecd7a38  Empire-Skirmish-Fjord-Android.apk
+b41c749274d00c43ffda88b0cb2379d1e4d78aea0edd7bed7ce5751db373d9fe  Empire-Skirmish-Fjord-Browser.zip
+574820b9e737c47b1a8c09ca80d2ff73e3cdfc6fbca17442567c0db44d647a92  Empire-Skirmish-Fjord-Source.zip
+3fa5609ff9b13a72dab3008cbdf75b0a562a1e139e4ee00a5d71ab6f6ca3c472  Empire-Skirmish-Fjord-Windows.zip
