@@ -1,3 +1,4 @@
+import {readyWall} from './shield-rig.js'
 import {royalModel} from './glory.js'
 import {activeStone,stones} from './stones.js'
 import {aegis} from './glory.js'
@@ -7,6 +8,7 @@ import {antiquities} from './relic-scene.js'
 import {elements} from './elements.js'
 import {dress,outfitKey} from './worn.js'
 import {packAura,spoilMarkers} from './dropFx.js'
+import {bagLayer,sackHeight,sackRadius} from './drop-bag.js'
 import {horizon} from './horizon.js'
 import {perspective} from './perspective.js'
 import {daylight} from './daylight.js'
@@ -127,7 +129,7 @@ export function view(s,prefs,f){
   const phase=inCombat?attackPhase(u,t,special,i.artKey==='ranger'):t*1.15%1
   const exhausted=clamp(1-2*u.hp/u.max,0,1),hailing=u.inspiredAt<=t&&t-u.inspiredAt<2?Math.sin((t-u.inspiredAt)*Math.PI/2):0
   if(special&&!inCombat)pitch+=.052*exhausted-.055*hailing
-  o.rotation.set(pitch,a.yaw,soldier?a.bank+.18*hit*side:0,'YXZ')
+  o.rotation.set(pitch,u.wallPose?yaw:a.yaw,soldier?a.bank+.18*hit*side:0,'YXZ')
   m.userData.tick?.(t,u.action,phase,a.stride,u)
   if(soldier)m.userData.react?.(t+u.id,exhausted,hit,side,hailing,!!(s.w.winter||u.sick>t),!inCombat&&!walking,u.ward>t)
  }
@@ -198,7 +200,7 @@ export function view(s,prefs,f){
  if(!clip(lateral*ca,-sa,L)||!clip(lateral*sa,ca,D))return Infinity
  return .23+.08*Math.abs(lateral*ca-near*sa)/L
  }
- const marks=[],drops=spoilMarkers()
+ const marks=[],drops=spoilMarkers(),bags=renderer?bagLayer(scene,ground):null
  function pick(x,y){
  for(const m of marks)if(Math.abs(x-m.x)<=m.rx&&Math.abs(y-m.y)<=m.ry)return m.keep
  const dropped=drops.pick(x,y)
@@ -235,6 +237,9 @@ export function view(s,prefs,f){
  else if(t.kind==='ruin'&&fort(t))check(t,.4,2.1,.78)
  else if(t.kind==='corpse'&&!t.gone)check(t,.3,t.r+.35,.65)
  }
+ // The handle and the hovering medallion are separate targets. Keep the
+ // unit selectable where a soldier stands in front of a ground bag.
+ for(const v of s.drops||[])if(!v.gone&&v.spoils?.length)check(v,sackHeight,sackRadius+.065,-.25)
  // Sample flank, chest and head along the projected animal, rather than a
  // large circular hit area which would swallow clicks on a nearby rider.
  for(const horse of s.horses||[])if(horse.hp>0){
@@ -250,6 +255,7 @@ export function view(s,prefs,f){
  return found
  }
  function heightOf(u){
+ if(u.kind==='drop')return sackHeight
  if(u.kind==='horse')return 2.26*horseScale
  if(u.species)return wildlifeScale(u.species)*(u.species==='fish'?.12:u.species==='deer'?1.95:1.26)
  if(u.kind==='node')return u.type==='wood'?3.4:1.4
@@ -264,7 +270,7 @@ export function view(s,prefs,f){
  const style=u.norse?'viking-'+u.norse:b&&['hall','tower','grove','konungr'].includes(u.viking)?'viking-'+u.viking:districtStyle(u,i)||byzantineKey(prefs,p,i,u)
  const m=folkRole(u)?folkModel(u,p,inPhoto?0:low?2:1):u.kind==='ruin'?ruinModel(u,i,low):wall?fortModel(i,u.era,p.nation,p.color,u.span||5.6):b?building(i,u.era,p.nation,p.color,i===main?p.court?.crown?2:1:0,style,u.attachment,u.stones):isNorthShip(u.viking)?vikingShip(u.livery||p.color,u.onboard,u.viking,u.gunners,u.spears):!u.viking&&bespoke(i)?modelFor(i,u.livery||p.color,false):character(royalModel(i,u),u.era,p.nation,u.livery||p.color,u.gear,u.gem,u.female,undefined,u.viking)
  if(b&&!wall&&u.kind!=='ruin')m.scale.multiplyScalar(u.keep?6.55:u.viking||u.norse||u.town||s.cfg.layout===2?i.radius*buildingScale(i)*(u.townScale||1):u.r)
- if(u.kind==='u')dress(m,u)
+ if(u.kind==='u'){dress(m,u);if(u.wallPose)readyWall(m,u,u.livery||p.color,unitScale(i,u))}
  if(!b)m.scale.multiplyScalar(unitScale(i,u))
  else if(!wall&&u.kind!=='ruin')m.scale.y*=storeyHeightFactor(i,u)
  let o=new T.Group();o.add(m);scene.add(o)
@@ -303,7 +309,7 @@ export function view(s,prefs,f){
  continue
  }
  const p=pose(u),pos=project(p.x,p.z,p.lift)
- const sig=[u.kind,u.def,folkRole(u)?folkKey(u,s.players[u.team])+(inPhoto?'hi':''):'',outfitKey(u),u.viking,u.norse,u.attachment,u.stones,u.onboard,u.gunners,u.spears,u.riding,u.era,u.gear,u.gem,u.female,u.royalStyle,u.livery,u.span,u.townKeep,u.timber,u.townScale,u.plot,u.vineyard,u.def===main.id&&s.players[u.team].court?.crown,prefs.architecture,s.players[u.team].nation].join('-')
+ const sig=[u.kind,u.def,folkRole(u)?folkKey(u,s.players[u.team])+(inPhoto?'hi':''):'',outfitKey(u),u.viking,u.norse,u.attachment,u.stones,u.onboard,u.gunners,u.spears,u.riding,u.era,u.gear,u.gem,u.female,u.royalStyle,u.livery,u.wallPose,u.wallStyle,u.wallPose&&u.supplyKit,u.span,u.townKeep,u.timber,u.townScale,u.plot,u.vineyard,u.def===main.id&&s.players[u.team].court?.crown,prefs.architecture,s.players[u.team].nation].join('-')
  if(inPhoto?!inspect.visible(p.x,ground(p.x,p.z)+p.lift,p.z,u.kind==='b'||u.kind==='ruin'?Math.max(7,u.r*1.6):4):(pos.x< -scale*7||pos.x>w+scale*7||pos.y< -scale*7||pos.y>h+scale*13)){if(obj)obj.o.visible=false;continue}
  if(obj&&obj.sig!==sig){sunKey='';disposeModel(obj);objects.delete(u.id);obj=null}
  if(!obj){obj=makeModel(u);obj.sig=sig;objects.set(u.id,obj)}
@@ -353,8 +359,10 @@ export function view(s,prefs,f){
  m.userData.tick?.(t,'climb',rel/(2*rungPitch))
  }else animateUnit(u,t,p,o,m)
  if(u.kind==='u'&&isVikingFigure(u.viking))m.userData.norse?.(t,u,prefs.effects)
+ if(u.wallPose)m.userData.wall?.(t,u.action,u.action==='attack'?attackPhase(u,t,false,false):0)
  }
  }
+ bags(s.drops,f,inPhoto?200:sz*1.5)
  relics.update(t,f,w,h,scale,sz,project,inPhoto?inspect:null,objects,prefs.effects)
  remounts.update(t,f,sz*1.5)
  grazers.tick(t,f,half,blend)
@@ -380,7 +388,7 @@ export function view(s,prefs,f){
  shade.count=si;shade.instanceMatrix.needsUpdate=true
  let ri=0
  if(!ui.cinema)for(let v of ui.sel.concat(ui.hover&&!ui.sel.includes(ui.hover)?[ui.hover]:[]))if(v.kind==='b'||v.kind==='u'){
- if(fort(v))continue
+ if(fort(v)||v.wallTier&&ui.sel.length>1&&ui.hover!==v)continue
  let ring=rings[ri]
  if(!ring){ring=new T.Mesh(disc,new T.MeshBasicMaterial({transparent:true,opacity:.94,side:T.DoubleSide,depthWrite:false}));scene.add(ring);rings.push(ring)}
  const p=pose(v)
@@ -666,7 +674,7 @@ export function view(s,prefs,f){
  }
  if(ui.cinema)continue
  if((selected||hover)&&v.kind==='b'&&fort(v))fortSelection(v,selected)
- else if(!renderer&&(selected||hover)){
+ else if(!renderer&&(hover||selected&&(!v.wallTier||ui.sel.length===1))){
  ellipse(q,v.r+.14,'#171810',false,.48);ellipse(q,v.r+.2,v.team<0?townTint(s,v.team):v.team?'#ff785f':selected?'#fff3aa':'#f9f8dd')
  }
  if(v.kind==='corpse'){
@@ -718,7 +726,7 @@ export function view(s,prefs,f){
  ctx.closePath();ctx.stroke();ctx.fill();ctx.fillRect(-6,4,12,1.6);ctx.restore()
  if(selected){ctx.setLineDash([6,7]);ellipse(q,12,'#ffd768',false,.57);ctx.setLineDash([])}
  }
- if(hover||selected||v.site||v.up||!v.team&&v.kind==='b'&&v.queue?.length||v.riding&&v.horseHp<HORSE_HP||v.hp<v.max-.1||v.kind==='u'&&hostile(s,0,v.team)){
+ if(hover||selected&&(!v.wallTier||ui.sel.length===1)||v.site||v.up||!v.team&&v.kind==='b'&&v.queue?.length||v.riding&&v.horseHp<HORSE_HP||v.hp<v.max-.1||v.kind==='u'&&hostile(s,0,v.team)){
  let top=anchor(v,heightOf(v)),size=clamp((fort(v)?(v.span||5.6)*.67:v.r*.9)*scale,26,91)
  bar(top,v.hp/v.max,v.sick>t||v.exposure?'#bdc93c':v.team<0?townTint(s,v.team):v.team?'#e96146':'#78ce8c',size)
  if(v.riding)bar(top,v.horseHp/HORSE_HP,'#ffc45c',size,7)
@@ -729,6 +737,14 @@ export function view(s,prefs,f){
  let dest=v.goal||s.index.get(v.target)
  if(dest){let a=anchor(dest,fort(dest)?deck(dest):0);ctx.strokeStyle='#fff0b68a';ctx.lineWidth=1;ctx.setLineDash([4,6]);ctx.beginPath();ctx.moveTo(q.x,q.y);ctx.lineTo(a.x,a.y);ctx.stroke();ctx.setLineDash([])}
  }
+ }
+ if(!ui.cinema&&!ui.plan&&!ui.road)for(const v of s.drops||[]){
+  if(v.gone||!v.spoils?.length)continue
+  const p=anchor(v,.28)
+  if(p.x< -48||p.x>w+48||p.y< -48||p.y>h+48)continue
+  const hot=ui.hover===v||ui.sel.includes(v)
+  if(hot)ellipse(anchor(v),sackRadius+.15,'#fff0a8')
+  drops.add(v,p,hot)
  }
  if(!ui.cinema)drops.draw(ctx,s,anchor,heightOf,scale,w,h,t,phone,prefs.effects)
  if(!ui.cinema&&(s.players[0].court.crown||s.claims.some(v=>v>=0))){

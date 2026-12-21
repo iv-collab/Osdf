@@ -1,3 +1,4 @@
+import {dropTier} from './drop-bag.js'
 // A small, reusable marker texture per quality. The gold drawstring, the
 // stone on its clasp and the outer rim still read at strategy zoom.
 const tints=['#f7e5c1','#6fe9ff','#cd95ff','#ffba43']
@@ -50,7 +51,7 @@ function badge(g,b,t,effects){
  const {q,x,y,r,v,tier,hot}=b,tint=tints[tier]
  const wave=effects?Math.sin(t*3.2+v.id):0
  g.save()
- // The foot of the shaft remains fixed to the corpse when an icon sits
+ // The foot of the shaft stays anchored to the item when an icon sits
  // to one side to keep a warrior selectable.
  const dx=x-q.x,dy=y-q.y,len=Math.hypot(dx,dy)
  g.translate(q.x,q.y);g.rotate(Math.atan2(dx,-dy))
@@ -61,7 +62,7 @@ function badge(g,b,t,effects){
  g.fillStyle=tint;star(g,0,0,r*.27)
  if(effects){
   for(let i=0;i<3;i++){
-   const k=(t*.74+v.id*.37+i/3)%1
+   const k=(t*.74+Math.abs(v.id)*.37+i/3)%1
    g.globalAlpha=Math.sin(k*Math.PI)
    star(g,Math.sin(k*6+i*2)*r*.38,-len*k,.8+.083*r)
   }
@@ -78,6 +79,15 @@ function badge(g,b,t,effects){
   g.lineWidth=1.4;g.strokeStyle='#fffbda';g.stroke()
  }
  g.drawImage(sack(tier),-r,-r,r*2,r*2)
+ if(v.kind==='drop'&&v.spoils.length>1){
+  const n=v.spoils.length>99?'99+':String(v.spoils.length),size=Math.max(9,r*.8)
+  const pad=size*(n.length===1?.59:n.length===2?.76:1.04)
+  b.countBox={x:x+r*.54-pad,y:y+r*.24,w:2*pad,h:size*1.19}
+  g.fillStyle='#211821';g.fillRect(r*.54-pad,r*.24,pad*2,size*1.19)
+  g.strokeStyle=tint;g.lineWidth=1;g.strokeRect(r*.54-pad,r*.24,pad*2,size*1.19)
+  g.fillStyle='#fff9dd';g.font='bold '+size+'px sans-serif';g.textAlign='center';g.textBaseline='middle'
+  g.fillText(n,r*.54,r*.24+size*.63)
+ }
  if(effects){
   g.fillStyle='#fffee9'
   star(g,r*.57,-r*.66,r*(.27+.19*wave))
@@ -85,15 +95,13 @@ function badge(g,b,t,effects){
  g.restore()
 }
 
-const pending=v=>v.kind==='corpse'&&!v.gone&&v.spoils?.length
+const pending=v=>(v.kind==='corpse'||v.kind==='drop')&&!v.gone&&v.spoils?.length
 const places=[[0,-1],[.85,-.52],[-.85,-.52],[1,0],[-1,0],[.8,.61],[-.8,.61],[0,1]]
 export function spoilMarkers(){
  const jobs=[],shown=[],last=new WeakMap()
  function reset(){jobs.length=shown.length=0}
  function add(v,q,hot){
-  let tier=0
-  for(const item of v.spoils)if(item.quality>tier)tier=item.quality
-  jobs.push({v,q,hot,tier:Math.min(tier,3)})
+  jobs.push({v,q,hot,tier:dropTier(v)})
  }
  function draw(g,s,anchor,heightOf,scale,w,h,t,phone,effects){
   if(!jobs.length)return
@@ -126,10 +134,15 @@ export function spoilMarkers(){
   jobs.sort((a,b)=>b.tier-a.tier)
   for(const b of jobs){
    let i=last.get(b.v)||0
-   for(let k=0;k<=places.length;k++){
+   // Dropping at the feet of a packed squad may block all eight inner
+   // slots. A second ring lets the bag remain a distinct touch target.
+   const pile=b.v.kind==='drop',slots=pile?places.length*2:places.length
+   const gap=pile?reach+Math.max(0,scale*.31-r):reach
+   for(let k=0;k<=slots;k++){
     const a=k?k-1:i
     if(k&&a===i)continue
-    const x=b.q.x+places[a][0]*reach,y=b.q.y+places[a][1]*reach
+    const p=places[a%places.length],d=a>=places.length?gap*1.72:gap
+    const x=b.q.x+p[0]*d,y=b.q.y+p[1]*d
     if(!free(x,y))continue
     last.set(b.v,a);reserve(x,y,r*2.1)
     Object.assign(b,{x,y,r});shown.push(b)
@@ -139,7 +152,12 @@ export function spoilMarkers(){
   }
  }
  function pick(x,y){
-  for(const b of shown)if((x-b.x)**2+(y-b.y)**2<=b.r*b.r&&pending(b.v))return b.v
+  for(let i=shown.length-1;i>=0;i--){
+   const b=shown[i],box=b.countBox
+   if(!pending(b.v))continue
+   if((x-b.x)**2+(y-b.y)**2<=b.r*b.r)return b.v
+   if(box&&x>=box.x&&x<=box.x+box.w&&y>=box.y&&y<=box.y+box.h)return b.v
+  }
  }
  return {reset,add,draw,pick}
 }

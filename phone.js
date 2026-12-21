@@ -33,7 +33,7 @@ export function makePhoneHUD(s,p){
  '<div class="missions folded">'+button('goals',ico('close'),'pX','Close objectives')+'<h3>'+esc(modes[s.cfg.mode])+'</h3><div id="objective"></div><div id="steps"></div></div>'+
  '<div class="feed"></div><div class="floating" hidden></div>'+
  '<footer class="pFoot"><section class="dock"></section><div class="pTasks">'+
- key('build',ico('hammer'),'Build')+key('army',relief(12),'Army')+key('hero',ico('shield'),'Heroes','fullOnly')+key('walls',relief(20),'Gates')+key('phoneMore',more,'More')+
+ key('build',ico('hammer'),'Build')+key('army',relief(12),'Army')+button('shieldWall',ico('shieldWall')+'<span>Shield Wall</span><span class="wallBrief">Shields</span>','','Shield Wall · Shift + Z')+key('hero',ico('shield'),'Heroes','fullOnly')+key('walls',relief(20),'Gates')+key('phoneMore',more,'More')+
  '</div></footer>'+
  '<div class="pPocket" hidden><div class="pBook">'+
  '<header><h2>Field orders</h2>'+button('phoneMore',ico('close'),'pX','Close orders')+'</header>'+

@@ -546,3 +546,25 @@ export function walk(s,p,u,v,dt,within=.2){
  u.angle=Math.atan2(dx,dz);u.action='walk'
  return false
 }
+
+// Validate the whole footprint against the same connected regions used
+// by walking. Paths must not snap separate ranks across walls or rivers.
+export function formationGround(s,slots){
+ const nav=teamNav(s,0)
+ const regions=new Set(slots.map(({unit:u})=>zone(nav,nav.cell(u.x,u.z))))
+ regions.delete(0)
+ if(regions.size>1)return ()=>false
+ const origin=regions.values().next().value
+ return (x,z)=>{
+  let region=origin
+  for(const slot of slots){
+   const a=x+slot.x,b=z+slot.z
+   if(a<.6||b<.6||a>s.map.size-.6||b>s.map.size-.6)return false
+   const k=nav.cell(a,b)
+   if(!costAt(nav,k))return false
+   if(!region)region=zone(nav,k)
+   else if(zone(nav,k)!==region)return false
+  }
+  return true
+ }
+}

@@ -1,3 +1,5 @@
+import {bagModel,dropTier,sackRadius} from './drop-bag.js'
+import {readyWall} from './shield-rig.js'
 import {royalModel} from './glory.js'
 import {vents} from './caldera.js'
 import {relicLayer,relicLight,omenLight} from './relic-canvas.js'
@@ -567,8 +569,8 @@ function sprite(s,v,cam,time,prefs){
   action==='attack'?round(12*attackPhase(v,time,custom,item.artKey==='ranger')):working?floor(time*5.6+v.id)%5:0;
  const gatePhase=gate?round((v.open||0)*6):0,damage=fort?floor(3*(1-v.hp/v.max)):0;
  const pose=imperial?imperial+(floor(time*3.3)%5)+s.w.winter:raider||hull?[action,frame,guard,fury].join(':'):north?'camp'+s.w.winter:fort?['fort',span,gatePhase,damage,s.w.winter].join(':'):
-  mill?'mill'+frame:works?'steam'+frame:trot?'trot'+frame:moving&&howitzer?'wheel'+frame:moving&&frame%2&&!item.ship?'leg'+frame:working||climb||watch?action+frame:'rest';
- const key=bridge?['bridge',s.map.biome,s.map.seed,s.map.size,v.id,angle,tilt].join('/'): [v.def,v.viking,v.norse,v.attachment,v.stones,v.onboard,v.gunners,v.spears,!!v.keep,v.townKeep,v.timber,v.townScale,v.plot,v.vineyard,v.era,p.nation,p.color,v.gear,outfitKey(v),v.gem||'',v.female,v.royalStyle,v.livery,item===main&&p.court?.crown,v.riding,angle,tilt,pose,!unit&&s.w.winter,round(cam.angle*sectors/tau)].join('/');
+  mill?'mill'+frame:works?'steam'+frame:trot?'trot'+frame:moving&&howitzer?'wheel'+frame:v.wallPose&&moving?'march'+frame:moving&&frame%2&&!item.ship?'leg'+frame:working||climb||watch?action+frame:'rest';
+ const key=bridge?['bridge',s.map.biome,s.map.seed,s.map.size,v.id,angle,tilt].join('/'): [v.def,v.viking,v.norse,v.attachment,v.stones,v.onboard,v.gunners,v.spears,!!v.keep,v.townKeep,v.timber,v.townScale,v.plot,v.vineyard,v.era,p.nation,p.color,v.gear,outfitKey(v),v.gem||'',v.female,v.royalStyle,v.livery,v.wallPose,v.wallStyle,v.wallPose&&v.supplyKit,item===main&&p.court?.crown,v.riding,angle,tilt,pose,!unit&&s.w.winter,round(cam.angle*sectors/tau)].join('/');
  let pic=assets.get(key);
  if(pic){
   if(assets.size>150||memory>11000000){assets.delete(key);assets.set(key,pic)}
@@ -576,7 +578,7 @@ function sprite(s,v,cam,time,prefs){
  }
  const root=bridge?v.model:hull?vikingShip(v.livery||p.color,v.onboard,v.viking,v.gunners,v.spears):custom?modelFor(item,v.livery||p.color,false):unit?character(royalModel(item,v),v.era,p.nation,v.livery||p.color,v.gear,v.gem,v.female,trot||raider?0:undefined,raider?v.viking:undefined):
   fort?fortAsset(item,v.era,p.nation,p.color,span):building(item,v.era,p.nation,p.color,item===main?p.court?.crown?2:1:0,style?'viking-'+style:districtStyle(v,item)||imperial,v.attachment,v.stones);
- if(unit)dress(root,v)
+ if(unit){dress(root,v);if(v.wallPose)readyWall(root,v,v.livery||p.color,unitScale(items[v.def],v))}
  if(!unit&&!bridge&&!fort){
   root.scale.multiplyScalar(v.keep?6.55:item.radius*buildingScale(item)*(v.townScale||1));
   root.scale.y*=storeyHeightFactor(item,v)
@@ -615,18 +617,19 @@ function sprite(s,v,cam,time,prefs){
    }
   }
  }
+ if(v.wallPose)root.userData.wall?.(moving?frame*tau/(8*(raider?6:4)):0,action,action==='attack'?attackPhase(v,time,false,false):0)
  if(unit)root.scale.multiplyScalar(unitScale(items[v.def],v));
  pic=renderAsset(root,angle*tau/sectors,tilt/pitches,bridge?28:hull?34:raider?82:north?48:unit?64:works?32:41,v.angle||0,fort,unit,damage/3,s.w.winter,!!imperial||north&&!unit);
  if(pic){pic.k=root.scale.x;pic.yaw=angle*tau/sectors;pic.tilt=tilt/pitches}
  if(pic&&raider){
-  const cross=v.viking==='skane',tool=root.getObjectByName(cross?'stock':'tool')
+  const cross=v.viking==='skane',wallTool=root.getObjectByName('Formation weapon'),tool=wallTool||root.getObjectByName(cross?'stock':'tool')
   if(tool){
    const h=v.viking==='volur'?.82:v.viking==='maiden'?.744:v.viking==='bondi'?.93:v.viking==='knight'?(v.riding?1.49:.93):.59
-   pic.tool=tool.localToWorld(cross?new T.Vector3(.185,.062,.374):new T.Vector3(0,h,.08)).toArray()
+   pic.tool=tool.localToWorld(wallTool?new T.Vector3(0,.47,.026):cross?new T.Vector3(.185,.062,.374):new T.Vector3(0,h,.08)).toArray()
   }
  }
  if(pic&&guard){
-  const buckler=root.getObjectByName('buckler');
+  const buckler=root.getObjectByName('Formation shield')||root.getObjectByName('buckler');
   // Anchor the deflection to the shield boss even during a running strike.
   if(buckler)pic.guardAt=buckler.localToWorld(new T.Vector3(0,0,.17)).toArray();
  }
@@ -650,6 +653,16 @@ function sprite(s,v,cam,time,prefs){
   memory-=assets.get(key).cost;assets.delete(key);
  }
  memory+=cost;assets.set(key,pic);return pic;
+}
+function satchelSprite(v,focus){
+ const tier=dropTier(v),sector=round(focus.angle*24/tau),tilt=round(focus.tilt*9)
+ const key=['satchel',tier,sector,tilt].join('/')
+ if(!shapes.has(key)){
+  const pic=renderAsset(bagModel(tier),sector*tau/24,tilt/9,144,0,false,true)
+  if(shapes.size>=138)shapes.delete(shapes.keys().next().value)
+  shapes.set(key,pic)
+ }
+ return shapes.get(key)
 }
 function resource(type,id,season,biome){
  if(type==='wood')return canopy(id,season,biome)
@@ -1184,7 +1197,7 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs){
   if(v.gone||v.amount<=0||v.hidden)return;
   const unit=v.kind==='u'||v.kind==='horse',fort=v.kind==='b'&&isFort(items[v.def]);
   const b=v.kind==='b'&&!fort;
-  const r=scale*(b?footprint(items[v.def]):v.r);
+  const r=scale*(b?footprint(items[v.def]):v.kind==='drop'?sackRadius:v.r);
   const edge=v.kind==='horse'?scale*2.6:v.type==='wood'?r*5.4:fort?scale*((v.span||5.6)*.5+2):b?2*items[v.def].radius*buildingScale(items[v.def])*scale:r*2;
   let x=v.x,z=v.z,lift=0;
   if(unit){
@@ -1199,7 +1212,8 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs){
   const el={v,q,r,lift,y:q.y+lift*ct*scale-(v.kind==='bridge'?r*1.24:0)};
   const node=v.kind==='node';
   const resident=v.kind==='u'&&!v.riding&&folkRole(v)
-  if(resident)el.pic=last.villagers.draw(s,v,focus,time,x,z,scale)
+  if(v.kind==='drop')el.pic=satchelSprite(v,focus)
+  else if(resident)el.pic=last.villagers.draw(s,v,focus,time,x,z,scale)
   else if(v.kind!=='ruin'&&v.kind!=='corpse')el.pic=v.kind==='horse'?looseImage(v,focus,time):node?resource(v.type,v.id,s.w.season,s.map.biome):(fishingSprite(s,v,focus,time,(rig,...args)=>{rig.scale.multiplyScalar(unitScale(items[v.def],v));return renderAsset(rig,...args)})??sprite(s,v,focus,time,prefs));
   if(v.type==='wood')el.motion=treeMotion(v,s.w,time,ca,sa*st)
   if(el.pic?.depth&&!v.site){
@@ -1208,7 +1222,7 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs){
    el.left=q.x/scale+el.pic.x;el.top=q.y/scale+el.pic.y;
    el.z=(x*sa+z*ca)*ct+(max(.02,s.map.land(x,z))+lift)*st;
    if(fort)walls.push(el);
-   if(unit)troops.push(el);
+   if(unit||v.kind==='drop')troops.push(el);
   }
   draws.push(el);
  }
@@ -1216,6 +1230,7 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs){
  for(const v of last.spans)add(v);
  for(const v of s.nodes)if(nearby(v))add(v);
  addWild(draws,s,project,scale,focus,time,blend,renderAsset,nearby);
+ for(const v of s.drops||[])if(v.spoils?.length&&nearby(v))add(v);
  for(const v of s.things)add(v);
  for(const v of s.horses||[])if(v.hp>0&&nearby(v))add(v);
  for(const u of troops)for(const w of walls){

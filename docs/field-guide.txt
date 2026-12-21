@@ -1,5 +1,58 @@
-Empire Skirmish · Legends 2.9.0
-================================
+Empire Skirmish · Shield Wall 2.10.0
+====================================
+
+Raise a shield wall
+-------------------
+Select individual soldiers, or use Army (F) for field troops. Open
+Shield Wall (Shift + Z) on either navigation bar. Small screens show
+Shields. With no troops selected the panel uses your field army.
+
+Only foot soldiers with a standard, issued or equipped shield count.
+Equip spare shields first with Bag → Auto-fit all. Soldiers on horseback
+must dismount. Soldiers on ramparts must return to the field.
+
+Formation     Shields   Cover                    Protection   Damage
+Line             2+     Front                     20–30%       5–8%
+Canopy           6+     Front and roof            35–45%       9–11%
+Testudo         12+     Front, roof and sides     50–60%      12–15%
+
+Auto chooses the highest available tier. Spears, blades, heavy shields
+and more shield bearers raise the bonuses. Shieldless fighters can join
+the support ranks. All connected members in position share the bonuses.
+Legion, Round and Kite are visual choices with the same combat rules.
+
+Choose one of eight directions. Form here uses nearby clear ground.
+Place on map lets you pick a location on the battlefield or minimap.
+The gold arrow points forward. The dashed red line marks the exposed
+rear. Attacks from behind always use normal defence. The roof protects
+against arcing shots. Direct shots follow the same arcs as melee hits.
+
+The wall holds its position. Troops attack within reach without chasing.
+Losses and changes in equipment can force the wall into a lower tier.
+Choose Disband to release selected troops. Move or Stop also releases them.
+
+Share equipment
+---------------
+Select a soldier and open Bag (U). Choose a loose item. Remove equipment
+from a worn slot first. Select Transfer or swap and search the roster by
+name, type or number. Choose an active ally, then Give item. To exchange
+two items, choose Swap, select the return item and confirm. Both bags
+can be full. Items reserved for sale must be released before transfer.
+
+Choose Drop and confirm to leave an item at the carrier’s feet. Select
+the satchel and choose Pick up, or right-click it with a soldier. On a
+phone, select the soldier and tap the satchel. Group orders → Loot area
+also collects dropped items. A satchel stays on the map across saves.
+Check who carries each Immortal Stone before advancing to another era.
+
+Background music
+----------------
+Select Choose MP3 in Pause or Settings. On desktop you can also
+drag one MP3 onto the game. The player accepts full-length tracks.
+Choose a volume and use Loop to repeat the track. Reset restores the
+original score. The Saved indicator means the file is stored locally.
+Session only means the track must be selected again after closing the
+game. Music files stay separate from saved battles.
 
 Keep a veteran through an era change
 ------------------------------------

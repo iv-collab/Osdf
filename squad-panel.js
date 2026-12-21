@@ -17,7 +17,7 @@ const options=[
  ['stop','stop','Stop','Cancel orders and return to normal duties.']
 ]
 export const prompts={
- loot:'Loot · Choose a body or area ('+sweepRadius+' m)',
+ loot:'Loot · Choose a bag, body or area ('+sweepRadius+' m)',
  assist:'Assist · Choose a building site or damaged structure',
  gather:'Gather · Choose a resource or animal'
 }
@@ -136,8 +136,8 @@ export function markSweep(s,scene,canvas,point){
  }
  ctx.closePath();ctx.strokeStyle='#15141b99';ctx.lineWidth=3.25;ctx.stroke()
  ctx.setLineDash([6,6]);ctx.strokeStyle='#ffc777';ctx.lineWidth=1.6;ctx.stroke();ctx.setLineDash([])
- for(const v of s.things){
-  if(v.kind!=='corpse'||v.gone||!(v.spoils?.length||v.loot||v.reagents)||Math.hypot(v.x-point.x,v.z-point.z)>sweepRadius)continue
+ for(const v of s.things.concat(s.drops||[])){
+  if((v.kind!=='corpse'&&v.kind!=='drop')||v.gone||!(v.spoils?.length||v.loot||v.reagents)||Math.hypot(v.x-point.x,v.z-point.z)>sweepRadius)continue
   const t=scene.project(v.x,v.z,.68)
   ctx.beginPath();ctx.arc(t.x,t.y,11,0,Math.PI*2);ctx.stroke()
  }

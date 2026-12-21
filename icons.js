@@ -1,4 +1,5 @@
 export const I={
+shieldWall:'<g stroke="#ffda86" stroke-width="3.6"><path fill="#915221" d="M3 19l11-5 12 5v11Q26 43 14 49 3 43 3 30ZM38 19l12-5 11 5v11q0 13-11 19-12-6-12-19Z"/><path stroke-width="3" d="M12 24v14m40-14v14"/><path fill="#28405c" stroke="#25170c" stroke-width="9" d="M17 15l15-6 15 6v15q0 17-15 26-15-9-15-26Z"/><path fill="#d49638" d="M17 15l15-6 15 6v15q0 17-15 26-15-9-15-26Z"/></g><path fill="#704319" stroke="none" d="M32 13l11 5v12q0 13-11 21Z"/><path fill="#fff0b5" stroke="none" d="M32 17l3 10 7 3-7 3-3 12-3-12-7-3 7-3Z"/>',
 coal:'<path class="f" d="M8 26h48l-6 16H14zM13 26l3-9 8-2 5-6 12 4 3 6 6 1 2 6"/><path d="M21 32l1 4m20-4-1 4M23 26l5-6 8 1 5 5M8 54h48"/><circle cx="21" cy="48" r="5"/><circle cx="43" cy="48" r="5"/>',
 steamworks:'<path class="f" d="M9 53V34l15-11v11l15-11v11h16v19zM44 34l1-17h8l1 17"/><path d="M43 17h12M49 11C48 4 37 15 31 8M16 42v4m9-4v4m9-4v4m9 7V42h5v11M6 54h52"/>',
 rail:'<path class="f" d="M26 23l-3-13h18l-3 13M21 45h22l10 10H11z"/><path d="M19 10h26M13 45h38M21 25h-7v15h5m24-15h7v15h-5M27 50l-2 5m12-5 2 5"/><circle cx="32" cy="33" r="13"/><circle cx="32" cy="33" r="5" class="f"/>',

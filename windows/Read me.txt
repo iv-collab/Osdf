@@ -1,5 +1,5 @@
-EMPIRE SKIRMISH
-Windows x64   /   Version 2.9.0   /   Legends
+Empire Skirmish · Shield Wall
+Windows x64   /   Version 2.10.0
 
 PLAY
 1. Right-click the downloaded ZIP file and choose Extract All.
@@ -17,7 +17,38 @@ Choose Short on the battlefield for more map space, then Full to restore
 the extra controls. You can also choose Full or Short under Settings >
 Navigation. Both layouts use the same saves and keyboard shortcuts.
 
+SHIELD WALL
+Select at least two shield bearers on foot. Click Shield Wall or
+press Shift + Z. On a touch screen, tap Shields.
+A shield in the bag only counts once the soldier equips it. Other
+eligible foot soldiers can support the wall from behind.
+
+- Line needs 2 shields to guard against direct attacks from the front.
+- Canopy needs 6 shields and adds cover against arcing shots.
+- Testudo needs 12 shields and also guards both flanks.
+
+Face the threat and protect your rear. Mix spears, blades and heavy
+shields to improve the bonuses. The shield designs change appearance
+only. Choose Form here or Place on map, then pick clear ground.
+Bonuses start when enough soldiers are in position beside one another.
+Casualties can reduce the cover. To release the formation, select its
+members, reopen the panel and choose Disband.
+
+ARMY AND TRAINING
+Choose Army to select field troops. In Orders, choose Select entire
+army to include wall defenders. Civilians, embarked troops and your
+ruler stay outside the selection. With a keyboard, F selects field
+troops and Ctrl + A selects the entire army.
+
+Open Orders, choose Upgrade skills, then select a skill and Train all.
+Each eligible soldier spends one of their own points. Auto-fit all
+checks each selected unit's bag for upgrades without buying items.
+Auto on loot repeats the check after purchases, pickups and level-ups.
+
 ROYAL POWERS
+Open Ruler & arms before the match to choose Crown, Obsidian or
+Random. All three options use the same rules for Glory.
+
 Set Starting rank to Kingdom ruler in a new skirmish, or claim the
 crown later in Court. Select your ruler or open Court > Kingdom to use
 royal powers. While your ruler lives, Glory gives all your units and
@@ -257,10 +288,11 @@ Choose Build, select a building and tap a valid spot to place it directly.
 For a wall, tap its two endpoints or drag from start to finish.
 
 SAVES
-Use Save game in the battle menu before quitting. To upgrade from 2.8.0,
-2.7.0, 2.6.0, 2.5.0, 2.4.2, 2.4.1 or 2.4.0, close the game and extract the
-new ZIP to a fresh folder. Choose Continue on the same Windows account. This
-edition shares a local save with earlier Windows editions of Epochs of Empire.
+Use Save game in the battle menu before quitting. To upgrade from 2.9.0,
+2.8.0, 2.7.0, 2.6.0, 2.5.0, 2.4.2, 2.4.1 or 2.4.0, close the game and
+extract the new ZIP to a fresh folder. Choose Continue on the same Windows
+account. This edition shares a local save with earlier Windows editions
+of Epochs of Empire.
 You can move the game folder without moving the save.
 
 %LOCALAPPDATA%\Epochs of Empire\WebView
@@ -283,3 +315,13 @@ CREDITS
 The distribution includes Microsoft's WebView2 SDK components. License and
 third-party notices are in the Notices folder. Game library and font credits
 are included in the game data.
+
+FIELD BAGS
+Open Bag and select a loose item. Choose Transfer or swap to give it to
+an active ally or swap two items, even with full bags. Drop leaves an
+item in a satchel. Select the satchel and choose Pick up to recover it.
+
+BACKGROUND MUSIC
+Select Choose MP3 in Pause or Settings, then pick a local track.
+Use Loop to repeat the music. Reset restores the original score.
+Your track stays on this device when storage is available.

@@ -25,7 +25,7 @@ const metal=x=>x?.plus>0?gold:x?.quality>=2?0xe9b560:0xb1c3da
 const cloth=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x242121,shininess:22})
 // A single geometry per articulated joint. All colours are baked into
 // vertices so the software sprite renderer sees the very same fittings.
-function casting(){
+export function casting(){
  const vertices=[],colors=[]
  function triangle(c,a,b,d,shade=1){
   vertices.push(...a,...b,...d)
@@ -267,7 +267,7 @@ export function dress(model,u,detail=false){
   return mesh
  }
  const mounted=!!u.riding,shieldKey=worn.offhand?.key
- if(Object.hasOwn(patterns,shieldKey)){
+ if((detail||!u.wallPose||u.wallPose==='support')&&Object.hasOwn(patterns,shieldKey)){
   const grip=fittings.find(b=>['buckler','Shield','Lambda aspis'].includes(b.name))
   const shield=shieldMesh(shieldKey,detail)
   if(grip){

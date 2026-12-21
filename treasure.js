@@ -1,6 +1,6 @@
 import {isStone} from './stones.js'
 import {catalogue,traits,supply,salvageMats,gearWeight,rollLegend} from './stock.js'
-import {items} from './world.js'
+import {items,dist} from './world.js'
 
 // Personal possessions are separate from a worker's current resource load.
 export function canPack(u){
@@ -61,6 +61,12 @@ export function grantStone(s,p,u,key='immortal'){
  return where
 }
 export function setupPacks(s){
+ // Ground bags are saved with the match, but are not troops, casualties,
+ // obstacles or sources of disease. Only the transient index needs rebuilding.
+ for(const drop of s.drops??=[]){
+  s.index.set(drop.id,drop)
+  s.lastDropId=Math.min(s.lastDropId||0,drop.id)
+ }
  const p=s.players[0]
  if(!p)return
  if(!p.forge)supply(p,{dust:18,shard:8,energy:3,flame:0,essence:1,spark:0})
@@ -120,6 +126,73 @@ export function gainXP(u,amount){
  if(up&&u.autoEquip)autoFit(u)
  return up
 }
+
+// Field handoffs use the same reach as the shared vault. The receiving
+// player must own both live carriers, not just an old selection of their IDs.
+export function activeCarrier(s,p,u){
+ return !!(p?.id===0&&s.players[p.id]===p&&!p.dead&&!p.split&&!s.result&&
+  canPack(u)&&u.team===p.id&&s.index.get(u.id)===u&&u.hp>0&&!u.dead&&
+  !u.hidden&&!u.embarked&&!u.post&&!u.wallAt&&!(u.lift>0)&&!u.fall&&!u.up)
+}
+const inactive='Choose an active carrier in the field.'
+const reserved='Cancel the sale at the Arms Exchange first.'
+function bagItem(u,id){
+ if(!Number.isSafeInteger(id)||id<=0)return {error:'Choose an item in the bag.'}
+ const index=u.bag?.findIndex(t=>t.id===id)??-1
+ if(index<0)return {error:'Item no longer in the bag.'}
+ if(u.tradeOrder?.mode==='sell'&&u.tradeOrder.id===id)return {error:reserved}
+ return {index,item:u.bag[index]}
+}
+function releaseStone(u,id){
+ // The bearer loses the effect, but both cooldowns keep running.
+ if(u.stoneCast?.id===id)delete u.stoneCast
+}
+export function transferItem(s,p,u,id,recipient,swapId=null){
+ if(!activeCarrier(s,p,u)||!activeCarrier(s,p,recipient))return inactive
+ if(u===recipient)return 'Choose a different carrier.'
+ const from=bagItem(u,id)
+ if(from.error)return from.error
+ const back=swapId===null?null:bagItem(recipient,swapId)
+ if(back?.error)return back.error
+ if(!back&&(recipient.bag?.length||0)>=bagSize(recipient))return 'Their bag is full. Choose an item to swap.'
+ // Check both sides before changing either. An exchange reuses the two
+ // occupied slots, even when both bags are completely full.
+ releaseStone(u,id)
+ if(back){
+  releaseStone(recipient,swapId)
+  u.bag[from.index]=back.item
+  recipient.bag[back.index]=from.item
+  if(u.autoEquip)autoFit(u)
+ }else{
+  u.bag.splice(from.index,1)
+  ;(recipient.bag??=[]).push(from.item)
+ }
+ if(recipient.autoEquip)autoFit(recipient)
+ return ''
+}
+
+export const isGroundDrop=v=>v?.kind==='drop'
+export const pickupRange=1.3
+export function dropItem(s,p,u,id){
+ if(!activeCarrier(s,p,u)||!Number.isFinite(u.x)||!Number.isFinite(u.z))return inactive
+ const from=bagItem(u,id)
+ if(from.error)return from.error
+ const drops=s.drops??=[]
+ let drop=drops.find(v=>v.team===p.id&&!v.gone&&dist(v,u)<=.35)
+ if(!drop){
+  // Use a separate ID sequence. Repeated pickups cannot reroll the next
+  // recruit's identity, battle loot or any other simulation outcome.
+  const dropId=s.lastDropId=(s.lastDropId||0)-1
+  drop={kind:'drop',id:dropId,team:p.id,x:u.x,z:u.z,r:.18,hp:0,at:s.time,spoils:[]}
+  drops.push(drop)
+  s.index.set(drop.id,drop)
+ }
+ releaseStone(u,id)
+ u.bag.splice(from.index,1)
+ drop.spoils.push(from.item)
+ return ''
+}
+
 // Loot uses its own deterministic rolls so picking it up never changes map RNG.
 export function makeLoot(s,v){
  if(v.spoils)return
@@ -147,18 +220,28 @@ export function makeLoot(s,v){
  }
 }
 export function recoverLoot(s,p,u,v){
- if(!canPack(u)||!v||v.gone||v.kind!=='corpse')return ''
- if(!v.spoils&&v.loot)makeLoot(s,v)
- const gold=v.loot||0,share=p.court?Math.floor(gold/4):0
+ const drop=isGroundDrop(v)
+ if(!canPack(u)||!v||v.gone||!drop&&v.kind!=='corpse')return ''
+ if(drop){
+  if(!activeCarrier(s,p,u)||v.team!==p.id||s.index.get(v.id)!==v||
+    !s.drops?.includes(v)||!(dist(u,v)<=pickupRange))return ''
+ }else if(!v.spoils&&v.loot)makeLoot(s,v)
+ const gold=drop?0:v.loot||0,share=p.court?Math.floor(gold/4):0
  if(gold){p.stock.gold+=gold-share;if(share)p.court.purse+=share;v.loot=0}
  const bag=u.bag??=[],pile=v.spoils||[]
  if(u.autoEquip&&bag.length>=bagSize(u))autoFit(u)
  const n=Math.max(0,Math.min(pile.length,bagSize(u)-bag.length))
  bag.push(...pile.splice(0,n))
- const up=gainXP(u,(gold?8:0)+n*3)
+ // Recovering one's own possessions must never farm experience or resources.
+ if(drop&&!pile.length){
+  v.gone=true
+  s.index.delete(v.id)
+  s.drops.splice(s.drops.indexOf(v),1)
+ }
+ const up=!drop&&gainXP(u,(gold?8:0)+n*3)
  if(u.autoEquip&&n&&!up)autoFit(u)
  const msg=[]
- if(v.reagents){
+ if(!drop&&v.reagents){
    supply(p,v.reagents)
    msg.push(v.reagents.flame?'Vital Flame + materials':'Forge materials')
    delete v.reagents
@@ -190,6 +273,7 @@ export function locate(p,u,id){
 // Validate against the live owner and actual item ID. No resources are spent
 // before capacity, slot, level and material checks have succeeded.
 export function transact(s,p,u,verb,id){
+ if(verb==='drop')return dropItem(s,p,u,id)
  if(!canPack(u)||u.hp<=0||u.team!==p.id||s.index.get(u.id)!==u)return 'Choose a living soldier or worker.'
  const bag=u.bag??=[],worn=u.worn??={},vault=p.vault
  const full=bag.length>=bagSize(u),noRoom='Bag full · Store an item in the vault.'
@@ -213,7 +297,7 @@ export function transact(s,p,u,verb,id){
  case 'store':
   if(where==='vault')return 'Already stored.'
   if(vault.length>=vaultSize(p))return 'Vault full · Build a storehouse for 24 slots.'
-  if(item.id===u.stoneCast?.id)delete u.stoneCast
+  releaseStone(u,item.id)
   remove();vault.push(item);break
  case 'take':
   if(where!=='vault')return 'Choose an item in the vault.'

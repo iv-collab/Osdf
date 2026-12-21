@@ -1,3 +1,5 @@
+import {deployWall,leaveShieldWall,updateWalls,wallGuard} from './shield-wall.js'
+export {breakWall} from './shield-wall.js'
 import {advanceService} from './lifespan.js'
 import {royalGlory,invoke,aegis} from './glory.js'
 import {settleOrder} from './smith.js'
@@ -5,7 +7,7 @@ import {protection,matchup,attackTiming,reachOf} from './combat.js'
 import {tradeBonus} from './trades.js'
 import {issue,partyTick,advanceParties} from './squad-orders.js'
 import {setupSites,advanceSite,attackOmen,omenHit,uncoverSite,overlapsSite,clearSalvage} from './sanctums.js'
-import {canPack,setupPacks,gainXP,makeLoot,recoverLoot,packLevel} from './treasure.js'
+import {canPack,setupPacks,gainXP,makeLoot,recoverLoot,packLevel,isGroundDrop,activeCarrier,pickupRange} from './treasure.js'
 import {packStats} from './gear-bonus.js'
 import {infusion,armamentDamage,applyInfusion} from './elements.js'
 import {rule,missingBuilding,trainingRate} from './building-rules.js'
@@ -582,6 +584,7 @@ function complete(s,p,b){
  recount(s)
 }
 function task(u,kind,target){
+ if(u.wallOrder)leaveShieldWall(u)
  delete u.tradeOrder
  if(u.detail){delete u.detail;delete u.detailDistance;delete u.detailAt;delete u.skipped}
  if(u.windTarget&&target?.id!==u.windTarget)cancelSwing(u)
@@ -606,12 +609,18 @@ export function openShop(s,p,v){
 export function squadOrder(s,units,kind,target){
  return issue(s,units,kind,target,order,task,message)
 }
+export function formWall(s,group,draft={},point){
+ return deployWall(s,group,draft,point,order)
+}
 export function order(s,units,t,attackMove=false,visit=false){
+ const collecting=isGroundDrop(t)
+ if(collecting&&(t.gone||t.team!==0||s.index.get(t.id)!==t))return
  let n=units.length
  const slots=n>1&&t&&units[0]?.team===0?arrange(s,units,t):null
  if(isReady(t)&&units.some(v=>v&&v.team===t.team&&foot(v)))manWall(s,units.filter(v=>v&&v.team===t.team),t)
  units.forEach((v,j)=>{
  if(!v||v.hp<=0||v.up&&v.kind==='u')return
+ if(collecting&&!activeCarrier(s,s.players[0],v))return
  delete v.tradeOrder
  if(s.shopArrivals?.length)s.shopArrivals=s.shopArrivals.filter(a=>a.buyer!==v.id)
  if(v.kind==='b'){v.rally=t&&{x:t.x,z:t.z};return}
@@ -638,7 +647,7 @@ export function order(s,units,t,attackMove=false,visit=false){
   if(v.pack&&(v.job!==t.type||v.job==='food'&&(v.cargo||null)!==(t.species||null)||v.pack>=carryLimit(s.players[v.team],v))){unload(s,v,t);return}
   task(v,'gather',t);v.job=t.type;return
  }
- if(t.kind==='corpse'){if(!canPack(v)||t.gone)return;task(v,i.civ?'bury':'loot',t);return}
+ if(collecting||t.kind==='corpse'){if(!canPack(v)||t.gone)return;task(v,!collecting&&i.civ?'bury':'loot',t);return}
  // A worker sent by the repair or fire crew control still repairs the shop.
  if(!v.team&&!attackMove&&openShop(s,s.players[0],t)&&shopper(s,s.players[0],v)&&(visit||!i.civ||t.hp>=t.max&&!t.burn)){
   task(v,'visit',t);v.recoverUntil=0;v.shopDistance=dist(v,t);v.shopSince=s.time
@@ -839,6 +848,7 @@ function experience(s,u,n){
 }
 function destroy(s,v,byUnit){
  if(v.dead)return
+ if(v.wallOrder)leaveShieldWall(v)
  if(v.kind==='u'){delete v.omen;delete v.vigil;delete v.venom;releaseHorse(s,v);if(v.onboard)sinkShip(s,v,byUnit,message)}
  if(isFort(items[v.def])&&v.kind==='b'&&!v.site){
  for(let q of s.things)if(q.kind==='u'&&q.hp>0&&(q.post===v.id||q.wallAt===v.id)){
@@ -940,7 +950,7 @@ function launch(s,u,v,damage,extra={}){
  const a={source:u.id,end:v?.id,team:u.team,victimTeam:v?.team,gem:u.gem,
    x,z,y:u.kind==='b'?4:(u.riding?2.1:1.4)+(u.lift||0),tx:v?.x,tz:v?.z,
    ty:(v?.lift||0)+(v?.kind==='b'?1.9:v?.riding?1.69:1),
-   ranged:true,t:s.time,duration,relic:attackOmen(u,s.time),...infusion(u),...extra,hitPower:damage,pending:!!v}
+   ranged:true,wallPower:u.wallDamage,t:s.time,duration,relic:attackOmen(u,s.time),...infusion(u),...extra,hitPower:damage,pending:!!v}
  s.fx.push(a)
  return a
 }
@@ -997,7 +1007,7 @@ function attack(s,p,u,dt){
  const j=items[v.def]
  let reach=reachOf(u,p,s.w,Math.sign(v.x-u.x))
  if(norse(p)&&p.mods.forester&&v.kind==='b'&&!ranged&&foot(u))reach+=1
- if((u.post||u.task==='hold')&&hit(u,v)>reach){u.enemy=0;return}
+ if((u.post||u.task==='hold'||u.task==='brace')&&hit(u,v)>reach){u.enemy=0;return}
  if(hit(u,v)>reach){
  if(u.kind==='b'||u.enemy&&hit(u,v)>Math.max(14,reach+2)*(i.ship&&p.mods.sunstones?1.5:1)){u.enemy=0;return}
  if(u.kind==='u'&&(u.viking||norse(p))&&!ranged)charge(s,u,hit(u,v))
@@ -1008,7 +1018,7 @@ function attack(s,p,u,dt){
  let wall=contactBlocker(s,u,v)
  if(wall&&wall!==v){if(canFight(s,u,wall))u.enemy=wall.id;else u.enemy=0;return}
  }
- if(u.kind==='u')u.angle=Math.atan2(v.x-u.x,v.z-u.z)
+ if(u.kind==='u'&&!u.wallOrder)u.angle=Math.atan2(v.x-u.x,v.z-u.z)
  u.action='attack'
  if(u.windTarget&&u.windTarget!==v.id)cancelSwing(u)
  if(!u.windTarget){
@@ -1122,14 +1132,15 @@ function strike(s,u,v,n,shot){
  // Resolve the two reigns once per impact, including volleys, explosive ships,
  // siege splash and tower shots. Weather, illness and lava are not strikes.
  if(v.kind==='u'&&aegis(s,s.players[v.team]))return
- n*=1+royalGlory(s,s.players[u.team])
+ const wallPower=shot?.ranged?shot.wallPower:u.wallDamage
+ n*=(1+royalGlory(s,s.players[u.team]))*(1+(wallPower||0)/100)
  if(v.kind==='u'){
   v.hitFrom=Math.atan2(u.x-v.x,u.z-v.z)
   v.struck=s.time
   v.hitForce=clamp(n/v.max*4,.3,1)
  }
  const defended=tradeBonus(s.players[v.team],v,'defense')*shieldWall(s,v,n)*(v.ward>s.time?.65:1)*(1-packStats(v,s.time,s).guard)
- const damage=(shot?.element==='spirit'?defended+(n-defended)*shot.conversion:defended)*(1-royalGlory(s,s.players[v.team]))
+ const damage=(shot?.element==='spirit'?defended+(n-defended)*shot.conversion:defended)*(1-royalGlory(s,s.players[v.team]))*(1-wallGuard(v,u,shot))
  const dealt=Math.min(v.riding?v.horseHp:v.hp,damage)
  hurt(s,v,damage);v.hurt=s.time+.35
  applyInfusion(s,u,v,shot,dealt)
@@ -1193,8 +1204,23 @@ function unitTick(s,u,p,i,dt){
  recount(s)
  }
  }
+ // A formation has a fixed bearing. A rear attacker must not rotate
+ // the formation by drawing an automatic counterattack.
+ if(u.task==='brace'){
+  if(!u.goal||!u.wallOrder){task(u,'idle');return}
+  if(u.wallAtSlot&&dist(u,u.goal)>.21)u.wallAtSlot=false
+  if(!u.wallAtSlot){
+   u.enemy=0
+   const goal=u.goal
+   walk(s,p,u,goal,dt,.07)
+   if(dist(u,goal)>.1)return
+   u.x=goal.x;u.z=goal.z;u.wallAtSlot=true;u.action='idle'
+   s.paths.delete(u.id)
+  }
+  u.angle=u.goal.face
+ }
  // Hold is distinct from Stop. Units defend in place and never pursue.
- if(u.task==='hold'&&u.atk>0&&!u.enemy&&(s.tick+u.id)%5===0){
+ if((u.task==='hold'||u.task==='brace')&&u.atk>0&&!u.enemy&&(s.tick+u.id)%5===0){
   const threat=near(u,s.things,t=>t.hp>0&&t.kind==='u'&&canFight(s,u,t)&&hit(u,t)<=reachOf(u,p,s.w,Math.sign(t.x-u.x)))
   if(threat)u.enemy=threat.id
  }
@@ -1233,13 +1259,13 @@ function unitTick(s,u,p,i,dt){
   partyTick(s,p,u,v,dt,walk,recoverLoot,message)
   break
  case 'loot':case 'bury':
- if(!v||v.gone){task(u,'idle');break}
- if(walk(s,p,u,v,dt,1.3)){
+ if(!v||v.gone){s.paths.delete(u.id);task(u,'idle');break}
+ if(walk(s,p,u,v,dt,pickupRange)){
  if(canPack(u)){
   const receipt=recoverLoot(s,p,u,v)
   u.lootUntil=s.time+.85;u.angle=Math.atan2(v.x-u.x,v.z-u.z)
   if(!p.id&&receipt)message(s,receipt)
-  if(u.task==='bury'&&!v.spoils?.length){v.gone=true;p.stock.faith+=8;u.sick=0;u.exposure=null}
+  if(u.task==='bury'&&v.kind==='corpse'&&!v.spoils?.length){v.gone=true;p.stock.faith+=8;u.sick=0;u.exposure=null}
  }
  task(u,'idle')
  }break
@@ -1441,6 +1467,7 @@ export function step(s){
  if(!(s.tick%10))upkeep(s)
  if(s.map.volcano)volcanicActivity(s)
  advanceParties(s,task,message)
+ updateWalls(s)
  for(let u of s.things)if(u.hp>0&&!s.players[u.team].dead){
   unitTick(s,u,s.players[u.team],items[u.def],.1)
   if(u.kind==='u'&&u.hp>0)advanceSite(s,u,destroy,message)

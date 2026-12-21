@@ -1,7 +1,7 @@
 // Group dispatch keeps each unit's ordinary movement and inventory rules.
 // A party contains IDs only. Saving in transit preserves claims and targets.
 import {items,dist} from './world.js'
-import {canPack,bagSize} from './treasure.js'
+import {canPack,bagSize,isGroundDrop,pickupRange,activeCarrier} from './treasure.js'
 import {canFight} from './alliance.js'
 
 export const sweepRadius=16
@@ -12,7 +12,8 @@ const medic=u=>field(u)&&items[u.def].title==='Medic'
 const carrier=u=>field(u)&&canPack(u)
 const room=u=>bagSize(u)-(u.bag?.length||0)
 const wounded=(s,u)=>u?.kind==='u'&&u.team===0&&u.hp>0&&!u.hidden&&!u.embarked&&canPack(u)&&(u.hp<u.max||u.sick>s.time||u.exposure)
-const fallen=u=>u?.kind==='corpse'&&!u.gone&&(u.loot>0||u.reagents||u.spoils?.length)
+const lootable=u=>u&&!u.gone&&(isGroundDrop(u)?u.team===0&&u.spoils?.length:
+ u.kind==='corpse'&&(u.loot>0||u.reagents||u.spoils?.length))
 const canLift=(u,v)=>v.loot>0||v.reagents||room(u)>0
 const jobs={
  move:available, stop:available, hold:field, attack:u=>available(u)&&u.atk>0,
@@ -28,7 +29,8 @@ export const missingRole={
  gather:'Select workers or builders',assist:'Select workers or builders',
  healGroup:'Select a medic and at least one wounded companion'
 }
-const hasJob=(s,u,v,healing)=>healing?u!==v&&wounded(s,v):fallen(v)&&canLift(u,v)
+const hasJob=(s,u,v,healing)=>healing?u!==v&&wounded(s,v):
+ lootable(v)&&canLift(u,v)&&(!isGroundDrop(v)||activeCarrier(s,s.players[0],u))
 function release(s,u){
  u.target=0;u.progress=0
  s.paths.delete(u.id)
@@ -37,7 +39,7 @@ function assign(s,run,task,message){
  const healing=run.job==='treat'
  const ids=run.units.map(id=>s.index.get(id)).filter(u=>field(u)&&u.task===run.job&&u.detail===run.id)
  if(!ids.length)return false
- const sites=run.sites.map(id=>s.index.get(id)).filter(v=>healing?wounded(s,v):fallen(v))
+ const sites=run.sites.map(id=>s.index.get(id)).filter(v=>healing?wounded(s,v):lootable(v))
  const claimed=new Set()
  for(const u of ids){
   const v=s.index.get(u.target)
@@ -54,7 +56,7 @@ function assign(s,run,task,message){
   }
   claimed.add(v.id)
  }
- // Reserve one visitor per target. If a body has more items than a bag
+ // Reserve one visitor per target. If a site has more items than a bag
  // can hold, another collector gets the rest on the following pass.
  const waiting=ids.filter(u=>!u.target)
  function assignOne(v){
@@ -93,7 +95,7 @@ function party(s,crew,sites,healing,task,order,message){
  ;(s.parties??=[]).push(run)
  assign(s,run,task,message)
  return {count:crew.length,note:healing?'Treating '+sites.length+(sites.length===1?' companion':' companions'):
-  'Searching '+sites.length+(sites.length===1?' body':' bodies')+' · '+crew.length+' collecting'}
+  'Searching '+sites.length+(sites.length===1?' site':' sites')+' · '+crew.length+' collecting'}
 }
 export function issue(s,selection,kind,t,order,task,message){
  const group=[...new Set(selection)].filter(u=>u&&s.index.get(u.id)===u)
@@ -104,10 +106,10 @@ export function issue(s,selection,kind,t,order,task,message){
  if(t?.id&&s.index.get(t.id)!==t)return fail('Target no longer available')
  if(kind==='move')t={x:t.x,z:t.z}
  if(kind==='loot'){
-  const sites=s.things.filter(v=>fallen(v)&&dist(t,v)<=sweepRadius)
+  const sites=s.things.concat(s.drops||[]).filter(v=>lootable(v)&&dist(t,v)<=sweepRadius)
    .sort((a,b)=>dist(t,a)-dist(t,b)||a.id-b.id)
   if(!sites.length)return fail('No loot within '+sweepRadius+' m · Choose another spot')
-  const needed=crew.filter(u=>sites.some(v=>canLift(u,v)))
+  const needed=crew.filter(u=>sites.some(v=>hasJob(s,u,v,false)))
   if(!needed.length)return fail('Bags full · Move items into the vault')
   return party(s,needed,sites,false,task,order,message)
  }
@@ -135,7 +137,7 @@ export function partyTick(s,p,u,v,dt,walk,recoverLoot,message){
  if(!v)return
  if(!hasJob(s,u,v,healing)){release(s,u);return}
  if(!healing&&u.lootUntil>s.time){u.action='work';return}
- if(!walk(s,p,u,v,dt,healing?4:1.3))return
+ if(!walk(s,p,u,v,dt,healing?4:pickupRange))return
  u.angle=Math.atan2(v.x-u.x,v.z-u.z)
  u.action='work'
  // The existing medical aura heals and cures illness. This order brings a

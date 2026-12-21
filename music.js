@@ -2,14 +2,23 @@
 // PCM, put it in a save, or pass a user-provided URL to a media element.
 let level='soft', active=false, hidden=false, ctx, master, synth
 let chosen, bundled, revision=0, changed=false, blocked=false, restoring=false
+let loop=true,checking=false
 const current=()=>chosen||bundled
 const audible=()=>ctx&&active&&!hidden&&!document.hidden&&level!=='0'
 export const useScore=()=>!!(audible()&&!current())
 const signal=()=>document.dispatchEvent(new Event('musicchange'))
+const gains={0:[0,0],quiet:[.055,.18],soft:[.14,.46],normal:[.29,.9],loud:[.48,1.4]}
+function title(name){
+ const base=name.replace(/\.mp3$/i,'').replace(/\s*\[[\w-]{11}\]$/,'').trim()
+ if(/^Fellborn\s*[-–—]\s*Epic Medieval Fantasy Music OST\b/i.test(base))return 'Fellborn'
+ return base||'Local MP3'
+}
 export function musicInfo(){
  const track=current()
- return {name:track?.name||'Original score',custom:!!chosen,bundled:!!bundled,
-  persistent:!!track?.persistent,level}
+ return {name:track?.name||'Original score',title:track?title(track.name):'Instrumental score',
+  custom:!!chosen,bundled:!!bundled,persistent:!!track?.persistent,saving:!!track?.saving,
+  duration:track?.audio.duration,checking,loop,level,blocked,
+  playing:!!(audible()&&ctx.state==='running'&&(!track||!track.audio.paused))}
 }
 function fade(param,value,time,delay=0){
  const t=ctx.currentTime
@@ -21,12 +30,13 @@ function fade(param,value,time,delay=0){
 }
 function dispose(track){
  clearTimeout(track.halt)
- track.audio.onerror=null
- track.audio.pause()
+ const a=track.audio
+ a.onerror=a.onplaying=a.onpause=a.onended=null
+ a.pause()
  track.source?.disconnect()
  track.gain?.disconnect()
- track.audio.removeAttribute('src')
- track.audio.load()
+ a.removeAttribute('src')
+ a.load()
  if(track.url)URL.revokeObjectURL(track.url)
 }
 function quiet(track,drop=false,immediate=false){
@@ -49,9 +59,10 @@ function failed(track){
  sync();signal()
 }
 function sync(){
+ blocked=false
  if(!ctx)return
- const track=current(),on=audible(),soft=level==='soft'
- fade(synth.gain,useScore()?(soft?.46:.9):0,useScore()?.42:.12,useScore()?.15:0)
+ const track=current(),on=audible(),[songGain,scoreGain]=gains[level]
+ fade(synth.gain,useScore()?scoreGain:0,useScore()?.42:.12,useScore()?.15:0)
  if(!track)return
  if(!on){quiet(track,false,hidden||document.hidden);return}
  clearTimeout(track.halt)
@@ -63,26 +74,40 @@ function sync(){
    track.source.connect(track.gain)
    track.gain.connect(master)
    track.audio.onerror=()=>failed(track)
+   track.audio.onplaying=track.audio.onpause=track.audio.onended=signal
   }
+  track.audio.loop=loop
   const starting=track.audio.paused
-  fade(track.gain.gain,soft?.14:.29,.55,starting?.15:0)
-  blocked=false
-  if(starting)track.audio.play()?.catch(e=>{
+  fade(track.gain.gain,songGain,.55,starting?.15:0)
+  if(starting&&!track.audio.ended)track.audio.play()?.catch(e=>{
    if(current()!==track||!audible()||e.name==='AbortError')return
-   if(e.name==='NotAllowedError')blocked=true
+   if(e.name==='NotAllowedError'){blocked=true;signal()}
    else failed(track)
   })
  }catch{failed(track)}
 }
 export function attachMusic(context,destination,score){
  ctx=context;master=destination;synth=score
+ ctx.addEventListener('statechange',signal)
 }
 export function musicEnabled(on){
- active=on;sync()
+ active=on;sync();signal()
 }
 export function setMusicLevel(value){
- level=String(value)==='0'?'0':value==='normal'?'normal':'soft'
- sync()
+ level=Object.prototype.hasOwnProperty.call(gains,value)?String(value):'soft'
+ sync();signal()
+}
+export function setMusicLoop(on){
+ loop=!!on
+ const track=current()
+ if(track)track.audio.loop=loop
+ signal()
+}
+export function playMusic(){
+ const a=current()?.audio
+ if(a?.ended)a.currentTime=0
+ if(ctx?.state==='suspended')ctx.resume().catch(()=>{})
+ sync();signal()
 }
 function visibility(away){
  hidden=away
@@ -90,7 +115,10 @@ function visibility(away){
  if(away){sync();ctx.suspend().catch(()=>{})}
  else{ctx.resume().catch(()=>{});sync()}
 }
-function retry(){
+function retry(e){
+ // A direct Play gesture is handled by the player. Keep its intent intact
+ // until click, even when the browser unblocks audio on pointerdown.
+ if(e.target?.closest?.('#trackToggle'))return
  if(!active||!ctx||hidden||document.hidden)return
  if(ctx.state!=='running')ctx.resume().catch(()=>{})
  if(blocked)sync()
@@ -116,30 +144,32 @@ function store(op,value){
   }
  })
 }
+// A tag or readable metadata alone does not mean the browser can decode a
+// frame. Keep the existing music playing until the candidate reaches canplay.
 function player(src,name,persistent,url){
- const audio=new Audio()
- audio.loop=true
- audio.preload='metadata'
- audio.src=src
- return {name,persistent,audio,url}
+ const audio=new Audio(),track={name,persistent,audio,url}
+ return new Promise((resolve,reject)=>{
+  const finish=valid=>{
+   clearTimeout(timeout)
+   audio.oncanplay=audio.onerror=null
+   if(valid)resolve(track)
+   else {dispose(track);reject()}
+  }
+  const timeout=setTimeout(()=>finish(false),30000)
+  audio.onerror=()=>finish(false)
+  audio.oncanplay=()=>finish(true)
+  audio.loop=loop
+  audio.preload='auto'
+  audio.src=src
+  audio.load()
+ })
 }
 async function testFile(blob,name){
  if(!(blob instanceof Blob)||blob.size<4)throw Error()
  const head=new Uint8Array(await blob.slice(0,3).arrayBuffer())
  if(!(head[0]===73&&head[1]===68&&head[2]===51)&&!(head[0]===255&&(head[1]&224)===224))throw Error()
  const url=URL.createObjectURL(blob)
- const track=player(url,name,false,url)
- return new Promise((resolve,reject)=>{
-  const finish=valid=>{
-   clearTimeout(timeout)
-   track.audio.onloadedmetadata=track.audio.onerror=null
-   if(valid)resolve(track)
-   else {dispose(track);reject()}
-  }
-  const timeout=setTimeout(()=>finish(false),18000)
-  track.audio.onerror=()=>finish(false)
-  track.audio.onloadedmetadata=()=>finish(true)
- })
+ return player(url,name,false,url)
 }
 function switchTrack(track){
  if(chosen)quiet(chosen,true)
@@ -150,26 +180,37 @@ function switchTrack(track){
 export async function chooseMusic(file){
  if(!(file instanceof Blob)||(!/\.mp3$/i.test(file.name)&&file.type!=='audio/mpeg'))return 'Choose an MP3 file.'
  const id=++revision,name=file.name||'Local MP3'
- const blob=file.slice(0,file.size,'audio/mpeg')
- let track
- try{track=await testFile(blob,name)}catch{return 'This MP3 could not be played. Try another file.'}
- if(id!==revision){dispose(track);return ''}
- changed=true
- switchTrack(track)
+ checking=true;signal()
+ let track,blob=file.slice(0,file.size,'audio/mpeg')
  try{
-  // A file-backed URL can disappear when the native picker closes. Snapshot
-  // its compressed bytes as a browser-owned Blob without allocating a giant
-  // JS array or converting it into a base64 string.
-  const snapshot=await new Response(blob.stream(),{headers:{'Content-Type':'audio/mpeg'}}).blob()
+  // Stream compressed bytes to a browser-owned Blob so the picker can
+  // release its file handle. Playback and IndexedDB share this snapshot.
+  if(blob.stream)try{
+   blob=await new Response(blob.stream(),{headers:{'Content-Type':'audio/mpeg'}}).blob()
+  }catch{/* Direct playback still works on older WebViews. */}
   if(id!==revision)return ''
-  await store('write',{blob:snapshot,name})
-  if(track!==chosen)return ''
-  track.persistent=true;signal()
-  return 'Music saved on this device.'
- }catch{return 'Music set for this session. Device storage unavailable.'}
+  track=await testFile(blob,name)
+ }catch{
+  if(id!==revision)return ''
+  checking=false;signal()
+  return 'This MP3 could not be played. Try another file.'
+ }
+ if(id!==revision){dispose(track);return ''}
+ checking=false;changed=true
+ track.saving=true
+ switchTrack(track)
+ if(track!==chosen)return 'This MP3 could not be played. Try another file.'
+ try{
+  await store('write',{blob,name})
+  track.persistent=true
+ }catch{/* Keep a session-only track if storage is unavailable or full. */}
+ track.saving=false
+ if(track!==chosen)return ''
+ signal()
+ return track.persistent?'Music saved on this device.':'Music set for this session. Device storage unavailable.'
 }
 export async function clearMusic(){
- changed=true
+ changed=true;checking=false
  const id=++revision
  switchTrack(null)
  try{await store('clear')}catch{return 'Track cleared for this session. Device storage unavailable.'}
@@ -180,8 +221,10 @@ async function restore(){
  restoring=true
  const src=document.querySelector('#themeTrack')?.textContent?.trim()
  if(src?.startsWith('data:audio/mpeg;base64,')){
-  bundled=player(src,'Game soundtrack',true)
-  if(!chosen){sync();signal()}
+  player(src,'Game soundtrack',true).then(track=>{
+   bundled=track
+   if(!chosen){sync();signal()}
+  }).catch(()=>{})
  }
  try{
   const saved=await store('read')

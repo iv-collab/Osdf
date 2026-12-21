@@ -3,7 +3,7 @@ import {isStone,stoneWait,stones,awaken,activeStone} from './stones.js'
 import {ages,immortal} from './lifespan.js'
 import {royalGlory} from './glory.js'
 import {elements} from './elements.js'
-import {canPack,packLevel,packXP,xpSteps,bagSize,vaultSize,grades,ink,slots,wares,stockList,boostNames,effects,locate,transact,temperCost,autoFit,crystals,salvageYield} from './treasure.js'
+import {canPack,packLevel,packXP,xpSteps,bagSize,vaultSize,grades,ink,slots,wares,stockList,boostNames,effects,locate,transact,temperCost,autoFit,crystals,salvageYield,activeCarrier,dropItem,transferItem} from './treasure.js'
 import {catalogue,gearWeight} from './stock.js'
 import {orderTrade,offer,askPrice,sellPrice,tradeShop,inReach} from './smith.js'
 import {dist} from './world.js'
@@ -31,6 +31,117 @@ const auraInfo=a=>a?'Allies within 5 m · '+(a.kind==='guard'?'−'+a.power+'% d
 const quote=(u,t,p)=>price('gold',askPrice(u,t.key,p))+(wares[t.key].food?' + '+wares[t.key].food+' food':'')
 const results={store:'Stored in vault',remove:'Returned to bag',take:'Moved to bag',equip:'Equipped',buy:'Purchased',sell:'Sold',salvage:'Crystals sent to vault · Forge materials recovered',use:'Draught used',temper:'Item upgraded'}
 const stat=(icon,label,v)=>'<span>'+ico(icon)+'<b>'+v+'</b><small>'+label+'</small></span>'
+const saleLocked=(v,t)=>v.tradeOrder?.mode==='sell'&&v.tradeOrder.id===t.id
+const passIcon='<svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><path stroke-width="4" d="M7 20H55L42 7M57 44H9L22 57"/></svg>'
+const dropIcon='<svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><path stroke-width="4" d="M32 6V43M16 28L32 44L48 28M8 41V55H56V41"/></svg>'
+
+// Only a confirmed action moves an item. Keep the actual IDs across list
+// filters, and let the simulation validate both carriers and their bags.
+function passItem({drawer,s,p,u,units,pic,display,item,drop,done}){
+ const panel=document.createElement('dialog')
+ panel.className='ho-pass'+(drop?' ho-drop':'')
+ panel.setAttribute('aria-labelledby','hp-title')
+ const q=k=>panel.querySelector(k)
+ const selected=new Set(units)
+ const peers=drop?[]:s.things.filter(v=>v!==u&&activeCarrier(s,p,v)).sort((a,b)=>
+  selected.has(b)-selected.has(a)||Number(!!items[a.def].civ)-Number(!!items[b.def].civ)||dist(u,a)-dist(u,b)||a.id-b.id)
+ const who=v=>esc(display(v,p))+' #'+v.id
+ const full=v=>(v.bag?.length||0)>=bagSize(v)
+ const gem=t=>'<span class="ho-sigil grade'+t.quality+'">'+art(t.key)+'</span>'
+ const description=t=>isStone(t)?stones[t.key].effect:t.aura?auraInfo(t.aura):bonus(t)||wares[t.key].info||''
+ const button=(key,label,em='',disabled=false)=>'<button type="button" class="ho-op '+em+'" data-pass="'+key+'"'+(disabled?' disabled':'')+'>'+label+'</button>'
+ let peer,back,swap=false,search='',filter='',scroll=0
+ function warning(v,outgoing,incoming){
+  if(!isStone(outgoing))return ''
+  const loss=ages(v)&&!isStone(incoming)&&!v.bag.some(t=>t!==outgoing&&isStone(t))
+  const active=v.stoneCast?.id===outgoing.id&&activeStone(v,s.time)
+  const danger=loss&&v.service>=1&&p.era<eras.length
+  const lost=[active?stones[active].name:'',loss&&!danger?'age protection':''].filter(Boolean).join(' and ')
+  return lost||danger?who(v)+(lost?' loses '+lost+(danger?' and':''):'')+(danger?' needs another stone to survive the next era':'')+'. ':''
+ }
+ function footer(){
+  const block=warning(u,item,back)+(back?warning(peer,back,item):'')
+  let note='',actions=''
+  if(drop){
+   note='Use Loot on the ground cache to recover this item.'
+   actions=button('cancel','Cancel')+button('commit',dropIcon+'Drop item','main')
+  }else if(swap){
+   note=back?'Receive <b>'+esc(name(back))+'</b> from '+who(peer)+'.':'Choose one item to receive from '+who(peer)+'.'
+   actions=button('back',ico('back')+'Back')+button('commit',passIcon+'Swap items','main',!back)
+  }else{
+   const canSwap=peer?.bag?.some(t=>!saleLocked(peer,t))
+   note=!peer?'Choose a recipient. Selected units appear first.':full(peer)?who(peer)+' · Bag full. '+(canSwap?'Swap instead.':'Nothing to swap.'):'Give to <b>'+who(peer)+'</b>.'+(item.level>packLevel(peer)?' Requires level '+item.level+' to use.':peer.autoEquip&&!isStone(item)?' Auto-equip is on.':'')
+   actions=button('swap',passIcon+'Swap…','',!canSwap)+button('commit',ico('forward')+'Give item','main',!peer||full(peer))
+  }
+  if((isStone(item)||isStone(back))&&!block)note+=' Age protection works only in a bag.'
+  q('.hp-foot').innerHTML='<div role="status">'+(block?'<p class="hp-danger">'+block+'</p>':'')+'<p>'+note+'</p></div><div class="hp-buttons">'+actions+'</div>'
+ }
+ function roster(){
+  const needle=search.toLowerCase().trim()
+  const shown=peers.filter(v=>(!filter|| (filter==='selected'?selected.has(v):filter==='workers'?!!items[v.def].civ:!items[v.def].civ))&&
+   (!needle||(display(v,p)+' '+items[v.def].title+' #'+v.id).toLowerCase().includes(needle)))
+  if(!shown.includes(peer))peer=null
+  q('.hp-list').innerHTML=shown.map(v=>
+   '<button type="button" data-peer="'+v.id+'" aria-pressed="'+(peer===v)+'">'+pic(items[v.def],v.era||p.era)+
+   '<span><b>'+esc(display(v,p))+'</b><small>#'+v.id+' · Lv '+packLevel(v)+' · '+Math.round(dist(u,v))+' m'+(selected.has(v)?' · Selected':'')+'</small></span>'+
+   '<em class="'+(full(v)?'hp-danger':'')+'">'+art('bag')+(v.bag?.length||0)+' / '+bagSize(v)+'</em></button>'
+  ).join('')||'<p class="hp-empty">'+(peers.length?'No matching unit. Change the search or filter.':'No other active soldier or worker can carry this item.')+'</p>'
+  q('.hp-list').scrollTop=scroll
+  footer()
+ }
+ function render(){
+  panel.innerHTML='<header><h2 id="hp-title">'+(drop?'Drop item':swap?'Swap items':'Transfer item')+'</h2><button type="button" class="ar-x" data-pass="cancel" aria-label="Cancel" autofocus>'+ico('close')+'</button></header>'+
+   '<div class="hp-goods">'+gem(item)+'<div><small>From '+who(u)+'</small><h3>'+esc(name(item))+'</h3><p>Lv '+item.level+' · '+esc(description(item))+'</p></div></div>'+
+   (drop?'<p class="hp-leave">Leave this item on the ground at '+who(u)+'’s feet?</p>':
+    (swap?'<div class="hp-from"><h3>'+who(peer)+' · Bag</h3></div>':
+     '<div class="hp-search"><input type="search" aria-label="Find a recipient" placeholder="Name, type or ID" autocomplete="off" maxlength="60"><select aria-label="Recipient group"><option value="">All active · '+peers.length+'</option><option value="selected">Selected · '+peers.filter(v=>selected.has(v)).length+'</option><option value="fighters">Soldiers</option><option value="workers">Workers</option></select></div>')+
+    '<div class="hp-list" role="group" aria-label="'+(swap?'Return item':'Recipient')+'"></div>')+
+   '<footer class="hp-foot"></footer>'
+  if(swap){
+   q('.hp-list').innerHTML=peer.bag.map(t=>
+    '<button type="button" data-return="'+t.id+'" aria-pressed="false"'+(saleLocked(peer,t)?' disabled':'')+'>'+gem(t)+
+    '<span><b style="color:'+ink[t.quality]+'">'+esc(name(t))+'</b><small>'+(saleLocked(peer,t)?'Reserved for sale':'Lv '+t.level+' · '+esc(description(t)))+'</small></span></button>').join('')
+  }else if(!drop){
+   q('input').value=search;q('select').value=filter
+   q('input').oninput=e=>{search=e.target.value;scroll=0;roster()}
+   q('select').onchange=e=>{filter=e.target.value;scroll=0;roster()}
+   roster()
+   return
+  }
+  footer()
+ }
+ panel.onkeydown=e=>e.stopPropagation()
+ panel.onclose=()=>panel.remove()
+ panel.onclick=e=>{
+  e.stopPropagation()
+  const b=e.target.closest('button')
+  if(!b||b.disabled)return
+  const key=b.dataset.pass
+  if(key==='cancel'){panel.close();return}
+  if(key==='commit'){
+   const problem=drop?dropItem(s,p,u,item.id):transferItem(s,p,u,item.id,peer,back?.id??null)
+   panel.close()
+   done(problem,peer,back)
+   return
+  }
+  if(key==='swap'||key==='back'){
+   if(!swap)scroll=q('.hp-list').scrollTop
+   swap=key==='swap';back=null;render()
+   q('.ar-x').focus({preventScroll:true})
+   return
+  }
+  if(b.dataset.peer)peer=peers.find(v=>v.id===+b.dataset.peer)
+  else if(b.dataset.return)back=peer.bag.find(t=>t.id===+b.dataset.return)
+  else return
+  q('.hp-list [aria-pressed=true]')?.setAttribute('aria-pressed','false')
+  b.setAttribute('aria-pressed','true')
+  footer()
+  b.scrollIntoView({block:'nearest'})
+ }
+ drawer.appendChild(panel)
+ render()
+ panel.showModal()
+}
 
 export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,display,localButton,active,depart}){
  const all=selection.filter(u=>u.kind==='u'&&u.hp>0&&u.team===p.id)
@@ -89,7 +200,7 @@ export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,
   const shop=tradeShop(s,p,u),here=shop&&inReach(s,p,u,shop)
   const drink=t.key==='tonic'||d.potion
   const cost=temperCost(p,t),prev=u.worn[slot],compare=prev&&!worn?'<p class="ho-compare">Wearing '+name(prev)+' · '+bonus(prev)+'</p>':''
-  let buttons='',confirm=''
+  let buttons='',confirm='',carriage=''
   if(!owned)buttons+=action('buy',(here?'Buy ':'Order ')+quote(u,t,p),'main')
   else {
    if(isStone(t)&&where==='bag'){
@@ -97,12 +208,16 @@ export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,
     buttons+=action('awaken',wait?'Ready in '+wait+' s':'Activate '+stones[t.key].name,'main',!!wait)
    }
    if(worn)buttons+=action('remove','Unequip','main')
-   else if(slot)buttons+=action('equip',low?'Requires level '+t.level:prev?'Swap':'Equip','main',low)
+   else if(slot)buttons+=action('equip',low?'Requires level '+t.level:prev?'Replace gear':'Equip','main',low)
    else if(drink)buttons+=action('use',low?'Requires level '+t.level:'Drink','main',low)
    buttons+=where==='vault'?action('take','To bag'):action('store','Store')
    if(slot&&t.plus<3)buttons+=action('temper','Upgrade')
    if(!d.permanent&&!worn&&t.key!=='crystal'&&!drink)buttons+=action('salvage','Salvage')
    if(!worn&&!d.permanent)buttons+=action('sell','Sell '+price('gold',sellPrice(u,t)))
+   if(where==='bag'&&!ask){
+    const locked=saleLocked(u,t)?'Cancel the sale trip before moving this item.':!activeCarrier(s,p,u)?'Return to the field or finish upgrading to move items.':''
+    carriage='<div class="ho-carry">'+(locked?'<p>'+locked+'</p>':'')+action('transfer',passIcon+'Transfer or swap','',!!locked)+action('drop',dropIcon+'Drop','',!!locked)+'</div>'
+   }
   }
   if(ask){
    const trip=here?'':shop?'Walk '+Math.ceil(dist(u,shop))+' m to the Arms Exchange and ':'Build an Arms Exchange to '
@@ -114,7 +229,7 @@ export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,
     (t.aura?'<p class="ho-radiance">'+auraInfo(t.aura)+'</p>':'')+
     (!worn&&slot&&!ask?'<p class="ho-project">If equipped &nbsp; '+loadImpact(u,t).kg+' kg total · Move −'+pct(1-loadImpact(u,t).move)+' · Attack time +'+pct(loadImpact(u,t).cycle-1)+'</p>':'')+
     (ask?'<p class="ho-confirm">'+confirm+'</p>':compare)+
-    '<div class="ho-actions">'+buttons+'</div>'+
+    '<div class="ho-actions">'+buttons+'</div>'+carriage+
     (ask==='temper'?'<p class="ho-compare">After upgrade · '+bonus({...t,plus:t.plus+1})+' · Uses spare Veil crystals</p>':'')
  }
  function paint(){
@@ -185,12 +300,26 @@ export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,
    clear();chosen=item?(Number(item)||item):undefined
    if(!item)emptySlot=slot
    paint()
-   if(slot&&innerWidth<=680)find('.ho-detail').scrollIntoView({block:'nearest'})
+   if((slot||tab==='bag')&&(innerWidth<=680||innerHeight<=580))find('.ho-detail').scrollIntoView({block:'nearest'})
    return
   }
   if(!loot)return
   const a=list(),old=current()?.item,verb=loot==='confirm'?ask:loot
   clear()
+  if((verb==='transfer'||verb==='drop')&&old&&current()?.where==='bag'){
+   passItem({drawer,s,p,u,units,pic,display,item:old,drop:verb==='drop',done(problem,recipient,returned){
+    err=!!problem
+    notice=problem||(!recipient?name(old)+' dropped · Use Loot to recover it.':
+     (returned?'Swapped '+name(old)+' for '+name(returned)+' with ':'Gave '+name(old)+' to ')+display(recipient,p)+' #'+recipient.id)
+    if(!err){
+     chosen=returned?.id??u.bag[0]?.id
+     if(returned&&u.autoEquip)stage.set(u,p)
+    }
+    paint()
+    find('.ho-note').scrollIntoView({block:'nearest'})
+   }})
+   return
+  }
   if(verb==='offers'){show('trade');return}
   if(verb==='stopTrade'){
    order(s,[u],null);notice='Trip cancelled · No payment made'

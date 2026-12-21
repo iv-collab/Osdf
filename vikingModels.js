@@ -438,7 +438,8 @@ export function norseMotion(group,rig,k,reach){
   flare.visible=true
   if(blocking){
    const age=1-clamp(stopped/.65)
-   if(flare.parent!==rig.buckler)rig.buckler.add(flare)
+   const target=control.wall?group.getObjectByName('Formation shield'):rig.buckler
+   if(flare.parent!==target)target.add(flare)
    flare.position.set(0,0,.197)
    flare.rotation.set(0,0,0)
    flare.scale.setScalar(radius*(.33+.94*sqrt(age)))
@@ -454,7 +455,8 @@ export function norseMotion(group,rig,k,reach){
    flare.material.color.setHex(0x9de8ff);flare.material.opacity=.88*(1-age)
   }else{
    const f=1-clamp(active/(fury?6:timed[viking]||.85))
-   const parent=viking==='carl'?group:viking==='bow'?rig.bow:k.cross?rig.stock:rig.tool
+   const wallTool=control.wall&&group.getObjectByName('Formation weapon')
+   const parent=viking==='carl'?group:wallTool||(viking==='bow'?rig.bow:k.cross?rig.stock:rig.tool)
    if(parent!==flare.parent)parent.add(flare)
    if(viking==='carl'){
     flare.rotation.set(-PI/2,0,0)
@@ -465,6 +467,7 @@ export function norseMotion(group,rig,k,reach){
     const y=k.priest?.829:k.spear?k.mount?1.493:viking==='maiden'?.744:.931:viking==='bow'?0:.592
     flare.position.set(0,y,k.spear||k.priest?.071:.154)
     if(k.cross)flare.position.set(.185,.062,.374)
+    if(wallTool){flare.position.set(0,.47,.026);flare.rotation.set(.9,0,0)}
     flare.scale.setScalar(k.bow?.127+.41*f:.224+.023*sin(t*18))
    }
    flare.material.color.setHex(k.priest?0x75edcc:k.bow?0xf0faff:viking==='maiden'||viking==='bondi'?0x9de8ff:viking==='axe'||viking==='berserk'?0xff6e1d:0xffd469)

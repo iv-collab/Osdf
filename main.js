@@ -6,13 +6,15 @@ import {items,eras,nations,roman,by,all,maps,modes,goal,passive} from './world.j
 import {attach,start,saveData,lineage} from './sim.js'
 import {$,esc,button,round,field,options,crest,edges,ico,badge,timeStr} from './ui.js'
 import {sound,setMusicLevel,chooseMusic,clearMusic,musicInfo} from './sound.js'
+import {setMusicLoop,playMusic} from './music.js'
 import {company,member} from './company.js'
 import {openGallery} from './gallery.js'
 import {openLibrary} from './library.js'
 import {battle} from './battle.js'
 const read=k=>{try{return localStorage.getItem('epoch-'+k)}catch{}},write=(k,v)=>{try{localStorage.setItem('epoch-'+k,v);return true}catch{return false}}
-let settings={music:'soft',architecture:'byzantine',navigation:'full',zoomSide:'right',tapMode:'direct',sound:true,quality:'auto',effects:true,speed:1,...JSON.parse(read('prefs')||'{}')}
+let settings={music:'soft',musicLoop:true,architecture:'byzantine',navigation:'full',zoomSide:'right',tapMode:'direct',sound:true,quality:'auto',effects:true,speed:1,...JSON.parse(read('prefs')||'{}')}
 setMusicLevel(settings.music)
+setMusicLoop(settings.musicLoop)
 import {openAtlas} from './atlas.js'
 import {rulerSetup} from './court.js'
 import {openHeraldry,shield} from './heraldry.js'
@@ -55,7 +57,7 @@ if(phone){
  }
 }
 document.addEventListener('pointermove',e=>{if(phone&&e.pointerType!=='mouse')return;let b=e.target.closest('[data-tip]');if(!b&&e.target.id==='layer')return;tipAt(b?.dataset.tip,e.clientX,e.clientY)})
-document.addEventListener('pointerdown',()=>{hideTip();if(!started&&settings.sound){sound('on');started=true}},{capture:true})
+document.addEventListener('pointerdown',e=>{hideTip();if(!started&&settings.sound&&!e.target?.closest?.('#trackToggle')){sound('on');started=true}},{capture:true})
 document.addEventListener('pointerleave',hideTip)
 $('#sparks').innerHTML=Array.from({length:42},(_,i)=>'<i style="left:'+Math.random()*91+'%;animation-delay:-'+Math.random()*22+'s;animation-duration:'+(7+Math.random()*12)+'s"></i>').join('')
 function home(){
@@ -122,8 +124,11 @@ function help(){
  ['People and upgrades','Press <kbd>Shift + T</kbd> to customize your villagers and preview their work. Open Upgrades for eight trades. Their three ranks unlock in Eras I, II and IV.'],
  ['Group orders','Select units by dragging a box and press <kbd>Shift + X</kbd>. Open Attack guide for weapon reach, armour and counters. Attack an enemy to focus fire, or attack open ground to advance. Loot area covers a 16 m radius. Treat requires a medic and a wounded companion.'],
  ['Equip and train your army','Press <kbd>Ctrl + A</kbd> or use Orders → Select entire army to include wall defenders. Select Upgrade skills, choose a skill, then Train all. Each eligible unit spends one point. Choose Auto-fit all for the best eligible gear in each bag. Auto on loot repeats the check as soldiers collect gear and level up.'],
+ ['Form a Shield Wall','Press <kbd>F</kbd> for field troops or select a group. At least two soldiers on foot need shields. Their standard shields count. Equip spare shields in Bag. In Full or Short, choose Shield Wall beside Army or press <kbd>Shift + Z</kbd>. Pick one of eight directions to face the enemy. Choose Form here to assemble nearby. To deploy elsewhere, choose Place on map and click clear ground. To release troops, select them and choose Shield Wall → Disband.'],
+ ['Shield Wall cover','Auto picks the strongest available cover. With 2 shields, Line guards the front. With 6, Canopy adds overhead cover against arcing shots. With 12, Testudo also guards the flanks. Rear attacks bypass all three. Keep soldiers together in position. More shields, heavy shields and a mix of spears and blades raise the bonuses up to 60% protection and 15% extra damage.'],
  ['Recover fallen gear','Select a soldier or worker and right-click the fallen. Each unit carries its own bag. Workers bury the body once all items are collected. If a bag fills, send another unit for the rest.'],
  ['Equip and trade','Press <kbd>U</kbd> or choose Bag. Equip items at your level, trade for gold or salvage spare gear for Veil crystals. Upgrades cost crystals, gold and iron. Share items through the Vault. Each Storehouse adds 24 slots.'],
+ ['Share equipment','In Bag, select an item → Transfer or swap. Choose a recipient, then Give item or Swap… for another item. To leave gear on the ground, choose Drop. To recover it, select the dropped bag → Pick up.'],
  ['Automatic gear','In Bag, choose Auto-equip now for the best eligible items you carry. Auto on loot repeats the check on pickups, purchases and level-ups. Heavier equipment slows movement and attacks. Use Trade to send the unit to the shop. You pay only on arrival.'],
  ['Legendary weapons','Each gives nearby allies and its bearer 10–45% more damage or protection within 5 m. The strongest of each applies. Buy one or scout ruins for secret chests. In clear weather, approach within 12 m to reveal one and within 5 m to collect it.'],
  ['Royal powers','Start as a Kingdom ruler or claim the crown in Court. Glory grants 10–30% more damage and protection to all units and buildings while the ruler lives. Choose Kingdom in Court to use Lion’s Call for nearby healing and speed, or Sun Aegis to block attacks on your units for 6 seconds.'],
@@ -173,14 +178,81 @@ function help(){
  ['Save and pause','Press <kbd>Space</kbd> to pause or <kbd>Esc</kbd> to cancel an order or open the menu. Save there to continue in this browser. The codex lists original design stats. Match costs and times are tuned for skirmishes.']
  ]).map(([h,t])=>'<section><h3>'+h+'</h3><p>'+t+'</p></section>').join('')+'</div><div class="bar">'+button('close',ico('back')+'Back')+button('codex',ico('book')+'Element Codex')+button('gallery',ico('shield')+'3D Gallery')+'</div>',true)
 }
+function trackControls(){
+ return '<section class="trackSet" aria-label="Background music">'+
+  '<div class="trackNow"><button type="button" id="trackToggle" data-act="playTrack"></button>'+
+   '<div aria-live="polite"><strong id="trackInfo"></strong><small id="trackStatus"></small></div>'+
+   '<label for="trackFile">Choose MP3<input id="trackFile" type="file" accept="audio/mpeg,.mp3"></label></div>'+
+  '<div class="trackMix"><label for="music">'+ico('sound')+' Music</label><select id="music" aria-label="Music volume">'+options({'0':'Off',quiet:'Quiet',soft:'Soft',normal:'Normal',loud:'Loud'},settings.music)+'</select>'+
+   '<button type="button" id="loopSong" data-act="loopSong" aria-label="Loop MP3"></button>'+
+   '<button type="button" id="discardSong" data-act="clearSong" title="Restore original music">Reset</button></div></section>'
+}
 function refreshTrack(){
  const box=$('#trackInfo')
  if(!box)return
- const track=musicInfo()
- box.textContent=track.custom||track.bundled?track.name+(track.custom&&!track.persistent?' · Session only':''):'Instrumental score'
+ const track=musicInfo(),mp3=track.custom||track.bundled,play=$('#trackToggle'),loop=$('#loopSong')
+ box.textContent=track.title
+ box.title=track.name
+ const status=!settings.sound?'Master muted':track.playing?'Playing':track.blocked?'Press Play':'Paused'
+ const source=track.saving?'Saving…':track.custom?(track.persistent?'Saved':'Session only'):mp3?'Built in':phone?'Choose a local MP3':'Drop an MP3 anywhere'
+ $('#trackStatus').textContent=track.checking?'Checking MP3…':[status,Number.isFinite(track.duration)&&timeStr(track.duration),source].filter(Boolean).join(' · ')
+ play.title=track.playing?'Pause music':settings.sound?'Play music':'Enable sound and play music'
+ play.setAttribute('aria-label',play.title)
+ play.innerHTML=ico(track.playing?'pause':'play')
+ $('#music').value=track.level
+ loop.hidden=!mp3
+ loop.setAttribute('aria-pressed',String(track.loop))
+ loop.textContent=track.loop?'Loop on':'Loop off'
  $('#discardSong').hidden=!track.custom
 }
 document.addEventListener('musicchange',refreshTrack)
+function musicVolume(value){
+ if(value!=='0')settings.lastVolume=value
+ else if(settings.music!=='0')settings.lastVolume=settings.music
+ settings.music=value
+ setMusicLevel(value)
+ prefs()
+}
+function masterSound(on){
+ settings.sound=on
+ started=on
+ sound(on?'on':'off')
+ if($('#sound'))$('#sound').value=String(on)
+ const button=$('#screen .utilities [data-act="music"]')
+ if(button){
+  button.innerHTML=ico(on?'sound':'mute')
+  button.dataset.tip=on?'Mute sound':'Enable sound'
+  button.setAttribute('aria-label',button.dataset.tip)
+ }
+ prefs()
+ refreshTrack()
+}
+async function loadTrack(file){
+ if(!started&&settings.sound){sound('on');started=true}
+ const msg=await chooseMusic(file)
+ if(!msg)return
+ const track=musicInfo()
+ notify(/^Music (saved|set)/.test(msg)?track.title+' · '+msg:msg)
+}
+function dragMusic(e){
+ if(!e.dataTransfer?.types.includes('Files'))return
+ e.preventDefault()
+ e.dataTransfer.dropEffect='copy'
+ document.body.classList.add('musicDragging')
+}
+function stopDragging(){document.body.classList.remove('musicDragging')}
+document.addEventListener('dragenter',dragMusic)
+document.addEventListener('dragover',dragMusic)
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)stopDragging()})
+document.addEventListener('dragend',stopDragging)
+document.addEventListener('drop',e=>{
+ stopDragging()
+ const files=e.dataTransfer?.files
+ if(!files?.length)return
+ e.preventDefault()
+ if(files.length===1)loadTrack(files[0])
+ else notify('Drop one MP3 at a time.')
+})
 function showFilm(){
  optionsBack=''
  modal('film','Empire Skirmish','On the battlefield','<video playsinline controls muted autoplay class="fieldFilm" aria-label="Battle, destruction, city streets and Byzantine architecture"></video>',true)
@@ -193,12 +265,13 @@ function preferences(){
  modal('settings','Preferences','Settings',
   field('navigation','Game navigation',{full:'Full',short:'Short'},settings.navigation)+
   (phone?field('zoomSide','Zoom controls',{right:'Right hand',left:'Left hand',off:'Pinch only'},settings.zoomSide)+field('tapMode','Ground orders',{direct:'Tap to move',safe:'Use Move first'},settings.tapMode):'')+
-  field('architecture','Architecture',{byzantine:'Byzantine courts',classic:'Classic'},settings.architecture)+field('quality','Rendering',{auto:phone?'Mobile · Balanced':'Automatic',low:'Performance',high:'High detail',ultra:'Native · up to 4K',cinematic:'4K · Ray shadows',canvas:'Compatibility'},settings.quality)+field('speed','Game speed',{'0.5':'0.5×','1':'1×','1.5':'1.5×','2':'2×','3':'3×'},settings.speed)+field('effects','Weather, particles and light',{true:'On',false:'Off'},settings.effects)+field('sound','Master sound',{true:'On',false:'Off'},settings.sound)+field('music','Background music',{'0':'Off',soft:'Soft',normal:'Normal'},settings.music)+'<div class="trackSet"><span id="trackInfo"></span><label for="trackFile">'+ico('sound')+' Choose MP3<input id="trackFile" type="file" accept="audio/mpeg,.mp3"></label><button type="button" id="discardSong" data-act="clearSong">Reset</button></div>'+'<p class="note">'+(phone?'Full adds touch selection, zoom buttons and a building preview. Short builds with one tap. ':'Full adds Heroes and a 3D Gallery shortcut. ')+'1× runs 30% slower than before. Other speeds run 50% slower. Rendering changes apply next battle. For 4K ray shadows, turn on effects and use a supported WebGL 2 device.</p><div class="stack">'+button('full',ico('fullscreen')+'Toggle fullscreen')+button('close','Done','primary')+'</div>')
+  field('architecture','Architecture',{byzantine:'Byzantine courts',classic:'Classic'},settings.architecture)+field('quality','Rendering',{auto:phone?'Mobile · Balanced':'Automatic',low:'Performance',high:'High detail',ultra:'Native · up to 4K',cinematic:'4K · Ray shadows',canvas:'Compatibility'},settings.quality)+field('speed','Game speed',{'0.5':'0.5×','1':'1×','1.5':'1.5×','2':'2×','3':'3×'},settings.speed)+field('effects','Weather, particles and light',{true:'On',false:'Off'},settings.effects)+field('sound','Master sound',{true:'On',false:'Off'},settings.sound)+trackControls()+'<p class="note">'+(phone?'Full adds touch selection, zoom buttons and a building preview. Short builds with one tap. ':'Full adds Heroes and a 3D Gallery shortcut. ')+'1× runs 30% slower than before. Other speeds run 50% slower. Rendering changes apply next battle. For 4K ray shadows, turn on effects and use a supported WebGL 2 device.</p><div class="stack">'+button('full',ico('fullscreen')+'Toggle fullscreen')+button('close','Done','primary')+'</div>')
  refreshTrack()
  if(phone&&settings.navigation==='short')for(const el of [$('#zoomSide'),$('#tapMode')])el.closest('.setting').hidden=true
 }
 function pause(){
- modal('pause',game.s.players[0].nation+' · '+timeStr(game.s.time),'Battle paused','<div class="stack">'+button('close','Resume Battle','primary')+button('cinema',phone?'Camera mode':'Camera mode  ·  F8')+button('save','Save game')+(settings.navigation==='short'?'':button('gallery','3D Gallery'))+button('help','How to Play')+button('codex','Element Codex')+button('settings','Settings')+button('end','Return to main menu')+'</div>')
+ modal('pause',game.s.players[0].nation+' · '+timeStr(game.s.time),'Battle paused',trackControls()+'<div class="stack">'+button('close','Resume Battle','primary')+button('cinema',phone?'Camera mode':'Camera mode  ·  F8')+button('save','Save game')+(settings.navigation==='short'?'':button('gallery','3D Gallery'))+button('help','How to Play')+button('codex','Element Codex')+button('settings','Settings')+button('end','Return to main menu')+'</div>')
+ refreshTrack()
 }
 function showHeroes(tab=0){
  optionsBack='';overlay='company';game.lock(true);veil.hidden=false
@@ -256,12 +329,14 @@ async function launch(saved=false,again=false){
 async function fullscreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notify('Fullscreen is unavailable in this window')}}
 document.addEventListener('change',e=>{
  let k=e.target.id,v=e.target.value
- if(overlay==='settings'&&k==='trackFile'){
+ if((overlay==='settings'||overlay==='pause')&&k==='trackFile'){
   const file=e.target.files?.[0];e.target.value=''
-  if(file)chooseMusic(file).then(msg=>{notify(msg);refreshTrack()})
+  if(file)loadTrack(file)
   return
  }
- if(overlay==='settings'&&k in settings){settings[k]=k==='speed'?+v:['sound','effects'].includes(k)?v==='true':v;prefs();if(k==='navigation')applyNavigation();if(k==='music')setMusicLevel(v);if(k==='sound'){sound(settings.sound?'on':'off');started=settings.sound}}
+ if((overlay==='settings'||overlay==='pause')&&k==='music')musicVolume(v)
+ else if(overlay==='settings'&&k==='sound')masterSound(v==='true')
+ else if(overlay==='settings'&&k in settings){settings[k]=k==='speed'?+v:k==='effects'?v==='true':v;prefs();if(k==='navigation')applyNavigation()}
  else if(!overlay&&position==='lobby'&&k in cfg){cfg[k]=v!=='auto'&&['foes','era','level','mapScale','vikingCount','volcanoCount'].includes(k)?+v:v
   if(k==='mapScale'&&cfg.mapScale<3&&cfg.volcanoCount>0){
    cfg.volcanoCount=0;$('#volcanoCount').value='0'
@@ -274,7 +349,16 @@ document.addEventListener('click',e=>{
  hideTip();if(settings.sound)sound('click')
  const [k,v]=action.split('-')
  if(k==='navigation'&&game&&!overlay)toggleNavigation()
- else if(k==='clearSong'&&overlay==='settings')clearMusic().then(msg=>{notify(msg);refreshTrack()})
+ else if(k==='clearSong')clearMusic().then(msg=>{if(msg)notify(msg)})
+ else if(k==='loopSong'){settings.musicLoop=!settings.musicLoop;setMusicLoop(settings.musicLoop);prefs()}
+ else if(k==='playTrack'){
+  if(musicInfo().playing)musicVolume('0')
+  else {
+   if(!started||!settings.sound)masterSound(true)
+   if(settings.music==='0')musicVolume(settings.lastVolume||'soft')
+   playMusic()
+  }
+ }
  else if(k==='film')showFilm()
  else if(k==='lobby')lobby()
  else if(k==='home')home()
@@ -307,7 +391,7 @@ document.addEventListener('click',e=>{
  else if(k==='again')launch(false,true)
  else if(k==='resumeSave')launch(true)
  else if(k==='full')fullscreen()
- else if(k==='music'){settings.sound=!settings.sound;prefs();sound(settings.sound?'on':'off');started=settings.sound;let b=e.target.closest('button');b.innerHTML=ico(settings.sound?'sound':'mute');b.dataset.tip=settings.sound?'Mute sound':'Enable sound';b.setAttribute('aria-label',b.dataset.tip)}
+ else if(k==='music')masterSound(!settings.sound)
  else if(k==='path'){lineage(game.s,game.s.players[0],game.s.players[0].split[v]);close()}
  else if(k==='end'){optionsBack='pause';modal('confirm','Leave battle','Return to menu?','<p>Save your current position to continue later on this device.</p><div class="stack">'+button('storeExit','Save and return','primary')+button('home','Leave without saving')+button('close','Cancel')+'</div>')}
  else if(k==='cinema'&&overlay==='pause'){close();game.act('cinema',e)}

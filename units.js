@@ -1546,7 +1546,7 @@ function upgradeVehicle(figure,gear,gem){
 // The end joint counter-rotates so the boot or weapon retains its own orientation.
 const axis=new T.Vector3(),hinge=new T.Vector3(),basis=new T.Vector3(),inverse=new T.Quaternion();
 const handPoint=new T.Vector3(),footPoint=new T.Vector3(),handLeft=new T.Vector3(),handRight=new T.Vector3();
-function reach(upper,lower,end,target,px,py,pz){
+export function reach(upper,lower,end,target,px,py,pz){
  const a=lower.position.length(),b=end.position.length();
  axis.subVectors(target,upper.position);
  const d=Math.min(a+b-.0001,Math.max(Math.abs(a-b)+.0001,axis.length()));

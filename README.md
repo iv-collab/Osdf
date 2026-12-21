@@ -1,6 +1,6 @@
 # Empire Skirmish
 
-**Legends · 2.9.0** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
+**Shield Wall · 2.10.0** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
 
 ## Download and play
 
@@ -11,6 +11,28 @@ For maximum visual detail on a capable computer, choose **Settings → Rendering
 ![Castle town with the full battle panel](docs/battle.jpg)
 
 [Field controls](docs/field-guide.txt) · [Villagers](docs/people.jpg) · [Group orders](docs/orders.jpg) · [Era progression](docs/progression.jpg) · [Volcanoes](docs/volcano.jpg)
+
+## Shield Wall 2.10.0
+
+Select troops, then open **Shield Wall** on the Short or Full navigation bar. On a narrow phone the button reads **Shields**. On a keyboard, **F** selects field troops and **Shift + Z** opens the [formation panel](docs/shield-wall.jpg).
+
+| Formation | Shields on foot | Protected directions | Protection | Damage |
+| --- | ---: | --- | ---: | ---: |
+| Line | 2+ | Front | +20–30% | +5–8% |
+| Canopy | 6+ | Front and overhead | +35–45% | +9–11% |
+| Testudo | 12+ | Front, overhead and both flanks | +50–60% | +12–15% |
+
+Choose **Auto** for the highest available tier. Pick a facing and a shield design, then choose **Form here** or **Place on map**. The gold arrow points forward. The dashed red line marks the open rear, where normal defence applies. Individual shield count, weapon mix and heavy shields determine the bonuses. Foot soldiers in supporting ranks share them once in position. Losses can weaken or break the wall.
+
+[Legion](docs/wall-legion.jpg) · [Round](docs/wall-round.jpg) · [Kite](docs/wall-kite.jpg)
+
+### Field bags
+
+Open **Bag** and choose an item. **[Transfer or swap](docs/transfer.jpg)** lists active friendly carriers with selected units first. Give an item or [trade one for another](docs/swap.jpg) even when both bags are full. **Drop** leaves a [satchel](docs/satchels.jpg) on the ground. Select it and choose **Pick up**, or send a group to loot the area. An Immortal Stone protects only its current carrier.
+
+### Background music
+
+Use **Pause → Choose MP3** or **Settings → Choose MP3**. On desktop you can also drop the file onto the game. Choose the volume, toggle looping, pause playback or reset to the original score. Imported tracks stay on the device when local storage is available and are separate from save files.
 
 ## Legends 2.9.0
 
@@ -123,9 +145,11 @@ Select a worker, soldier or hero and use Shop or press F7. A new match starts wi
 - `trades.js` defines the village upgrades. `full-panel.js` shows era requirements and battle statistics.
 - `people.js` controls the roster. `folk-body.js`, `folk-head.js` and `folk-motion.js` build and animate villagers.
 - `squad-panel.js` displays the orders for the current selection. `squad-orders.js` coordinates healing, looting and other assignments.
+- `shield-kit.js` reads each loadout. `shield-wall.js` manages movement, formations and coverage. `shield-panel.js`, `shield-ground.js` and `shield-rig.js` draw the panel, ground markers and shield poses.
+- `treasure.js` manages transfers, swaps and drops. `drop-bag.js` and `dropFx.js` show the satchels and their contents on the map.
 - `view.js` and `fallback.js` provide the hardware and software renderers. Character and building models are constructed in code.
 - `shell.html`, `build.cjs` and `scans.cjs` make the standalone page. The build reads the CSS files in order, bundles the game and embeds game art and media. The stills modules contain pre-rendered artwork.
-- `chronicle.mp4` contains gameplay footage. The game can play music selected locally. A personal soundtrack is never required for building.
+- `chronicle.mp4` contains gameplay footage. Select a local MP3 in the game or place an optional `theme.mp3` in the project root before building to embed a soundtrack. Only distribute audio you have permission to share.
 - `refs.json` contains the in-game reading list. The build does not fetch these sites.
 
 ## Optional native builds
