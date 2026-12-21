@@ -1,0 +1,47 @@
+name: Assemble Orders 2.11.4 downloads
+on:
+  push:
+    branches: [downloads-v2.11.4]
+    paths: ['.github/workflows/assemble-orders.yml']
+permissions:
+  contents: write
+jobs:
+  publish-assets:
+    if: github.repository == 'iv-collab/Osdf'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Fetch signed package parts
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check out the exact game source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 62e7c652c8e0ac187691db42ebbee9a71e750318
+          path: game-src
+          persist-credentials: false
+      - name: Reassemble the original packages and verify all four downloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 source.py game-src Empire-Skirmish-Orders-Source.zip
+          unzip -tq Empire-Skirmish-Orders-Source.zip
+          for name in Browser.zip Windows.zip Android.apk; do
+            file="Empire-Skirmish-Orders-$name"
+            cat "$file.head" game.part* "$file.tail" > "$file"
+            unzip -tq "$file"
+          done
+          sha256sum --check SHA256SUMS.txt
+          zip -0 -q Empire-Skirmish-Orders-Complete.zip Empire-Skirmish-Orders-{Browser.zip,Windows.zip,Android.apk,Source.zip} Field-guide.txt SHA256SUMS.txt
+          unzip -tq Empire-Skirmish-Orders-Complete.zip
+          sha256sum Empire-Skirmish-Orders-Complete.zip >> SHA256SUMS.txt
+      - name: Attach files only to the 2.11.4 draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view v2.11.4 --json isDraft --jq .isDraft)" = true
+          test "$(gh release view v2.11.4 --json targetCommitish --jq .targetCommitish)" = '62e7c652c8e0ac187691db42ebbee9a71e750318'
+          gh release upload v2.11.4 Empire-Skirmish-Orders-{Browser.zip,Windows.zip,Android.apk,Source.zip} SHA256SUMS.txt Field-guide.txt
+          gh release upload v2.11.4 Empire-Skirmish-Orders-Complete.zip

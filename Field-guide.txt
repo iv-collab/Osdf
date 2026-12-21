@@ -1,0 +1,484 @@
+Empire Skirmish · Orders 2.11.4
+=================================
+
+Touch orders
+------------
+Tap a unit to select it, or use Box select to choose a group.
+Double-tap one spot on open ground to move there. The first tap
+shows a dashed ring. The second makes it solid. A single tap on
+open ground leaves your orders unchanged.
+
+Triple-tap open ground to stop and deselect your units. Triple-tap
+a single soldier to stop only that soldier and clear the selection.
+You can immediately tap another unit or building.
+
+Choose Move and tap once for an explicit destination. This is
+required if Ground orders is set to Use Move first in Full or Special.
+Tapping an enemy to attack or a resource to gather still takes one tap.
+
+Leaving the game
+----------------
+To keep an active battle, pause and choose Return to main menu, then
+Save and return. Choose Quit game on the main menu and confirm.
+Cancel or Back returns to the main menu. If your browser keeps the
+tab open, close it manually.
+
+Before a match
+--------------
+For the highest detail, choose Settings → Rendering → 4K · HDR lighting
+and turn on Weather, particles and light. A 16:9 view renders at
+3840 × 2160. Supported WebGL 2 devices process HDR lighting internally
+and tone-map it for SDR. Native · up to 4K uses the same detailed stone,
+wood, plaster and unit surfaces at your screen resolution up to 4K.
+Choose Automatic or Performance to reduce memory use.
+
+Arm the ramparts
+----------------
+Finish a Barracks, then a Siege Workshop under Build → Military.
+Choose your workshop, wall, gate, tower or castle and open Ramparts.
+On a keyboard, Shift + C opens the panel directly. Choose the site
+by name and coordinates. View site takes you there.
+
+Upgrade a stone wall or wall tower to a Round bastion. It gains
+1,400 HP and six guard posts. An ordinary section holds three.
+Post troops sends nearby soldiers, starting with archers. You can
+also select archers and right-click a wall, or tap it on a phone.
+Give them a new wall destination to cross connected battlements.
+Recall sends the garrison down the ladder.
+
+Each site has room for one mounted weapon in addition to its guards.
+The ballista hits siege engines twice as hard at up to 17 m.
+The mangonel lobs a shot up to 13 m and hits groups within 2.8 m.
+Hot oil burns and slows up to six enemies within 3 m of the wall.
+Choose iron, fire or frost for a ballista or mangonel. Fire burns
+for four seconds. Frost slows for three. Hot oil uses a fixed load.
+If the workshop falls, mounted weapons keep firing. Rebuild the
+workshop to change ammunition or install new weapons.
+
+Adjust the sound
+----------------
+Open Settings or pause the battle. Set Master volume, Music and
+Sound effects from 0 to 100%. Test effects plays a short chime.
+Master sound in Settings mutes everything and remembers your levels.
+The music pause button leaves combat and environmental sounds on.
+Your mixer settings apply to new and saved battles on this device.
+
+Plant potatoes
+--------------
+Select a completed farm during the growing season and choose Potatoes.
+It costs 15 wood and replaces the crop on that field. You can also use
+Court → Settlement → Plant potatoes to have the steward pick a field.
+
+The farmer lifts four plants per row and carries the basket to the next
+row. The farm keeps its regular food income and bonuses. One field
+supplies a batch of potatoes every 24 game seconds in normal weather
+at standard production speed. Check Supplies → Food for the harvest.
+Winter stops production. A granary keeps potatoes on the winter menu
+as long as you have food in storage.
+
+Food and starvation
+-------------------
+Open Council to see food production, consumption and net income.
+Expand Food use for a breakdown. Assign workers with + beside Food.
+Gatherers deliver in batches. Visit Court → Settlement for rations.
+
+At standard portions, each civilian eats 0.09 food per game second.
+A foot soldier eats 0.12, a siege crew 0.16, a ship crew 0.18 and a
+hero or ruler 0.19. Mounts add 0.07 before bonuses. Each level above
+one adds 5% of the base rate and each rank adds 10%. Passengers eat
+separately. Spare beds need 0.015 each. Sparse, Standard and Generous
+rations multiply these rates by 60%, 100% and 150% respectively.
+
+When stores cannot cover the next meal, units lose 0.5% of maximum
+health per second. An uninterrupted shortage kills a full-health unit
+in 200 seconds. Restoring food stops the damage. Before starting a
+match, set Hero and king starvation to Survive at 1 HP (default) or
+Can die of hunger. Protected leaders can still die in combat.
+
+Independent strongholds and village trade
+-----------------------------------------
+Start a new match and choose Strongholds, Castle style and Stronghold HP.
+Pick up to four castles. Their health ranges from 25,000 to 50,000 HP.
+Automatic places castles according to the map size and available land.
+Requesting a fixed count can increase the map size on crowded maps.
+
+Each castle has a peaceful village 20–30 m from its centre. Look for a
+church, windmill and striped stall. Tap the village, its diamond on the
+expanded map, or open Strongholds (Shift + U) and choose a castle.
+Select Connect trade. Each connected market pays 1 gold per game second.
+Each route is free and pays until the village is captured. Visit
+centres the camera on the village. Find on map shows the castle.
+
+Keep everyone, including workers, more than 10 m from independent walls.
+Six archers guard the towers and walls. A hero and four wardens protect
+the gate. Beware of ballista bolts and boiling oil near the walls.
+Each castle has one medic who restores 1 HP per game second to one
+wounded defender at a time. The medic stays with the same soldier until
+full recovery or death and stops when the keep falls. Open Strongholds
+to check the current patient and the spoils stored in its war chest.
+
+After Epoch IV, open Strongholds and pay 1,000 treasury gold. For one
+game year (9 minutes), that garrison attacks only your enemies. Pay
+again on expiry to restore loyalty. Each castle decides separately.
+Trading with a village gives no protection from the castle.
+
+Destroy the keep and kill all its defenders, including the hero, in any
+order. You automatically capture the nearby village. It produces 10 food
+and 1 gold per game second for you, replacing all existing trade routes.
+There is no need to visit the market or attack the village.
+
+If guards survive, they fight on around the ruins. Check Strongholds for
+the remaining count. To recruit them with their equipment, skills and
+ranks intact, choose Recruit survivors and confirm. This permanently
+gives up capture of that village. Ordinary trade remains available.
+
+Send a soldier or hero within 3 m of the hoard to collect random epic
+weapons, an artefact, an Immortal Stone and a crystal with Auto-loot.
+
+Crossing the river
+------------------
+Winter freezes ships and opens the ice to land units. Select the Thaw
+timer to find your units still on the ice. Move them to a bank or a
+bridge before it reaches zero. The timer turns red in the last 30 s.
+Exposed units drown at thaw, even heroes and Immortal Stone bearers.
+Bridges and passengers aboard ships are safe. Ships resume in spring.
+
+On touch devices, use Settings → Game navigation → Special or cycle
+Full, Short and Special from the layout button. In landscape, select
+an era to browse available buildings. Tap a lock for requirements.
+Narrow screens have a Plans button to switch between the construction
+grid and orders. Tap the map to expand it or Box select to drag around
+a group. More opens the field orders in all layouts.
+
+Full navigation
+---------------
+Use Shift + N to switch between Short and Full. On a wide screen Full
+shows quick builds. Choose I–VIII or press Shift + 1 through Shift + 8
+to see buildings by era. Right-click a built type to locate it. Inspect
+a lock to check the missing requirements. On a small screen, use the
+era filters in Build. Choose a worker count to find that group. After
+selecting a unit type, choose All to restore the previous selection.
+Select a notification on the right to go to its location or controls.
+
+Stop one unit or a group
+------------------------
+Triple-click or triple-tap the same unit to stop that unit alone. To
+cancel orders for the whole selection, choose Stop or press X. Both
+actions clear the selection so you can command other troops right away.
+Give a stopped unit a new order when you want it to move again.
+
+Choose a repair crew
+--------------------
+Select your building first. Choose Repair for damage, Builders for an
+unfinished structure or upgrade, or Rebuild for ruins. Check each
+villager’s name, current task and distance. Select names to add or
+remove villagers, or use Nearest, Idle, All or Clear. Choose Send crew.
+
+Workers put out flames first, even with no wood. They use wood as they
+repair. If wood runs out, send them again when supplies arrive. Builders
+can finish a paid site without a second fee. Rebuild costs the full
+price and restores the original position. Select the ruins within three
+game minutes. The usual building requirements still apply.
+
+Read battle ranks
+-----------------
+Select a fighter to see the marks by their portrait. Soldiers start
+without chevrons. Named heroes start with one star. Each promotion
+adds one mark. Training skills uses a separate pool of points.
+
+Rank                Kills       Soldier chevrons       Hero stars
+Soldier                 0                      0                1
+Veteran                 5                      1                2
+Officer                15                      2                3
+Captain                35                      3                4
+General                70                      4                5
+Hero                  120                      5                6
+
+Train and command archers
+-------------------------
+Select a ranged fighter and open Archery or press Shift + Y. Pick an
+era to check the weapon, costs and skill. Train queues a fighter at an
+eligible building of that era. Activate uses the skill for selected
+shooters of that era. In a mixed group, choose Use skills on the field
+to activate each ready shooter’s own skill.
+
+Zoom in to see archers draw, release and reach for a fresh arrow.
+Crossbowmen brace the stirrup, draw back the string and load a bolt.
+Bolts have a shallower arc. For fading trails, turn on Weather,
+particles and light in Settings.
+
+Era    Skill            Effect
+I      Steady Aim       Gain 20% range and 15% damage.
+II     Fire Arrows      Ignite buildings. Troops burn for 4 seconds.
+III    Bodkin Volley    Bypass 70% of armour and gain 12% damage.
+IV     Pinning Shot     Gain 15% range. Slow targets by 35% for 3 s.
+V      Powder Charge    Add 20% damage and ignite targets.
+VI     Rolling Volley   Reduce draw time and firing cycle by 30%.
+VII    Rifled Shot      Gain 25% range and bypass 55% of armour.
+VIII   Deadeye          Gain 35% damage and 15% range.
+
+Use bows or slings against light infantry, crossbows or guns against
+heavy troops, and rifles against enemy shooters.
+
+Collect nearby loot
+-------------------
+Auto-loot starts on. Field soldiers and heroes, including riders,
+collect from the fallen and Viking hoards within 3 m while following
+their orders. The nearest eligible fighter takes items first. Another
+can collect leftovers. Gold and materials fit even with a full bag.
+Toggle Auto-loot in Bag for one fighter or Orders for a group.
+Auto-equip controls which items they wear. Pick up personal satchels
+manually or send a group with Loot area.
+
+Raise a shield wall
+-------------------
+Select individual soldiers, or use Army (F) for field troops. Open
+Shield Wall (Shift + Z) on either navigation bar. Small screens show
+Shields. With no troops selected the panel uses your field army.
+
+Only foot soldiers with a standard, issued or equipped shield count.
+Equip spare shields first with Bag → Auto-fit all. Soldiers on horseback
+must dismount. Soldiers on ramparts must return to the field.
+
+Formation     Shields   Cover                    Protection   Damage
+Line             2+     Front                     20–30%       5–8%
+Canopy           6+     Front and roof            35–45%       9–11%
+Testudo         12+     Front, roof and sides     50–60%      12–15%
+
+Auto chooses the highest available tier. Spears, blades, heavy shields
+and more shield bearers raise the bonuses. Shieldless fighters can join
+the support ranks. All connected members in position share the bonuses.
+Legion, Round and Kite are visual choices with the same combat rules.
+
+Choose one of eight directions. Form here uses nearby clear ground.
+Place on map lets you pick a location on the battlefield or minimap.
+The gold arrow points forward. The dashed red line marks the exposed
+rear. Attacks from behind always use normal defence. The roof protects
+against arcing shots. Direct shots follow the same arcs as melee hits.
+
+The wall holds its position. Troops attack within reach without chasing.
+Losses and changes in equipment can force the wall into a lower tier.
+Choose Disband to release selected troops. Move or Stop also releases them.
+
+Share equipment
+---------------
+Select a soldier and open Bag (U). Choose a loose item. Remove equipment
+from a worn slot first. Select Transfer or swap and search the roster by
+name, type or number. Choose an active ally, then Give item. To exchange
+two items, choose Swap, select the return item and confirm. Both bags
+can be full. Items reserved for sale must be released before transfer.
+
+Choose Drop and confirm to leave an item at the carrier’s feet. Select
+the satchel and choose Pick up, or right-click it with a soldier. On a
+phone, select the soldier and tap the satchel. Group orders → Loot area
+also collects dropped items. A satchel stays on the map across saves.
+Check who carries each Immortal Stone before advancing to another era.
+
+Background music
+----------------
+Select Choose MP3 in Pause or Settings. On desktop you can also
+drag one MP3 onto the game. The player accepts full-length tracks.
+Choose a volume and use Loop to repeat the track. Reset restores the
+original score. The Saved indicator means the file is stored locally.
+Session only means the track must be selected again after closing the
+game. Music files stay separate from saved battles.
+
+Keep a veteran through an era change
+------------------------------------
+Soldiers serve two eras. A soldier who joins in Era I survives Era II
+and dies when Era III begins. Advancing your realm ages its troops.
+Modernizing armour does not reset service. The Advance panel warns you
+how many soldiers will die. Heroes, guards and longship passengers age.
+Rulers, civilians, unarmed support units, ships and siege engines do not.
+Older saves start service from their current era.
+
+Open Bag with U. Select Shop → Supplies, choose an Immortal Stone and
+press Buy. The unit walks to an Arms Exchange. Each stone costs exactly
+1,000 gold and 1,000 food, payable on arrival. Scout relic sites to find
+a hidden stone for free. Scout within 12 m in clear weather and approach
+within 5 m to collect. Fog and blizzards shorten discovery range.
+
+Carry the stone in the soldier's own bag. It works through every era and
+is never consumed. Use Store and To bag to pass it through the vault.
+A stone in the vault protects nobody. An older soldier who gives up a
+stone is vulnerable at the next era change. Combat, illness and hazards
+can still kill a bearer. Recover the stone from the fallen.
+
+Activate a stone from the bag or from the bearer's command bar.
+The three powers share a 60-second cooldown. Choose one.
+
+  Bloodfire    Deal 35% more damage for 12 seconds.
+  Rimeward     Take 35% less damage from attacks for 12 seconds.
+  Roseheart    Restore 35% of full health immediately.
+
+Lead a kingdom
+--------------
+Open Ruler & arms before a match. Choose Crown for bright armour or
+Obsidian for a black crest, cloak and laurel shield. Random chooses a
+style for each ruler. The look persists in saves and leaves Glory unchanged.
+
+Choose Kingdom ruler in Match settings or claim the crown in Court.
+Each king or queen rolls 10–30% Glory once per reign. While the ruler
+lives, your troops and buildings deal that much more damage and take
+that much less damage from enemy attacks. A successor gets a new roll.
+Select the monarch with K or go to Court → Kingdom to use either power.
+
+  Lion’s Call  Heal units within 12 m by 30% of full health and boost
+               their movement speed by 35% for 10 s. Recharges in 45 s.
+  Sun Aegis    Block enemy strikes against all your units for 6 s.
+               Buildings and hazards are unaffected. Recharges in 150 s.
+
+Recruit Dorian
+--------------
+In Era II, finish a Hall of Glory and open Heroes with F1. Dorian costs
+4,500 gold and two population. Press F5 to select him. Within 8 m, his
+banner cuts incoming damage by 15%. Dawn Guard heals 25% of full health
+and adds 30% attack for 12 seconds. It recharges in 60 seconds. Recall
+him for 1,800 gold if he falls. F2, F3 and F4 select your original heroes.
+
+Choose equipment
+----------------
+Press U and select Auto-equip now to fit the best eligible gear in a
+unit's bag. Auto-equip repeats the check on pickups, purchases and
+level-ups. It never spends resources. Use Trade to send the unit to a
+shop for a purchase or sale. F7 opens a shop visit. Only worn equipment
+slows a unit. Heavy weapons also extend the time between attacks.
+
+Trade sends the chosen unit to the nearest finished Arms Exchange.
+In Bag → Shop, choose an item and press Buy to send the unit there
+automatically. The visitor pays on arrival. Stop cancels the trip.
+
+In Bag → Vault, choose an item and press Drop. Confirm the named
+carrier to leave the item beside them, even when their bag is full.
+Select the cache and choose Pick up or send a unit to Loot it.
+Auto-loot skips deliberate drops.
+
+Five legendary weapons cost 1,650–3,600 gold before discounts. Their
+required levels range from 4 to 10. Look for hidden weapon coffers
+near relic sites. Equipping a legend gives its bearer and allied units
+within 5 m a rolled damage or protection bonus of 10–45%. Only the
+strongest effect of each kind applies. Select the bearer to see its
+radius. Unit classes retain their fighting style.
+
+Set up the map
+--------------
+In New skirmish, open Maps beside Landscape to compare ten battlefields.
+Check the strongholds and bridges, choose a landscape and use Confirm map.
+Map size sets the width from 144 m to 1,440 m. Choose zero to four Viking
+tribes and zero to four volcanoes. A volcano needs at least 3×. On the field,
+Shift + V locates a crater and Shift + J opens the Viking report. Use
+Shift + N to switch between Short and Full navigation.
+
+Find troops and threats
+-----------------------
+Press V or tap the minimap to expand it. Drag to pan, scroll or choose
+1×, 2× or 4× to zoom, and select a point to move the camera. Choose
+City to return home or Selection to frame your troops. Rotate the map
+by 45° or choose N to face north. Box select lets you drag around troops
+on the battlefield.
+
+Choose an active warning to visit it. Choose it again for the next site.
+Attack     Red crossed swords show strikes in the last 6 seconds.
+Wall       Gold shields flag enemies within 20 m of a wall or gate.
+Building   Purple diamonds flag enemies within 10 m of a building.
+
+Visit Viking villages
+---------------------
+Press Shift + J or choose More → Vikings. Select a clan and open Village
+report. Choose a row to locate a unit or building. Clans build districts,
+fortify their villages and launch fleets. Each can support 100 units,
+including ships and passengers. Destroy the original Longhouse to stop
+that clan’s raids. Burning clan buildings can leave hoards.
+
+From Era IV, Buy peace protects your realm from the selected clan for
+one season (2 minutes 15 seconds). It costs 1,000 treasury gold. Turn
+on Auto-renew to pay again at expiry if funds allow. Turning it off
+keeps your current season paid. Other clans remain independent.
+
+Approach a free city
+--------------------
+Press Shift + I or open More → Free cities to trade or hire troops.
+Send civilians to visit peacefully. Within 10 m of the defences, armed
+troops and siege engines draw fire from archers and catapults. The
+guards cover each threatened side from within the walls. A breach lets
+them pursue intruders up to 20 m outside. When danger passes, guards
+regroup at the castle and the city spends its supplies to rebuild.
+Destroying the castle ends the city’s recovery.
+
+Once per season, a working city infirmary heals the wounded home
+guard and clears sickness when the streets are safe. At each change
+of season the city recruits 2–7 soldiers when safe and space permits.
+The city keeps streets open and supports up to 100 residents in total.
+
+After a defensive kill and 1.5 seconds of quiet, up to two available
+city or stronghold guards gather unclaimed spoils within the settlement
+and up to 15 m outside its walls. Destroying the keep releases the war
+chest and returning cargo, including gear, gold and forge materials.
+Guards leave claimed caches and deliberate player drops alone.
+
+Meet the villagers
+------------------
+Select People on the battle panel or press Shift + T. On a phone, open
+More and tap People. Pick a villager and try different builds, faces,
+hairstyles and clothing. Watch their work and movement in the preview.
+Save the battle to keep your village and its upgrades.
+
+Village upgrades
+----------------
+Spend village resources in People. Each upgrade has three ranks, available
+in Eras I, II and IV. Each new rank costs more than the last.
+
+Cartwrights       Carry 25% more and move 5% faster per rank.
+Quilted linen     Take 10% less damage from attacks per rank.
+Felling axes      Gather wood 15% faster per rank.
+Steel picks       Gather stone, iron and gold 15% faster per rank.
+Sickle blades     Gather food 10% faster per rank.
+Masons’ squares   Build and repair 15% faster per rank.
+Field dressings   Medics heal 20% faster per rank.
+Village watch     Armed villagers deal 15% more damage per rank.
+
+Give group orders
+-----------------
+Press F or tap Army for field troops. Press Ctrl + A or choose Orders →
+Select entire army to include wall defenders. On a phone you can also
+choose More → Entire army. Civilians, the ruler and
+embarked troops stay outside this selection. You can also pick a group.
+
+In Orders, choose Upgrade skills, select a skill and press Train all.
+Each eligible soldier gains one rank and spends one of their own points.
+Soldiers without the points, level or prerequisites stay as they are.
+Try Keen Edge, then Fury. Press F6 to use the group's assigned skills.
+
+Auto-fit all checks each selected unit's field bag for the best usable
+gear in every slot. It keeps previous equipment in the same bag and
+leaves potions, stones, pending sales and the shared vault untouched.
+Turn on Auto-equip for the group to repeat this after future pickups,
+purchases and level-ups. Use Bag to adjust a single unit.
+
+Drag a box around units. Hold Shift to add more. On a phone, tap the
+dashed square and drag a box. With a group selected, choose Orders or
+press Shift + X. The panel shows how many can follow each command.
+Choose a unit type at the top to narrow the selection. Ctrl + 1 through
+Ctrl + 9 stores a group. Press its number to recall it.
+
+Attack       Select an enemy or choose open ground for an advance.
+Move         March in formation to the chosen point.
+Loot area    Mark a spot. Collectors split up to search bodies within
+             16 metres. Check the free bag slots before sending them.
+Hold ground  Defend the current position without pursuing enemies.
+Gather       Choose a resource, fish or livestock.
+Assist       Choose a friendly worksite, damaged or burning structure.
+Treat        Include a medic and at least one wounded companion.
+Stop         Cancel orders and clear the selection. Shortcut X.
+
+Explore relics
+--------------
+Open Relics on the map, tap More and choose Relics, or press Shift + R.
+Open the book to inspect all nine illustrated entries. Choose a hero,
+soldier or worker and use Send unit. Keep the visitor within 5 metres
+for 120 to 180 game seconds. Leaving the circle resets the timer.
+
+Each site has one treasure for your side. Check your shared vault or
+the unit’s bag. Each unit can activate that site once. Fire, frost or
+poison may help or harm the visitor for another 120 to 180 game seconds.
+Saving the battle preserves the timers.
