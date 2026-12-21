@@ -1,0 +1,100 @@
+{
+  "grass_ground_diff_4k.webp": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/grass_ground/grass_ground_diff_4k.jpg",
+    "md5": "2c7e91c41c1664a67ff3cbb74dd8ed5b",
+    "size": 15545899,
+    "webp": 6177684,
+    "sha256": "deab30f7ce4033154c98b6ddea45e6118778ae9d8091cda0011c4013b0b97c69"
+  },
+  "grass_ground_nor_gl_4k.webp": {
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/grass_ground/grass_ground_nor_gl_4k.jpg",
+    "md5": "bb888911342e2ca1486cb5b908b21798",
+    "size": 24470903,
+    "webp": 11315854,
+    "sha256": "ad3b12b8731d22af9374b8fa1350f0d5d939a11e7474c862df99cd1cb3f0d556"
+  },
+  "gravel_road_diff_4k.webp": {
+    "size": 12057363,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/gravel_road/gravel_road_diff_4k.jpg",
+    "md5": "11bfc535b86a7b6fa1d1f393a2fafbc5",
+    "webp": 4004216,
+    "sha256": "90fc70f4d8d56188ea6885e3672f7aeb09fba46ef805c889dc978a1daa9b4eff"
+  },
+  "gravel_road_nor_gl_4k.webp": {
+    "size": 12897917,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/gravel_road/gravel_road_nor_gl_4k.jpg",
+    "md5": "58c1efd3e7ca0f47d1446108425fe4ba",
+    "webp": 4680954,
+    "sha256": "e2b400655b486b79a8440d81b62db98ccb20090c261729835fffd3d0aba47fa1"
+  },
+  "forest_leaves_02_diffuse_4k.webp": {
+    "size": 5749081,
+    "md5": "35672d38fea49e67f87e9fe794255e5a",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/forest_leaves_02/forest_leaves_02_diffuse_4k.jpg",
+    "webp": 6485666,
+    "sha256": "8b9dd872012aec2811b5723ebb7de84327d9e8d15110640d1bade8126522b597"
+  },
+  "forest_leaves_02_nor_gl_4k.webp": {
+    "size": 8627256,
+    "md5": "717ee61381feed3e1d668a1c0c8cb528",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/forest_leaves_02/forest_leaves_02_nor_gl_4k.jpg",
+    "webp": 10575932,
+    "sha256": "6c3dfe3e9daf0aa6211c69174871bc5110707c50968d0eee87eab592f379ed32"
+  },
+  "snow_02_diff_4k.webp": {
+    "size": 4537020,
+    "md5": "6d516278de635715a36cf87ef7facdad",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/snow_02/snow_02_diff_4k.jpg",
+    "webp": 1933434,
+    "sha256": "b58817996fa413ebcf7b1236d21a26ebf6e09f6b3a78f0a28f58950d4269b675"
+  },
+  "snow_02_nor_gl_4k.webp": {
+    "size": 17571435,
+    "md5": "2e43c060a446cc0996a17afbf9fb4626",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/snow_02/snow_02_nor_gl_4k.jpg",
+    "webp": 8436246,
+    "sha256": "90ad35d2f541c40896c703bacbe9688cd37da66a9888c889af638a7cae6437fe"
+  },
+  "sand_03_diff_4k.webp": {
+    "size": 14916951,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/sand_03/sand_03_diff_4k.jpg",
+    "md5": "3d76832ad380a3e60ea46c8a001978fb",
+    "webp": 6198206,
+    "sha256": "1bd434409f0369a074441982d88cc36429134e6c38f32134ce47e0df30364993"
+  },
+  "sand_03_nor_gl_4k.webp": {
+    "size": 14562883,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/sand_03/sand_03_nor_gl_4k.jpg",
+    "md5": "ebb547a18fa51fc28791eb392c2ab7a1",
+    "webp": 5816936,
+    "sha256": "462093b4597372312ae2d1beb365e1a565c29aa3cb44453ecb69aea3f69deb61"
+  },
+  "withered_grass_diff_4k.webp": {
+    "size": 17491189,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/withered_grass/withered_grass_diff_4k.jpg",
+    "md5": "e785a14f59d1fc438a3a417382a3d797",
+    "webp": 7329322,
+    "sha256": "fb9066daeadd9150dc8e5152fa7c2363a51a73d2e91f6024a23f535e37195208"
+  },
+  "withered_grass_nor_gl_4k.webp": {
+    "size": 23699701,
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/withered_grass/withered_grass_nor_gl_4k.jpg",
+    "md5": "a3d5366764940be595c7da59875ad4db",
+    "webp": 10927182,
+    "sha256": "641fbb25e0f58cb779f2ad5e440566b79a799ddd3d62bde231590a740043ab27"
+  },
+  "rocks_ground_06_diff_4k.webp": {
+    "size": 11010675,
+    "md5": "79b529151e28c783586f6ed101c5d193",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rocks_ground_06/rocks_ground_06_diff_4k.jpg",
+    "webp": 6760258,
+    "sha256": "d0d8211b168ca30c8d509076b1a5009f3ce75d83161f3685cc53b81de6da78c9"
+  },
+  "rocks_ground_06_nor_gl_4k.webp": {
+    "size": 18880942,
+    "md5": "33c73e51ed39680aa071ad7e10927ab8",
+    "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/4k/rocks_ground_06/rocks_ground_06_nor_gl_4k.jpg",
+    "webp": 8882198,
+    "sha256": "664e4317ae67ff2e1a54b88f2f03c427b904a69a5fb13f4c534dcdef570d8ddb"
+  }
+}

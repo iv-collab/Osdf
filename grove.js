@@ -1,4 +1,6 @@
 import {mineralShader} from './stonework.js'
+import {windGLSL,windPressure} from './grove-wind.js'
+import {rand} from './world.js'
 import * as T from 'three'
 const {cos,sin,PI}=Math,turn=2*PI
 const at=(p,dx,dy,dz)=>[p[0]+dx,p[1]+dy,p[2]+dz]
@@ -94,8 +96,9 @@ export function woodland(Patch,R,kind,fast,form=0){
   }
  }
  const stump=kind==='stump',r=birch?.143:pine?.169:.224
- for(let i=0;i<(far?0:fast&&!stump?3:5);i++){
+ for(let i=0;i<5;i++){
   const a=i*2.4,d=r*(2.05+R()*1.08)
+  if(far||fast&&!stump&&i>=3)continue
   limb([[0,.35,0,r*.52],[d*.55*cos(a),.085,d*.55*sin(a),r*.37],[d*cos(a+.16),-.04,d*sin(a+.16),.017]],4)
  }
  if(stump){limb([[0,-.2,0,.37],[0,.12,0,.24],[.018,.42,0,.2]],9,true);return b.finish()}
@@ -104,23 +107,27 @@ export function woodland(Patch,R,kind,fast,form=0){
   const H=[5.55,6.85,5.83][form],drift=[.02,-.122,.38][form],bottom=[1.54,1.96,2.38][form]
   const axis=t=>[drift*t*t,.51+t*(H-.51),-.13*sin(3*t)]
   limb([[0,-.21,0,.285],[0,.46,0,.165],[...axis(.52),.105],[...axis(1),.012]],fast?5:8)
-  const tiers=far?5:fast?7:10
+  // Decimate a single silhouette across detail levels instead of choosing
+  // entirely new branches when the camera crosses a cluster boundary.
+  const tiers=10
   for(let j=0;j<tiers;j++){
-   const q=j/(tiers-1),d=.23+[1.33,.94,1.45][form]*(1-q)**(.69+.19*(form===1)),y=bottom+(H-bottom)*q,arms=far?5:fast?6:8
+   const q=j/(tiers-1),d=.23+[1.33,.94,1.45][form]*(1-q)**(.69+.19*(form===1)),y=bottom+(H-bottom)*q,arms=8
    const root=axis((y-.51)/(H-.51))
    for(let i=0;i<arms;i++){
     const a=i*turn/arms+j*1.35+R()*.33,x=cos(a),z=sin(a),l=d*(.71+.52*R()),w=d*(.48+.23*R())
     let drop=(.18+.28*l+.45*R())*(.87+.28*form)
     const top=at(root,0,.24*R()-.12,0)
+    const tint=R(),raise=.1+.19*R()
+    if(far?(i%2||j%2&&j!==tiers-1):fast&&(i%4===3||j===1||j===5||j===7))continue
     const end=at(top,l*x,-drop,l*z),mid=at(top,l*.64*x,-drop*.37,l*.64*z)
     if(!fast&&j<5&&i%2===0)limb([[...root,.031],[...mid,.015]],3)
-    const col=color(form===1?0x4e8071:form===2?0x648952:0x588657,.54+q*.48+R()*.36)
+    const col=color(form===1?0x4e8071:form===2?0x648952:0x588657,.54+q*.48+tint*.36)
     const side=(p,t)=>at(p,-z*t,0,x*t)
     const n=[x*.59,.8,z*.59]
     b.card(side(top,-w*.31),side(top,w*.31),side(end,w*1.09),side(end,-w*1.09),n,col,.83,2,[.504,.006,.996,.496],.72,1.31,.04)
     // Needle fans emerge along the bough, at a different angle to the tip.
     if(!far&&(!fast||i%3===0)){
-     const s=i%2?1:-1,point=side(at(mid,.31*l*x,.1+.19*R(),.31*l*z),w*.56*s)
+     const s=i%2?1:-1,point=side(at(mid,.31*l*x,raise,.31*l*z),w*.56*s)
      b.card(side(top,-w*.21),side(top,w*.21),side(point,w*.69),side(point,-w*.69),[x*.22,1,z*.22],col,.41,2,[.504,.006,.996,.496],.76,1.59,.16)
     }
    }
@@ -132,8 +139,9 @@ export function woodland(Patch,R,kind,fast,form=0){
  limb([[0,-.19,0,r*1.57],[.01,.26,0,r],[...joint(.34),r*.76],[...joint(.65),r*.56],[...joint(.92),.047]],fast?6:9)
  // Smooth normals represent the volume of each cluster. The leaf tips bend
  // independently while the branch ends follow the main trunk's displacement.
- function spray(p,a,span,rise,reach,col,phase){
+ function spray(p,a,span,rise,reach,col,phase,omit=false){
    const x=cos(a),z=sin(a),u=birch||R()<.33?1.5:1,kind=(pink?8:birch?9:6)+.41*R(),first=b.xyz.length/3
+   if(omit)return
    for(let k=0;k<4;k++){
      const s=k===1||k===2?1:-1,t=k>1?1:-1,dx=x*(.16+reach*t)-s*z,dz=z*(.16+reach*t)+s*x
      const pt=at(p,dx*span,rise*t+.13*s,dz*span)
@@ -150,8 +158,11 @@ export function woodland(Patch,R,kind,fast,form=0){
      col.clone().multiplyScalar(1.13),phase*.61,kind,u+.25,.25)
    for(let k=0;k<4;k++)b.ix.push(first+k,first+(k+1)%4,mid)
  }
- const branches=far?7:birch?10:pink?9:[11,13,12][form]
+ const branches=birch?10:pink?9:[11,13,12][form]
+ const seed=Math.floor(R()*4294967296)
  for(let i=0;i<branches;i++){
+  if(far&&i%2&&i!==branches-1)continue
+  R=rand(seed^Math.imul(i+1,0x9e3779b1))
   const q=i/(branches-1),a=i*2.399+R()*.58,x=cos(a),z=sin(a)
   const radiusByHeight=birch?1-q**2:form===1?.85+.25*sin(q*PI)-.82*q**8:1-q**3.8
   const d=(.88+.77*R())*(birch?.68:pink?1.02:[1.13,1.29,.87][form])*radiusByHeight
@@ -160,11 +171,12 @@ export function woodland(Patch,R,kind,fast,form=0){
   limb([[...v,r*.43],[...m,r*.275],[...p,.026]],fast?3:5)
   const col=color(pink?0xffa3bf:birch?0xb7bd54:[0x78a744,0x6a9753,0x77963b][form],.62+q*.57+R()*.39)
   const radius=(.67+R()*.54)*(birch?.83:1),size=radius*(pink?.57:birch?.9:form===1?.63:.89)
-  const count=far?3:fast?4:6
+  const count=6
   for(let j=0;j<count;j++){
    const angle=a+turn*j/count+R()*.38
-   const off=.27+.22*R()
-   spray(at(p,off*cos(angle),R()*.52-.23,off*sin(angle)),angle,radius,size*(.58+.64*R()),.25+R()*.61,col,.54+R()*.42)
+   const off=.27+.22*R(),delta=R()*.52-.23,rise=size*(.58+.64*R()),reach=.25+R()*.61,flex=.54+R()*.42
+   const omit=far?j%2:fast&&(j===1||j===3)
+   spray(at(p,off*cos(angle),delta,off*sin(angle)),angle,radius,rise,reach,col,flex,omit)
   }
   spray(at(p,0,.33,0),a,radius,.16,.99,col,1)
   // Forked terminal branches remain visible when broadleaf trees shed.
@@ -203,31 +215,42 @@ const wind=/* glsl */ `
   vec3 root=basis[3].xyz;
   vec3 spot=(basis*vec4(position,1.)).xyz;
   float part=floor(flora.y);
-  float tt=uTime*(1.16+uBreeze*.72);
   float q=dot(spot.xz,vec2(.45,.32));
-  float flutter=0.;
+  float flutter=0.,gust=0.;
   if(part>.5&&part<9.5){
    vec3 drift=vec3(0.);
+   // Follow a passing front at ground level. At the crown a slight lag
+   // and the faster local eddies give each tree a different response.
+   gust=windPressure(part==4.?spot.xz:root.xz,uTime);
+   float pressure=(.106+.894*uBreeze)*gust;
    if(part==4.){
-    float gust=sin(q-tt)*.62+sin(q*.54-tt*.67)*.28+sin(q*2.9-tt*2.7)*.29;
-    drift.x=flora.x*gust*(.028+.175*uBreeze);
-    drift.z=flora.x*(.017+.051*uBreeze)*cos(q-tt);
-    drift.y=-uSnow*1.35;
+    float tremor=sin(dot(spot.xz,vec2(2.87,-1.34))-7.2*uTime);
+    flutter=sin(1.34*spot.x+1.11*spot.z-4.9*uTime+.54*tremor);
+    vec2 force=vec2(.275*pressure+.048*flutter,.062*flutter+.039*tremor*pressure);
+    drift.xz=force*flora.x;
+    // Shorten the vertical projection of the bent stem. Root vertices
+    // have zero bend weight and stay embedded even in strong gusts.
+    drift.y=-.63*dot(force,force)*flora.x-uSnow*1.64;
     #ifdef LAND_FOLIAGE
      // Follow footprints as new buildings and their side streets are made.
      float cleared=textureLod(uSplat,(spot.xz+8.)/(uSize+16.),0.).r;
      drift.y-=smoothstep(.19,.46,cleared)*1.75;
     #endif
    } else {
-    float wave=tt-dot(root.xz,vec2(.51,.21));
-    float lean=.62+.65*sin(wave)+.31*sin(.47*wave+root.z*.22);
     float h=max(spot.y-root.y-.24,0.);
-    float flex=h*h*(.0011+.0079*uBreeze)*(.88+.21*sin(q*.28+tt*.4));
-    drift=vec3(lean,0.,.36*cos(wave*.84))*flex;
-    float ripple=dot(spot,vec3(2.42,1.9,-1.68));
-    flutter=sin(tt*4.76-ripple)*.67+cos(7.43*tt+q*7.37+spot.y)*.33;
-    float amp=flora.x*(.019+.087*uBreeze);
-    drift+=amp*vec3(.75*sin(wave*1.8-spot.y*.79)+.42*flutter,.45*flutter,.63*sin(2.4*tt-q*3.1)+.21*flutter);
+    float phase=dot(root.xz,vec2(.61,.41))-uTime*2.48;
+    float flex=min(h,5.7)*(.002+.009*uBreeze);
+    vec2 slope=vec2(.93*gust+.27*sin(phase+.12*h),.27*sin(phase*.74-.3));
+    drift.xz=h*flex*slope;
+    drift.y=-.6*h*flex*flex*dot(slope,slope);
+    if(part!=5.){
+     float ripple=dot(spot,vec3(2.42,1.9,-1.68));
+     flutter=sin(6.88*uTime-ripple)*.67+cos(11.13*uTime+q*7.37+spot.y)*.33;
+     float amp=flora.x*(.022+.077*pressure);
+     drift+=amp*vec3(.71*sin(phase*1.8-spot.y*.79)+.5*flutter,.57*flutter,.58*sin(3.92*uTime-q*3.1)+.21*flutter);
+     // Snow-laden conifer boughs droop at the tip, not at the trunk.
+     if(part==2.)drift.y-=.118*uSnow*flora.x;
+    }
    }
    vec3 square=vec3(dot(basis[0].xyz,basis[0].xyz),dot(basis[1].xyz,basis[1].xyz),dot(basis[2].xyz,basis[2].xyz));
    transformed+=(drift*mat3(basis))/max(square,vec3(.00001));
@@ -244,11 +267,17 @@ const seasons=/* glsl */ `
     vec3 fall=mix(vec3(2.5,1.13,.18),vec3(2.06,.31,.053),stain);
     vColor.rgb=mix(vColor.rgb,vColor.g*fall,uFall*(.92-.66*smoothstep(.87,1.,stain)));
     snow=.91;
+   }else if(part==8.){
+    vColor.rgb=mix(vColor.rgb,vColor.r*vec3(1.08,.32,.052),uFall*.88);
    }else if(part==4.){
-    vColor.rgb=mix(vColor.rgb,vColor.g*vec3(1.41,.84,.19),uFall*.73+uSummer*.41);
+    float seedHead=smoothstep(.02,.84,flora.x);
+    vColor.rgb=mix(vColor.rgb,vColor.g*vec3(1.49,.89,.26),uFall*.79+uSummer*(.24+.32*seedHead));
+    vColor.rgb*=mix(vec3(.77,.87,.96),vec3(1.14,1.04,.89),seedHead);
+    vColor.rgb*=1.+seedHead*uBreeze*(.42*(gust-.85)+.071*flutter);
     snow=.62;
    }
-   vColor.rgb=mix(vColor.rgb,vec3(.69,.78,.85)*(.5+vColor.g),uSnow*snow);
+   float coat=part==2.?mix(.31,1.,smoothstep(.15,.83,flora.x)):.91;
+   vColor.rgb=mix(vColor.rgb,vec3(.69,.78,.85)*(.5+vColor.g),uSnow*snow*coat);
    if(part!=4.){
      float crown=smoothstep(.86,5.1,spot.y-root.y);
      float sunFleck=smoothstep(.28,.92,.52+.27*sin(dot(spot,vec3(3.21,1.04,.84)))+.22*flutter);
@@ -265,10 +294,10 @@ export function vegetationMaterial(U,atlas){
  const mat=new T.MeshLambertMaterial({...shared,vertexColors:true})
  const depth=new T.MeshDepthMaterial({...shared,depthPacking:T.RGBADepthPacking})
  for(const m of [mat,depth]){
-  m.customProgramCacheKey=()=>(m===mat?'grove-lambert-4':'grove-depth-4')+(U.uSplat?'ground':'book')
+  m.customProgramCacheKey=()=>(m===mat?'grove-lambert-5':'grove-depth-5')+(U.uSplat?'ground':'book')
   m.onBeforeCompile=shader=>{
    Object.assign(shader.uniforms,U)
-   shader.vertexShader='attribute vec2 flora; uniform float uTime,uBreeze,uSnow,uSummer,uFall;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+wind+(m===mat?seasons:''))
+   shader.vertexShader=windGLSL+'attribute vec2 flora; uniform float uTime,uBreeze,uSnow,uSummer,uFall;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+wind+(m===mat?seasons:''))
    if(U.uSplat)shader.vertexShader='#define LAND_FOLIAGE\nuniform sampler2D uSplat;uniform float uSize;uniform vec3 uSubject;\n'+shader.vertexShader
    // The colour and depth passes use exactly the same shedding threshold.
    // Preserve sparse twig tips under snow, never the shadow of a full crown.
@@ -370,11 +399,14 @@ export function leafFall(group,sources,fast){
      let f=(time*(.203+.051*v.seed)+v.seed*8+i*1.471)%1
      if(!fall&&!v.petal&&v.seed>.14+.3*wind)continue
      const phase=f*8+v.seed*46+2*i
-     m.position.set(x+v.dx+f*(1+wind*3.1)+.34*sin(phase),v.y+.16+v.h*(1-f)+.14*sin(phase*1.6),z+v.dz+.58*cos(phase)+.44*sin(phase*1.63))
+     // Sample halfway through this leaf's flight, so an approaching gust
+     // can carry several leaves from one tree along different paths.
+     const pressure=windPressure(x+v.dx,z+v.dz,time-2.1*f)
+     m.position.set(x+v.dx+f*(.74+wind*(2.1+1.58*pressure))+.34*sin(phase),v.y+.16+v.h*(1-f)+.14*sin(phase*1.6),z+v.dz+.58*cos(phase)+.44*sin(phase*1.63))
      m.rotation.set(phase*1.2,phase,cos(phase)*.93)
      m.scale.setScalar((v.petal?.144:.217)*Math.min(1,f*12,(1-f)*10))
      m.updateMatrix()
-     col.setHex(v.petal?0xffcad9:fall?i%2?0xdf7431:0xefad37:v.seed<.2?0xb7d464:0x9ca847)
+     col.setHex(fall?i%2?0xdf7431:0xefad37:v.petal?0xffcad9:v.seed<.2?0xb7d464:0x9ca847)
      mesh.setMatrixAt(count,m.matrix);mesh.setColorAt(count++,col)
     }
     if(count+3>mesh.instanceMatrix.count)break

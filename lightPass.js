@@ -84,43 +84,61 @@ const finish=shared+`
 uniform sampler2D hdr,glare,scattering;
 uniform vec2 pixel;
 varying vec2 v;
-float shadowAt(vec2 offset,float centre,float radius){
- float diff=centre-distanceAt(texture2D(depthMap,v+offset).r);
- float norm=diff/max(radius,.001);
- return clamp(norm,-1.,1.)*(1.-smoothstep(.24,1.42,abs(diff)));
+float depthAt(vec2 uv){
+ return distanceAt(texture2D(depthMap,uv).r);
 }
-float occlusion(float centre){
- float pp=frustum.y*pixel.y*mix(1.,centre,pano);
- float r=clamp(.24/pp,1.65,32.);
+// At silhouettes prefer the neighbour on the same face. A derivative
+// across a roof edge would bend the apparent normal into the street.
+float gradient(vec2 stepv,float z){
+ float left=z-depthAt(v-stepv),rightZ=depthAt(v+stepv)-z;
+ return abs(left)<abs(rightZ)?left:rightZ;
+}
+vec3 surfaceNormal(float z,float scale){
+ vec2 slope=vec2(gradient(vec2(pixel.x,0.),z),gradient(vec2(0.,pixel.y),z))/scale;
+ return normalize(vec3(slope,1.+dot(slope,(v-.5)*frustum)*pano));
+}
+float shadowAt(vec2 offset,vec3 normal,float centre,float scale){
+ vec2 uv=v+offset*pixel;
+ if(any(lessThan(uv,pixel*.5))||any(greaterThan(uv,1.-pixel*.5)))return 0.;
+ float z=depthAt(uv);
+ float diff=centre-z;
+ vec2 planar=offset*scale-(uv-.5)*frustum*diff*pano;
+ vec3 d=vec3(planar,diff);
+ float r=max(length(d),.0001);
+ // Reject very shallow angles and unrelated surfaces behind a subject.
+ float horizon=max(0.,(dot(d,normal)-.0012)/r-.065);
+ return horizon*(1.-smoothstep(.12,.79,r));
+}
+float occlusion(vec3 normal,float centre,float pp){
+ float r=clamp(.4/pp,1.65,62.);
  float occ=0.;
- // Opposed samples cancel the continuous slopes on roofs and hillsides.
  vec2 direction=vec2(.96029,.279);
  for(int j=0;j<TAPS;++j){
-  float n=(float(j)+.75)/float(TAPS);
-  float s=1.+r*n*n;
-  vec2 stepv=direction*pixel*s;
-  float slope=shadowAt(stepv,centre,s*pp)+shadowAt(-stepv,centre,s*pp);
-  occ+=max(slope-.065,0.);
+  float n=(float(j)+.65)/float(TAPS);
+  vec2 stepv=round(direction*(1.+r*n*n));
+  occ+=shadowAt(stepv,normal,centre,pp)+shadowAt(-stepv,normal,centre,pp);
   direction=mat2(-.73737,.67549,-.67549,-.73737)*direction;
  }
- return min(.53,occ*(.78/float(TAPS)));
+ return min(.51,occ*(.87/float(TAPS)));
 }
 #ifdef RAY_SHADOW
 // March two short, diverging rays toward the actual sun through the
-// orthographic depth buffer. Ignore silhouettes outside of the frustum
+// depth buffer. Ignore silhouettes outside of the frustum
 // and hits which are too deep to be the local surface. The shadow map
 // still carries occlusion from outside the screen.
 float traceLight(float centre, vec3 cone, float jitter) {
  float pp=frustum.y*pixel.y*mix(1.,centre,pano);
  vec3 stepRay=vec3(dot(cone,right)/frustum.x,dot(cone,up)/frustum.y,-dot(cone,forward));
  float result=0.;
- for(int i=0;i<14;++i){
-  float n=(float(i)+1.+jitter)/14.;
-  float t=pp*1.25+.15*n+.95*n*n;
-  vec2 q=v+t*stepRay.xy/mix(1.,centre,pano);
+ for(int i=0;i<12;++i){
+  float n=(float(i)+.48+jitter)/12.;
+  float t=pp*1.15+.095*n+.95*n*n;
+  float rayDepth=centre+t*stepRay.z;
+  if(rayDepth<=nearZ)break;
+  vec2 q=v+t*(stepRay.xy-(v-.5)*pano*stepRay.z)/mix(1.,rayDepth,pano);
   if(any(lessThanEqual(q,vec2(0.)))||any(greaterThanEqual(q,vec2(1.))))break;
-  float separation=centre-distanceAt(texture2D(depthMap,q).r)+t*stepRay.z;
-  float lower=.012+pp*1.7+t*.02;
+  float separation=rayDepth-depthAt(q);
+  float lower=.006+pp*1.4+t*.024;
   float hit=smoothstep(lower,lower+.025,separation)*(1.-smoothstep(.15+t*.12,.3+t*.22,separation));
   result=max(result,hit*(1.-n*n*.82));
  }
@@ -129,19 +147,26 @@ float traceLight(float centre, vec3 cone, float jitter) {
 #endif
 void main(){
  vec3 col=max(texture2D(hdr,v).rgb,vec3(.0));
- float d=distanceAt(texture2D(depthMap,v).r);
+ float d=depthAt(v);
  float cover=1.-smoothstep(50.,143.,d)*pano;
- float ao=d<300.?occlusion(d)*cover:0.;
+ float pp=frustum.y*pixel.y*mix(1.,d,pano);
+ vec3 faceNormal=vec3(0.,0.,1.);
+ float ao=0.;
+ if(d<300.&&cover>.01){
+   faceNormal=surfaceNormal(d,pp);
+   ao=occlusion(faceNormal,d,pp)*cover;
+ }
  vec3 world=worldAt(v,d);
  vec2 p=world.xz*.066-vec2(elapsed*(.035+.06*breeze),elapsed*.016);
  float shadow=smoothstep(.44,1.35,sin(p.x+.7*sin(p.y))*.81+sin(p.y*1.7+.43*cos(p.x*1.5))*.6+.22*sin(3.*p.x+2.1*p.y));
  col*=1.-shadow*vec3(.224,.175,.094)*sky*cover;
  col*=1.-vec3(1.,.96,.89)*ao;
  #ifdef RAY_SHADOW
- if(d<250.){
+ float front=dot(faceNormal,vec3(dot(lightVector,right),dot(lightVector,up),dot(lightVector,forward)));
+ if(d<250.&&front>.01&&cover>.01){
   vec3 penumbra=right*.024+up*.012;
   float hit=.5*(traceLight(d,lightVector-penumbra,.07)+traceLight(d,lightVector+penumbra,.54));
-  col*=1.-vec3(.265,.247,.202)*hit*sky*(1.-ao);
+  col*=1.-vec3(.34,.306,.25)*hit*sky*(1.-ao)*cover*smoothstep(.01,.25,front);
  }
  #endif
  vec3 glow=texture2D(glare,v).rgb;
@@ -149,7 +174,7 @@ void main(){
  vec2 volume=texture2D(scattering,v).rg;
  vec3 viewRay=pano>.5?normalize(world-eye):-forward;
  float align=pow(max(0.,dot(viewRay,lightVector)),3.);
- float shaft=(.0033+.0054*warm+.008*align)*sky*sky*cover;
+ float shaft=(.0021+.0046*warm+.008*align)*sky*sky*cover;
  // Transmission in deep shade stays cool, while low sun warms the air
  // that can see the sky. Highlights fade under rain or heavy clouds.
  float scatter=(max(0.,volume.r-volume.g*.31)+.032*volume.g)*shaft;
@@ -161,8 +186,8 @@ void main(){
  col=min(col,vec3(.73))+.29*(1.-exp(-high*3.45));
  #endif
  vec3 mid=vec3(dot(col,vec3(.2126,.7152,.0722)));
- col=mix(mid,col,.971);
- col=col*(.975+.074*smoothstep(.03,.41,mid.r))+vec3(.0009,.0019,.0038);
+ col=mix(mid,col,1.024);
+ col=col*(.955+.119*smoothstep(.025,.36,mid.r))+vec3(.0009,.0019,.0038);
  vec2 edge=v*2.-1.;
  col*=1.-.064*smoothstep(.56,1.92,dot(edge,edge));
  #ifdef RAY_SHADOW
@@ -222,8 +247,7 @@ export function lightPass(renderer,ultra,trace=false){
    }
    renderer.render(scene,camera)
    const lens=camera.isPerspectiveCamera
-   if(lens)frustum.set(2/camera.projectionMatrix.elements[0],2/camera.projectionMatrix.elements[5])
-   else frustum.set(camera.right-camera.left,camera.top-camera.bottom)
+   frustum.set(2/camera.projectionMatrix.elements[0],2/camera.projectionMatrix.elements[5])
    const a=uniforms
    if(sun)a.lightVector.value.subVectors(sun.position,sun.target.position).normalize()
    a.eye.value.copy(camera.position)

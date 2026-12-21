@@ -1,6 +1,7 @@
 // Orthographic fallback. Bake each species once for the current stand.
 // Keep wood, outer sprays and catchlights separate so a gust doesn't move the roots.
 import {rand,clamp} from './world.js'
+import {windPressure} from './grove-wind.js'
 const {cos,sin,PI,sqrt,abs,min,max}=Math,tau=2*PI
 const W=244,H=302,C=W/2,ROOT=279,px=59
 let paletteKey='',grove=new Map()
@@ -284,9 +285,9 @@ export function canopy(id,season,biome){
 }
 export function treeMotion(v,w,time,east,south){
  const phase=v.id*2.39,front=2.15*time-.41*v.x-.3*v.z
- const pressure=.77+.34*sin(front*.47)+.17*sin(front*.34+phase)
+ const pressure=windPressure(v.x,v.z,time)
  const k=w.wind*pressure
- const drift=k*(.153+.129*sin(front)+.052*sin(1.63*front+phase))+.022*sin(front+phase)
+ const drift=k*(.196+.046*sin(front)+.052*sin(1.63*front+phase))+.027*sin(front+phase)
  const curl=.018*sin(front*1.72+phase)+.032*k*cos(front*.84+phase)
  return {x:drift*east+curl,y:drift*south+curl*.41,ripple:sin(front*2.63+phase)*(.014+k*.033),
   flutter:cos(front*3.99-phase)*(.012+k*.025),cast:.395*(1-.5*w.rain-.4*w.snow-(w.kind==='Fog'?.37:0)),

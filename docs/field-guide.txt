@@ -1,4 +1,4 @@
-Empire Skirmish · Orders 2.11.4
+Empire Skirmish · Verdant 2.12.0
 =================================
 
 Touch orders
@@ -30,7 +30,15 @@ and turn on Weather, particles and light. A 16:9 view renders at
 3840 × 2160. Supported WebGL 2 devices process HDR lighting internally
 and tone-map it for SDR. Native · up to 4K uses the same detailed stone,
 wood, plaster and unit surfaces at your screen resolution up to 4K.
-Choose Automatic or Performance to reduce memory use.
+The two 4K modes also use 4096-square terrain on capable computers.
+Phones use smaller terrain textures. Choose Automatic or Performance
+to reduce memory use. Press F8 on desktop for a close view, then F8
+again to return to the battle.
+
+The settlement camera adapts to your screen and the open controls.
+Zoom or pan to keep your own view. In winter, watch food stocks as
+your population grows. A sheep farm or a hunting camp can feed troops
+while ordinary fields are frozen.
 
 Arm the ramparts
 ----------------

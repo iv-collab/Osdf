@@ -162,3 +162,36 @@ export function storeyHeightFactor(i,u){
  const floor=i.title==='Temple' ? .673 : i.title==='House' ? .983 : i.civic ? .935 : .91
  return Math.max(1,floor/plot)
 }
+
+// Camera bounds are independent of collision and hit testing. The first
+// frame and the canvas renderer do not have a WebGL mesh to measure.
+// These are upper storeys, vanes and finials in metres at the authored size.
+const silhouette={
+ 'Watchtower':8.5, 'Tower':12.2, 'Outpost':10.3, 'Mill':8.9,
+ 'Gate / postern':7.5, 'Palisade gate':5.3, 'Wall tower':6.2,
+ 'Castle':11.4, 'Main building / Manor':9.9, 'Village hall':13.3,
+ 'Scholarium':13.3, 'Temple / Church / Mosque':10.6, 'Lighthouse':10,
+ 'Armoury':7.7, 'Siege workshop':7.8, 'Mercenary house':7.6,
+ 'Courthouse':7.2, 'Rail depot':9.5, 'Power station':9.4
+}
+export function cameraExtent(i,v,height){
+ let r=Math.max(v.r||.5,(v.span||0)/2),h=height
+ if(v.kind==='b'){
+  // Keep the entire swept disc of a turning mill inside the frame.
+  const scale=v.townScale||1
+  if(v.stronghold){r=Math.max(r,7);h=Math.max(h,13)}
+  else if(v.keep){r=6.55;h=Math.max(h,10.2)}
+  else if(!v.village){
+   r=Math.max(r,i.radius*buildingScale(i)*scale)
+   const top=silhouette[i.n]||(i.n==='Market'&&v.era>1?8.7:0)
+   h=Math.max(h,top*scale*storeyHeightFactor(i,v))
+  }
+  if(v.emplacement)h=Math.max(h,6)
+ }else if(v.kind==='u'){
+  r=Math.max(r,unitSpan(i,v))
+  // Leave room above helmets for raised weapons and below mounted feet.
+  if(!i.siege&&!i.ship)h+=.52
+ }else if(v.kind==='horse')r=Math.max(r,1.08)
+ else if(v.type==='wood')h=Math.max(h,4*r)
+ return {r,h}
+}

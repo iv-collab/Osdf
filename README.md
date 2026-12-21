@@ -1,6 +1,6 @@
 # Empire Skirmish
 
-**Orders · 2.11.4** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
+**Verdant · 2.12.0** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
 
 ## Download and play
 
@@ -11,6 +11,16 @@ For maximum visual detail on a capable computer, choose **Settings → Rendering
 ![Castle town in 4K](docs/town-4k.jpg)
 
 [Field controls](docs/field-guide.txt) · [Villagers](docs/people.jpg) · [Group orders](docs/orders.jpg) · [Era progression](docs/progression.jpg) · [Volcanoes](docs/volcano.jpg)
+
+## Verdant 2.12.0
+
+- **Landscape.** The two 4K modes now load native 4096 × 4096 color and relief maps for pasture, gravel, forest leaves, dry grass, rock, sand and snow on capable computers. The game loads the local terrain as you play. Phones use the smaller terrain maps.
+- **Wind and weather.** Watch a gust cross the grass and reach the trees. Rain slants with wind and leaves ripples in wet ground. Snow, mist, autumn leaves and dust follow the season and weather. Pause stops the weather animation.
+- **Lighting.** Contact shadows ground units on slopes. On high-end settings, shadows soften with the distance between the ground and the object casting the shadow.
+- **Framing.** Settlement and selection views now account for the HUD, terrain height, tower roofs and the full sweep of windmill blades. Panning and manual zoom still take precedence.
+- **Economy.** Research queues reject duplicates. A passenger keeps paying taxes and eating aboard a ship. Recruitment, health upgrades and harvest timers now agree with their displayed costs and durations.
+
+[New woodland in 4K](docs/verdant-4k.jpg) · [Graphics and testing notes](docs/graphics-audit.md) · [Economy scenarios](docs/economy-audit.md)
 
 ## Touch orders in 2.11.4
 

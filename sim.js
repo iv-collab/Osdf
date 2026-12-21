@@ -21,7 +21,7 @@ import {packStats} from './gear-bonus.js'
 import {infusion,armamentDamage,applyInfusion} from './elements.js'
 import {rule,missingBuilding,trainingRate} from './building-rules.js'
 import {supplyTick,supplyEquip,supplyBuild} from './supply.js'
-import {attachShips,fitShip,isVessel,shipTech,volley,explosion,ferryFish,sinkShip} from './longships.js'
+import {attachShips,fitShip,isVessel,shipTech,volley,explosion,ferryFish,sinkShip,CREW_HP} from './longships.js'
 import {initNorse,norseTick,norseCost,norseCap,norseEvent,norseIncome} from './vikingCiv.js'
 import {musterTick,replacedByMuster,applyNorseBuilding} from './vikingMuster.js'
 const norse=p=>!!p?.norse&&p.nation==='Vikings'
@@ -392,9 +392,8 @@ export function eligible(p,i){
  if(p.sea&&/knight|^Castle$/i.test(i.n))return false
  return true
 }
-export function choices(p,b){
+function offeredAt(p,b,i){
  const h=b.norse==='baugr'?B[26]:b.norse==='cathedral'?B[35]:items[b.def],lib=h.s==='castles'?'Castle':h.title
- return items.filter(i=>{
  if(norse(p)&&(i===worker||replacedByMuster(i)))return false
  if(roster.includes(i)||i===lord||!eligible(p,i)||i.req>b.era||p.tech.includes(i.id))return false
  if(i.s==='upgrades')return i.k===h.n
@@ -409,7 +408,9 @@ export function choices(p,b){
  if(h===main)return /Main building|Manor/.test(station)
  if(i.ship)return h===B[30]
  return station.split(' / ').some(n=>n===lib||n===h.n)||h===B[35]&&station.startsWith('Temple')||h.s==='castles'&&station.includes('Castrum')
- }).sort((a,b)=>(isTech(a)*20-(elites.includes(a)?6:0)+(a.s==='unique'?-1:a.s==='warriors'?0:a.s==='newunits'?3:1))-(isTech(b)*20-(elites.includes(b)?6:0)+(b.s==='unique'?-1:b.s==='warriors'?0:b.s==='newunits'?3:1)))
+}
+export function choices(p,b){
+ return items.filter(i=>offeredAt(p,b,i)).sort((a,b)=>(isTech(a)*20-(elites.includes(a)?6:0)+(a.s==='unique'?-1:a.s==='warriors'?0:a.s==='newunits'?3:1))-(isTech(b)*20-(elites.includes(b)?6:0)+(b.s==='unique'?-1:b.s==='warriors'?0:b.s==='newunits'?3:1)))
 }
 export function fee(p,i){
  let f=1
@@ -452,22 +453,28 @@ function deployment(s,shop,r){
   return {x,z,angle:a}
  }
 }
+// A drawer can outlive its building, a technology or the selected trainer.
+// Validate the current contract before either a charge or a refund.
+function activeTrainer(s,b){
+ return !s.result&&b?.kind==='b'&&b.hp>0&&b.team>=0&&s.index.get(b.id)===b&&s.players[b.team]&&!s.players[b.team].dead
+}
 export function produce(s,b,i){
- let p=s.players[b.team],cost=fee(p,i),lack=missing(p,cost)
+ if(!activeTrainer(s,b)||!i||items[i.id]!==i)return 'Training unavailable'
+ const p=s.players[b.team]
  if(norse(p)&&i===worker)return 'Villagers arrive automatically · Build a Longhouse for more space'
  if(norse(p)&&replacedByMuster(i))return 'Use Norse recruitment'
  if(roster.includes(i))return 'Recall '+i.n+' at the Hall of Glory'
- if((elites.includes(i)||cityTroops.includes(i))&&!choices(p,b).includes(i))return 'Requires '+i.m['Trained at']+' in Era '+i.req
  if(i===lord)return 'Use the court to appoint a ruler'
+ if(isTech(i)&&p.tech.includes(i.id))return 'Already researched'
+ if(!offeredAt(p,b,i))return isTech(i)?'Research unavailable at this building':'Requires '+(i.m['Trained at']||'a suitable trainer')+' in Era '+i.req
  if(i.workshop){
-  if(p.tech.includes(i.id))return 'Already researched'
-  if((b.norse==='baugr'?B[26]:b.norse==='cathedral'?B[35]:items[b.def]).n!==i.k)return 'Research at '+i.k
   if(!s.things.some(w=>w.team===p.id&&w.kind==='b'&&w.hp>0&&!w.site&&items[w.def].title===i.workshop))return 'Build '+i.workshop+' first'
  }
  if(b.site||b.up)return 'Finish construction first'
  if(b.queue.length>=6)return 'Training queue is full'
  if(isUnit(i)&&p.pop+p.queued+i.pop>p.cap)return 'Population limit reached · Build a house'
  if(isTech(i)&&owned(s,p,u=>u.queue.some(q=>q.def===i.id)).length)return 'Research already in progress'
+ const cost=fee(p,i),lack=missing(p,cost)
  if(lack)return 'Need '+lack
  let duration=Math.max(2,i.seconds*(isTech(i)?1-bonus(p,'scholar'):(1-bonus(p,'drill'))*(steam(p)?.85:1)))
  if(norse(p)&&p.norse.baugr&&isUnit(i)&&(b.def===B[26].id||b.norse==='baugr'))duration/=1.25
@@ -509,7 +516,11 @@ export function trainRanged(s,p,epoch,preferred=null){
  const err=produce(s,b,i)
  return err?failed(err):{count:1,note:i.title+' queued · '+items[b.def].title}
 }
-export function unqueue(s,b){let q=b.queue.pop();if(q)spend(s.players[b.team],q.cost,-1);recount(s)}
+export function unqueue(s,b){
+ if(!activeTrainer(s,b)||!b.queue.length)return
+ spend(s.players[b.team],b.queue.pop().cost,-1)
+ recount(s)
+}
 function effect(i){
  if(i.perk)return i.perk
  if(i.s==='monuments')return [['gold',.1],['food',.15],['faith',.2],['drill',.2],['walls',.15],['healing',.3],['scholar',.2],['power',.14],['artillery',.2],['hull',.2],['gold',.2],['power',.3],['gold',.2],['siege',.2],['walls',.3],['health',.25]][all('monuments').indexOf(i)]
@@ -544,8 +555,29 @@ export function resultText(i){
  return (k==='wonder'?'Palace victory':({gold:'Gold',food:'Food',wood:'Wood',ore:'Mining',fishing:'Fishing speed',hull:'Ship health',power:'Attack',drill:'Training time',arrows:'Ranged attack',armor:'Armour',artillery:'Siege cost',healing:'Healing',walls:'Building health',cav:'Cavalry attack',scholar:'Research cost and duration',siege:'Siege damage',faith:'Faith',capacity:'Population cap',carry:'Carry capacity',health:'Troop health'})[k]+(['drill','artillery','scholar'].includes(k)?' −':' +')+(v>=1?v:Math.round(v*100)+'%'))+(i.title==='Grand Aqueduct'?' · +1 housing':'')
 }
 function research(s,p,i,name=i.title){
- const [k,v]=effect(i);mod(p,k,v);if(i.title==='Grand Aqueduct')mod(p,'plot',1)
- if(['walls','health','hull'].includes(k))for(let u of owned(s,p,(v,j)=>k==='walls'?v.kind==='b':k==='hull'?j.ship:v.kind==='u')){u.hp*=1+v;u.max*=1+v}
+ const [k,v]=effect(i),previous=bonus(p,k)
+ mod(p,k,v);if(i.title==='Grand Aqueduct')mod(p,'plot',1)
+ if(['walls','health','hull'].includes(k)){
+  // Match the additive modifier used for new recruits. Only the hull gets
+  // naval upgrades. The crew's flat HP leaves the ship when they disembark.
+  const scale=1+bonus(p,k)
+  const apply=u=>{
+   if(u.hp<=0||u.team!==p.id)return
+   const stat=u.kind==='b'?'walls':items[u.def].ship?'hull':'health'
+   if(k!==stat)return
+   const fixed=k==='hull'?(u.gunners||0)*CREW_HP:0,ratio=u.hp/u.max
+   // Undo the previous spawn rounding for standard integer base stats.
+   // Preserve separate fractional modifiers earned in the field.
+   const base=(u.max-fixed)/(1+previous)
+   const nominal=Math.round(base)
+   u.max=fixed+(Math.round(nominal*(1+previous))===u.max-fixed?Math.round(nominal*scale):base*scale)
+   u.hp=ratio*u.max
+  }
+  for(const u of s.things)if(u.team===p.id&&u.hp>0){
+   apply(u)
+   if(k==='health'&&u.onboard)for(const passenger of u.cargo)apply(passenger)
+  }
+ }
  if(isTech(i))p.tech.push(i.id)
  if(!p.id)message(s,name+' · '+resultText(i))
 }
@@ -1345,7 +1377,8 @@ function unitTick(s,u,p,i,dt){
  if(isGate(i))gateTick(s,u,dt)
  let q=u.queue[0]
  const district=q&&isUnit(items[q.def])&&(u.def!==B[28].id||items[q.def].horse||q.viking==='knight')?trainingRate(s,p,u):1
- if(q&&(q.t-=dt*district*(u.up?.5:1)*(p.court.crown&&p.court.edict===1&&isUnit(items[q.def])?1.2:1))<=0){
+ // Repeated tenths can leave a tiny positive residue at the quoted deadline.
+ if(q&&(q.t-=dt*district*(u.up?.5:1)*(p.court.crown&&p.court.edict===1&&isUnit(items[q.def])?1.2:1))<=1e-8){
  const def=items[q.def];u.queue.shift()
  if(isTech(def))research(s,p,def)
  else {

@@ -1,8 +1,8 @@
-Empire Skirmish · Orders
-Android 12 or later   /   Version 2.11.4   /   Build 21104
+Empire Skirmish · Verdant
+Android 12 or later   /   Version 2.12.0   /   Build 21200
 
 INSTALL OR UPDATE
-To update from 2.11.3 or an earlier version, save your battle and close
+To update from 2.11.4 or an earlier version, save your battle and close
 the app. Open the new APK on the same device and Android profile, then
 choose Update. For a first installation, choose Install. Only install
 software from a source you trust. The game runs offline and requests

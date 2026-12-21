@@ -18,6 +18,7 @@ import {districtStyle} from './burgh.js'
 import * as T from 'three';
 import {addWild,paintWild,fishWork,fishingSprite} from './wildCanvas.js';
 import {canopy,treeMotion,drawTree} from './canopy2d.js';
+import {windPressure} from './grove-wind.js'
 import {B,items,rand,clamp,main} from './world.js';
 import {bridgeLights} from './flames.js';
 import {bespoke,modelFor} from './companyModels.js';
@@ -837,7 +838,7 @@ function shade(ctx,v,q,r,size,pic,st,motion,light){
  ctx.drawImage(pic.shadow,pic.x*size,pic.y*size,pic.w*size,pic.h*size);
  ctx.restore();
 }
-function drawGround(ctx,art,s,project,scale,focus,time){
+function drawGround(ctx,art,s,project,scale,focus,time,effects){
  const m=art.map,sa=sin(focus.angle),ca=cos(focus.angle),st=sin(focus.tilt),ct=cos(focus.tilt);
  const b=m.bases[0],origin=project(b.x,b.z,.85-m.land(b.x,b.z));
  ctx.fillStyle='#b9c7c3';ctx.fillRect(0,0,innerWidth,innerHeight);
@@ -863,7 +864,7 @@ function drawGround(ctx,art,s,project,scale,focus,time){
    if(abs(reed.z-focus.z)>zReach)continue;
    const pos=project(reed.x,reed.z),size=scale*reed.r;
    if(pos.x< -size||pos.x>innerWidth+size||pos.y< -size||pos.y>innerHeight+size)continue;
-   const sway=sin(time*2.35+reed.phase)*.13*s.w.wind+.08*s.w.wind;
+   const sway=effects?s.w.wind*(.132*windPressure(reed.x,reed.z,time)+.041*sin(time*2.35+reed.phase)):0;
    for(let layer=0;layer<2;layer++){
     const weight=max(.78,round(size*(layer?.041:.071)*8)/8);
     let path=strokes[layer].get(weight);
@@ -883,8 +884,8 @@ function drawGround(ctx,art,s,project,scale,focus,time){
 // Draw a low-resolution mirror into the river polygon. Each strip samples
 // a different phase of the current, so silhouettes break up across ripples.
 let mirror,ripples;
-function water(ctx,art,s,focus,scale,time,draws,project){
- const m=art.map,ice=s.w.winter,wind=s.w.wind,rain=s.w.rain;
+function water(ctx,art,s,focus,scale,time,draws,project,effects){
+ const m=art.map,ice=s.w.winter,wind=s.w.wind,rain=effects?s.w.rain:0;
  const st=sin(focus.tilt),ct=cos(focus.tilt),sa=sin(focus.angle),ca=cos(focus.angle);
  const b=m.bases[0],origin=project(b.x,b.z,.85-m.land(b.x,b.z));
  const width=innerWidth,height=innerHeight;
@@ -1259,7 +1260,7 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs){
  const st=sin(focus.tilt),ct=cos(focus.tilt),sa=sin(focus.angle),ca=cos(focus.angle);
  ctx.save();
  last.streets.sync();
- drawGround(ctx,last,s,project,scale,focus,time);
+ drawGround(ctx,last,s,project,scale,focus,time,prefs?.effects!==false);
  const draws=[],walls=[],troops=[],clearings=[];
  // Discard distant resources before asking the terrain for their elevation.
  const halfWidth=innerWidth/(2*scale),halfHeight=innerHeight/(2*scale);
@@ -1329,7 +1330,7 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs){
   u.near.push(w);
   u.y=max(u.y,w.y+.01);
  }
- water(ctx,last,s,focus,scale,time,draws,project);
+ water(ctx,last,s,focus,scale,time,draws,project,prefs?.effects!==false);
  // Shared cone raster uses common radius and weather across the field.
  for(const volcano of vents(s.map)){
    const q=project(volcano.x,volcano.z),r=volcano.r*scale;

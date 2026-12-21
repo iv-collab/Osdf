@@ -115,7 +115,7 @@ const supply=p=>p.supply??={stock:{...emptyBins,firewood:2},off:{},work:{},waiti
  fuelTime:0,mealTime:0,tradeTime:0,comfortTime:0,warm:true,served:0,equipped:0,sites:0,sold:0}
 const count=(p,i)=>p.counts?.[B[i].title]||0
 const limit=p=>Math.min(64,12+6*count(p,2)+4*count(p,3))
-const fuelNeed=p=>Math.max(1,Math.ceil(count(p,1)/2))
+const fuelNeed=p=>Math.ceil(count(p,1)/2)
 const enabled=(a,k)=>!a.off[k]
 const qty=(a,k)=>a.stock[k]||0
 const space=(a,r,cap)=>r.goods.some(k=>qty(a,k)+r.yield[k]<=cap)
@@ -161,8 +161,10 @@ function loyalty(p,delta){
 }
 function consume(s,p,a,dt){
  const winter=s.w?.winter
- a.fuelTime+=dt*(winter?2:1)
- if(a.fuelTime>=24){
+ // Without a completed house there is no hearth to fuel or score. Start
+ // the first heating interval when the next house is completed.
+ if(!fuelNeed(p)){a.fuelTime=0;a.warm=true}
+ else if((a.fuelTime+=dt*(winter?2:1))>=24){
   a.fuelTime-=24
   let need=fuelNeed(p)
   if(enabled(a,'heat'))while(need&&take(a,['charcoal','firewood']))need--
@@ -234,7 +236,8 @@ export function supplyTick(s,p,dt=1){
   }
   if(!enough)continue
   a.work[r.key]=(a.work[r.key]||0)+dt*speed(s,p,r,ongoing(p,r,plots))
-  if(a.work[r.key]<r.seconds)continue
+  // A 24-second batch at 1.2 work/s finishes on tick 20 despite rounding.
+  if(a.work[r.key]+1e-8<r.seconds)continue
   for(const k of r.needs)a.stock[k]-=r.cost[k]
   // Discard surplus secondary byproducts when their separate bins are full.
   for(const k of r.goods)if(qty(a,k)<cap)a.stock[k]=Math.min(cap,qty(a,k)+r.yield[k])
@@ -323,7 +326,7 @@ export function supplyPanel(s,p){
   const seconds=rate?r.seconds/rate:r.seconds
   const missing=r.needs.filter(k=>qty(a,k)<r.cost[k])
   const status=lock||(!space(a,r,cap)?'Storage full':missing.length?'Needs '+missing.map(k=>names[k]).join(' + '):
-    progress===1?'Ready':Math.ceil((1-progress)*seconds)+'s')
+    progress===1?'Ready':Math.ceil((1-progress)*seconds-1e-8)+'s')
   const tip=(descriptions[r.condition]||'')+' '+Math.round(seconds*10)/10+' s per batch.'
   return {key:k,name:r.name,at:r.at,inputs:r.inputs,outputs:r.outputs,cost:r.cost,yield:r.yield,
    buildingIds:r.buildingIds,group:r.group,seconds,progress,tip:tip.trim(),status,enabled:enabled(a,k),active:!lock}

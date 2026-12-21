@@ -1,5 +1,5 @@
-Empire Skirmish · Orders
-Windows x64   /   Version 2.11.4
+Empire Skirmish · Verdant
+Windows x64   /   Version 2.12.0
 
 PLAY
 1. Right-click the downloaded ZIP file and choose Extract All.
@@ -541,7 +541,7 @@ For a wall, tap its two endpoints or drag from start to finish.
 
 SAVES
 Use Save game in the battle menu before quitting.
-To upgrade from 2.11.3, 2.11.2, 2.11.1, 2.11.0, 2.10.0,
+To upgrade from 2.11.4, 2.11.3, 2.11.2, 2.11.1, 2.11.0, 2.10.0,
 2.9.0, 2.8.0, 2.7.0, 2.6.0, 2.5.0, 2.4.2, 2.4.1 or 2.4.0, close the
 game and extract the new ZIP to a fresh folder. Choose Continue on the
 same Windows account. This edition shares a local save with earlier

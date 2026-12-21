@@ -47,6 +47,9 @@ export function survey(s,p){
   if(u.kind==='u'){
    unitDemand+=groupFood(u,p)
    if(!u.royal&&civilian(items[u.def]))residents++
+   // Embarking changes world position only. Keep the resident's household
+   // occupied so a voyage neither frees a bed nor cancels their taxes.
+   if(u.onboard)for(const v of u.cargo)if(v.team===p.id&&v.hp>0&&!v.royal&&civilian(items[v.def]))residents++
   }
   if(u.def===B[1].id){
    beds+=4+(u.era-1)+(u.extended?3:0)

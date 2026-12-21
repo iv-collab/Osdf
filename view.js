@@ -16,6 +16,7 @@ import {packAura,spoilMarkers} from './dropFx.js'
 import {bagLayer,sackHeight,sackRadius} from './drop-bag.js'
 import {horizon} from './horizon.js'
 import {perspective} from './perspective.js'
+import {weatherLayer} from './weather-layer.js'
 import {daylight} from './daylight.js'
 import {attackPhase} from './attack-motion.js'
 import {fieldKey,fieldSkills} from './field-orders.js'
@@ -91,13 +92,15 @@ export function view(s,prefs,f){
  sun.castShadow=true;sun.shadow.mapSize.setScalar(balanced&&!soft?1536:low?1024:ultra?4096:2048)
  if(low)renderer.shadowMap.autoUpdate=false;sun.shadow.bias=-.0002;sun.shadow.normalBias=.026
  scene.add(amb,sun,sun.target)
- land=terrain(scene,s.map,s.nodes,low,s.sites)
+ // One decoded 4K colour/normal pair can consume 171 MiB with mipmaps.
+ // Keep the mobile landscape at 2K even if a large output was selected.
+ land=terrain(scene,s.map,s.nodes,low,s.sites,globalThis.fineScans&&!phone&&!(navigator.deviceMemory<4))
  const floor=new T.PlaneGeometry(2,2);floor.rotateX(-Math.PI/2)
  shade=new T.InstancedMesh(floor,new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;void main(){float a=max(0.,1.-dot(v,v));gl_FragColor=vec4(.043,.033,.02,a*a*.44);}'}),1200)
  shade.frustumCulled=false;scene.add(shade)
  }else baseCanvas=canvas.getContext('2d')
  const valley=renderer?horizon(scene,s.map,low):null,inspect=renderer?perspective(s.map):null
- const light=renderer?daylight(sun,amb,scene,low):null
+ const light=renderer?daylight(sun,amb,scene,low,ultra,cinema4K):null
  let inPhoto=false
  const field=renderer&&!low?fieldFx(scene,s,ground,pose):null
  const impacts=canvasImpacts()
@@ -168,10 +171,11 @@ export function view(s,prefs,f){
  const flames=renderer?fireField(scene,s,low):null
  const breaches=breachField(scene,low)
  let blend=1,ruins=[]
- const rain=Array.from({length:1400},()=>[Math.random(),Math.random(),.45+Math.random()*.55])
+ const paintWeather=weatherLayer(s,{low:low||!renderer,phone,cinema4K,canvas:!renderer})
  function resize(){
  w=innerWidth;h=innerHeight;ratio=Math.min(devicePixelRatio||1,phone?(small?1.35:2):2.5,4096/w,phone?4096/h:2400/h)
  const mult=cinema4K?Math.min(3840/Math.max(w,h),2160/Math.min(w,h),renderer?.capabilities.maxTextureSize/Math.max(w,h)||4):balanced&&!soft?Math.min(ratio,1.65,1680/Math.max(w,h),Math.sqrt(1500000/(w*h))):prefs.quality==='ultra'?Math.min(devicePixelRatio||1,4096/w,phone?4096/h:2400/h):low?Math.min(1,1200/w,soft?.75:1):Math.min(ratio,2,4096/w,2400/h)
+ if(renderer&&cinema4K&&!phone)ratio=Math.max(mult,ratio)
  if(renderer){renderer.setPixelRatio(mult);renderer.setSize(w,h,false)}else{canvas.width=w*ratio;canvas.height=h*ratio;baseCanvas.setTransform(ratio,0,0,ratio,0,0)}
  over.width=w*ratio;over.height=h*ratio;ctx.setTransform(ratio,0,0,ratio,0,0)
  }
@@ -661,27 +665,11 @@ export function view(s,prefs,f){
  function overlay(t,ui){
  marks.length=0;drops.reset()
  ctx.clearRect(0,0,w,h)
- const {wind,rain:wet,snow,kind}=s.w
+ const {wind,rain:wet,snow}=s.w
  if(prefs.effects){
  let g=ctx.createRadialGradient(w/2,h*.46,h*.36,w/2,h*.46,Math.hypot(w/2,h/2)*1.13)
  g.addColorStop(0,'#1b160d00');g.addColorStop(1,'#0e101d5e');ctx.fillStyle=g;ctx.fillRect(0,0,w,h)
- if(!wet&&!snow&&kind!=='Fog'){
- const autumn=s.w.season==='Autumn'
- for(let k=0;k<(autumn?(renderer?0:50):23);k++){
- let [a,b,r]=rain[k],x=(a*w+t*r*(autumn?97:27))%w,y=(b*h+t*r*(autumn?43:6)+22*Math.cos(a*80+t*1.3)+23)%h
- ctx.fillStyle=autumn?(k%2?'#db7427bb':'#f1bb48b0'):'#ffed9ca0'
- ctx.beginPath();ctx.ellipse(x,y,r*(autumn?6:2),r*1.4,a*15+t*2.2,0,6.29);ctx.fill()
- }
- }
- if(wet||snow||kind==='Fog'){
- ctx.fillStyle=kind==='Fog'?'#d9e3ed47':wet?'#1a395529':'#d0e3ff16';ctx.fillRect(0,0,w,h)
- ctx.lineWidth=snow?2:1
- for(let k=0;k<rain.length*(wet||snow);k++){
- let [a,b,r]=rain[k],x=(a*w+t*(wet?172:72)*r+(wet?8:28)*Math.sin(t*1.2+b*20)+32)%w,y=(b*h+t*r*(wet?720:115))%h
- if(snow){ctx.fillStyle='rgba(248,252,255,'+r*.8+')';ctx.beginPath();ctx.arc(x,y,r*(kind==='Blizzard'?3:2),0,6.29);ctx.fill();continue}
- ctx.strokeStyle='rgba(225,237,251,'+r*(snow?.83:.44)+')';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+wind*r*(wet?7:1),y+(wet?20:3)*r);ctx.stroke()
- }
- }
+ paintWeather(ctx,t,f,scale,w,h,inPhoto,project)
  }
  breaches.paint(ctx,t,ruins,project,scale,wind,prefs.effects,s)
  if(!ui.cinema)for(const vent of vents(s.map))hazard(t,ui,vent)

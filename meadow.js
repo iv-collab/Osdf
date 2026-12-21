@@ -1,6 +1,17 @@
 import * as T from 'three'
 import {rand} from './world.js'
 
+// Measure to the near edge of a 24 m patch. A wide strategy view can see
+// the whole board, so also take the projected size of its stalks into account.
+export function coverDetail(x,z,focus,half,fast){
+ const eye=focus.pano?.position||focus
+ const distance=Math.hypot(x-eye.x,z-eye.z)-17
+ const radius=fast?30:42
+ const zoom=focus.pano?0:half
+ const p=Math.min(1,Math.max(0,Math.max(distance,zoom)-radius*.55)/(radius*.85))
+ return 1-p*p*(3-2*p)
+}
+
 // Pack only the parts of the map where streets meet into a four-town
 // atlas. A 60 m town receives 512 samples even on the 1,440 m map.
 export function paving(map){
@@ -68,10 +79,46 @@ export function turf(){
      }
    }
  }
+ // Use the spare alpha channel for leaf litter, sampled with the lawn in
+ // the terrain shader. Preserve enough alpha for clean unpremultiplied RGB.
+ // Draw across the tile boundaries too, including at the four corners.
+ g.save()
+ g.globalCompositeOperation='destination-out'
+ for(let i=0;i<580;i++){
+   const x=N*R(),y=N*R(),angle=R()*Math.PI*2
+   const length=4+R()*7,width=length*(.32+.25*R())
+   for(let ox=x>N-14?-N:0;ox<=(x<14?N:0);ox+=N)for(let oy=y>N-14?-N:0;oy<=(y<14?N:0);oy+=N){
+     g.save();g.translate(x+ox,y+oy);g.rotate(angle);g.scale(length,width)
+     g.beginPath();g.moveTo(-.91,0);g.quadraticCurveTo(-.67,-1.34,.12,-.84)
+     g.lineTo(1,.06);g.lineTo(.11,.88);g.quadraticCurveTo(-.66,1.04,-.91,0)
+     g.fillStyle='rgba(0,0,0,.39)';g.fill()
+     g.beginPath();g.moveTo(-1.23,0);g.lineTo(.76,.03);g.lineTo(-.41,.63)
+     g.lineWidth=.16;g.strokeStyle='rgba(0,0,0,.45)';g.stroke()
+     g.restore()
+   }
+ }
+ g.restore()
  const tex=new T.CanvasTexture(c)
  tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=2
  return tex
 }
+
+// Fallen leaves and moss bridge the hard change from sunlit grass to the
+// canopy's contact shadow. uSplat.g tracks live trees, including felling.
+export const forestFloor=/* glsl */`
+     float shelter=smoothstep(.04,.57,tracks.g+.13*(small.g-.5));
+     float fringe=smoothstep(.02,.2,tracks.r)*(1.-path);
+     float cover=(1.-coast)*(1.-path)*(1.-snow)*(1.-uSand);
+     float humus=cover*min(1.,shelter+.35*fringe);
+     vec3 moss=mix(vec3(.073,.104,.037),vec3(.243,.199,.067),small.b);
+     ground=mix(ground,moss*(.81+.42*grit.b),humus*(.26+.26*uFall));
+     float litter=max(1.-grassInk.a,(1.-stray.a)*.77);
+     float drift=humus*(.25+.75*uFall)+cover*uFall*.48*smoothstep(.59,.84,small.g);
+     vec3 leaves=mix(vec3(.391,.103,.026),vec3(.829,.438,.073),small.a);
+     leaves=mix(leaves,vec3(.976,.544,.654),uPetal*(1.-uFall));
+     leaves*=.81+.85*(litter-.23)+.59*(grit.r-.5);
+     ground=mix(ground,leaves,smoothstep(.079,.41,litter)*min(.88,drift));
+`
 
 export const setts=/* glsl */`
      // Match the long edges of the setts to the street. Surround the

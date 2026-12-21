@@ -21,7 +21,8 @@ import {squadOrder} from './sim.js'
 import {readyFor,missingRole,hand} from './squad-orders.js'
 import {squadPanel,prompts,markSweep,refreshAttack} from './squad-panel.js'
 import {mountRelicHUD,unitRelicHint} from './relic-hud.js'
-import {fitLots,reachFor,openAngle} from './framing.js'
+import {fitMap,reachFor,openAngle,battleArea} from './framing.js'
+import {cameraExtent} from './scale.js'
 import {norseDialog,hallKey} from './norse-orders.js'
 import {norseAction,norseEvent} from './vikingCiv.js'
 import {musterOptions,musterViking,norseBuildings} from './vikingMuster.js'
@@ -146,23 +147,30 @@ export function battle(s,prefs,api){
  const ui={sel:[s.things.find(v=>v.def===main.id&&v.team===0)],hover:null,plan:null,rect:null,point:null,angle:0,issue:'',marker:null}
  const front=s.index.get(p.frontGate)
  const reach=()=>reachFor(size,innerWidth,innerHeight,phone)
- function townView(){
-  const ring=s.things.filter(v=>v.kind==='b'&&v.team===0&&Math.hypot(v.x-home.x,v.z-home.z)<29)
-  const lots=ring.map(v=>({x:v.x,z:v.z,r:Math.max(v.r,(v.span||0)/2),h:isWall(v)?5:v.keep?9:Math.min(10,Math.max(3,v.r*1.35))}))
+ let framed=null
+ function frameLots(subjects=null){
+  const w=innerWidth,h=innerHeight,area=battleArea(hud,w,h,phone)
+  const town=!subjects?.length
+  const group=town?s.things.filter(v=>v.kind==='b'&&v.team===0&&Math.hypot(v.x-home.x,v.z-home.z)<29):subjects
+  const lots=group.map(v=>({
+   x:v.x,z:v.z,...cameraExtent(items[v.def],v,scene.heightOf(v)),
+   lift:scene.ground(v.x,v.z)-.95+(v.rampart||v.lift||0)
+  }))
   if(!lots.length)lots.push({x:home.x,z:home.z,r:14,h:4})
-  return fitLots(lots,-.298,.746,innerWidth,innerHeight,phone,reach(),30)
+  Object.assign(focus,fitMap(lots,w,h,phone,reach(),area,town?null:focus.angle))
+  framed={camera:{...focus},subjects:town?null:subjects}
+  dirty=true
+ }
+ function refit(){
+  if(!framed||ui.cinema||Object.keys(framed.camera).some(k=>framed.camera[k]!==focus[k]))return
+  const list=framed.subjects
+  if(!list||list.every(v=>ui.sel.includes(v)||v===ui.horse))frameLots(list)
  }
  function fitSelection(){
-   const lots=ui.sel.filter(v=>v.kind==='u'||v.kind==='b'||v.species||v.kind==='horse').map(v=>({
-     x:v.x,z:v.z,r:Math.max(v.r||.65,(v.span||0)/2),h:scene.heightOf(v),
-     lift:scene.ground(v.x,v.z)-.95+(v.lift||0)
-   }))
-   Object.assign(focus,lots.length?fitLots(lots,focus.angle,.711,innerWidth,innerHeight,phone,reach(),10):townView())
-   closeChart();refresh()
+   const list=ui.horse?[ui.horse]:ui.sel.filter(v=>v.kind==='u'||v.kind==='b'||v.kind==='node'||v.species||v.kind==='horse')
+   closeChart();frameLots(list);refresh()
  }
- if(s.cfg.defences==='citadel'){
- Object.assign(focus,townView())
- }else if(isReady(front)){
+ if(s.cfg.defences!=='citadel'&&isReady(front)){
  const raid=!!s.raid
  Object.assign(focus,{x:front.x+(raid?2.5:-4.4),z:front.z+.2,angle:1.13,tilt:.685,zoom:raid?23.5:28.2});ui.sel=[front]
  }
@@ -280,6 +288,7 @@ export function battle(s,prefs,api){
    hud.dataset.zoom=fullNav()?(prefs.zoomSide||'right'):'right'
    hud.querySelector('.blueprint').hidden=true
   }
+  if(!initial)refit()
  }
  syncNavigation(true)
  const exposedUnits=()=>s.w.winter?s.things.filter(v=>own(v)&&onIce(s,v)):[]
@@ -1490,7 +1499,7 @@ export function battle(s,prefs,api){
  if(a==='spin'){mapAngle=mapAngle?0:Math.PI/4;turnMap();refresh();return}
  if(a==='orient'){focus.angle=0;compactAngle=mapAngle=0;turnMap();refresh();return}
  if(a==='waterline'){key({key:'o',target:hud,shiftKey:true});return}
- if(a==='cityView'){riverView=null;Object.assign(focus,townView());cancel();return}
+ if(a==='cityView'){riverView=null;cancel();frameLots();return}
  if(a==='mapFocus'){riverView=null;fitSelection();return}
  if(a==='addpick'&&mode==='selectbox'){box.toggle();refresh();return}
  if(a==='selectbox'){
@@ -1538,7 +1547,7 @@ export function battle(s,prefs,api){
   }
  }
  if(a==='takehorse'&&ui.horse){takeHorse(ui.horse,nearestRider(ui.horse));return}
- if(a==='center'&&ui.horse){jump(ui.horse);return}
+ if(a==='center'&&ui.horse)return fitSelection()
  if(a==='findrider'&&u){
   const v=nearestRider(u)
   if(!v){notify('Train a warrior on foot first');return}
@@ -1664,19 +1673,10 @@ export function battle(s,prefs,api){
  }
  if(wallAction(a,u,k))return
  if(a==='center'){
- if(ui.sel.length>1)return fitSelection()
- if(!u)return
- jump(u)
- if(u.kind==='b'){
-   if(!riverView)riverView={zoom:focus.zoom,angle:focus.angle,tilt:focus.tilt}
-   const tilt=.694,H=scene.heightOf(u),r=Math.max(u.r,(u.span||0)*.5),rise=Math.cos(tilt)*H
-   // Project the whole lot, including the roof and the nearer edge of the yard.
-   const pixels=Math.min(innerWidth/1.26,innerHeight),room=innerHeight*(phone?.614:.59)
-   const zoom=clamp(Math.max(pixels*(2*r*Math.sin(tilt)+rise+1.6)/room,pixels*(2.5*r+1.9)/innerWidth),10,72)
-   const offset=(zoom*innerHeight/pixels*(phone?.048:.072)-rise*.37)/Math.sin(tilt)
-   Object.assign(focus,{x:u.x+Math.sin(focus.angle)*offset,z:u.z+Math.cos(focus.angle)*offset,tilt,zoom})
- }
- closeChart();return
+  if(!u)return
+  if(u.kind==='b'&&!riverView)riverView={zoom:focus.zoom,angle:focus.angle,tilt:focus.tilt}
+  if(u.kind==='corpse'||u.kind==='ruin'||u.kind==='drop'){jump(u);closeChart();return}
+  return fitSelection()
  }
  if(a==='goals'){$('.missions').classList.toggle('folded');return}
  if(a==='restoreGroup'){
@@ -1971,7 +1971,7 @@ export function battle(s,prefs,api){
  let v=owned(s,p,(v,i)=>i===(a==='base'?main:B[26]))[0]
  if(!v&&a==='barracks')return notify('Construct a barracks first')
  jump(v||home);sel([v])
- if(a==='base')Object.assign(focus,townView())
+ if(a==='base')frameLots()
  }
  if(a==='rival'){jump(s.map.bases[+k]);cancel();notify(s.players[+k].nation+' · '+fieldReport(s.players[+k]))}
  if(a==='king'){
@@ -2512,14 +2512,10 @@ export function battle(s,prefs,api){
  else sel(t?[t]:[])
  lastSelect=performance.now();lastDef=t?.def
  })
- let fitOnResize={...focus}
  on(window,'resize',()=>{
-   ground.reset()
    if(fingers.size)blur()
-   if(!ui.cinema&&Object.keys(fitOnResize).every(k=>fitOnResize[k]===focus[k])&&s.cfg.defences==='citadel'){
-     Object.assign(focus,townView());fitOnResize={...focus}
-   }else if(!ui.cinema)focus.zoom=Math.min(reach(),focus.zoom)
-   dirty=true
+   refit()
+   if(!ui.cinema)focus.zoom=Math.min(reach(),focus.zoom)
  })
  function panKeys(dt){
  let axis=(a,b)=>Number(keys.has(a)||keys.has(b))
@@ -2585,7 +2581,9 @@ export function battle(s,prefs,api){
  }
  frame=requestAnimationFrame(loop)
  }
- scene.draw(ui);relicHUD.mark();markLegends(s,scene,canvas,ui.sel);markShieldWalls(s,scene,canvas,ui.sel,mode==='placeShield'?ui.point:null,shieldDraft);drawMap();hudUpdate();prev=performance.now();frame=requestAnimationFrame(loop)
+ hudUpdate()
+ if(s.cfg.defences==='citadel'||!isReady(front)&&!outbreak)frameLots()
+ scene.draw(ui);relicHUD.mark();markLegends(s,scene,canvas,ui.sel);markShieldWalls(s,scene,canvas,ui.sel,mode==='placeShield'?ui.point:null,shieldDraft);drawMap();prev=performance.now();frame=requestAnimationFrame(loop)
  if(scene.renderer==='Compatibility')notify('Compatibility mode · 2D map')
  return {s,act,key,escape,blur,lock(v){locked=v;foldPhone();blur();hideTip();if(v)closeDrawer();else{if(preferenceSpeed!==+prefs.speed){preferenceSpeed=+prefs.speed;speed=preferenceSpeed}refresh()}prev=performance.now()},syncNavigation,dispose(){hud.style.removeProperty("visibility");dead=true;cancelAnimationFrame(frame);abort.abort();scene.dispose();hud.innerHTML='';closeDrawer();sound('clear')}}
 }

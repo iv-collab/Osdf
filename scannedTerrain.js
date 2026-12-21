@@ -14,7 +14,7 @@ const biomeLayer={
   steppe:'withered_grass',oasis:'sand_03'
 }
 
-export function scannedTerrain(U,biome){
+export function scannedTerrain(U,biome,fine=false){
  const region=biomeLayer[biome]||'forest_leaves_02'
  const active=new T.Vector4(0,0,0,0)
  U.uScanReady={value:active}
@@ -23,7 +23,10 @@ export function scannedTerrain(U,biome){
    const tint='uAlbedo'+i,relief='uNormal'+i
    U[tint]={value:null};U[relief]={value:null}
    const channel=id==='forest_leaves_02'?'diffuse':'diff'
-   return {id,i,keys:[tint,relief],files:[id+'_'+channel+'_2k.jpg',id+'_nor_gl_2k.jpg']}
+   const base=[id+'_'+channel,id+'_nor_gl']
+   const standard=base.map(k=>k+'_2k.jpg'),large=base.map(k=>k+'_4k.webp')
+   const useLarge=fine&&large.every(file=>file in (globalThis.hdScans||{}))
+   return {id,i,keys:[tint,relief],standard,files:useLarge?large:standard}
  })
  let closed=false,pending,timeout
  function cancel(){
@@ -35,9 +38,13 @@ export function scannedTerrain(U,biome){
    }
    pending=null
  }
+ function recover(layer){
+   if(layer.files===layer.standard)layer.failed=true
+   else layer.files=layer.standard
+ }
  function request(layer){
    const src=layer.files.map(file=>globalThis.hdScans?.[file])
-   if(!src.every(value=>typeof value==='string'&&value.startsWith('data:image/')))return
+   if(!src.every(value=>typeof value==='string'&&value.startsWith('data:image/')))return recover(layer)
    const entry={layer,images:[new Image(),new Image()],loaded:0}
    pending=entry
    entry.images.forEach((image,i)=>{
@@ -49,11 +56,11 @@ export function scannedTerrain(U,biome){
        // No GPU texture is created until a real frame uses the image.
        // Release late decodes if that frame never arrives (paused game).
        clearTimeout(timeout)
-       timeout=setTimeout(()=>{if(pending===entry)cancel()},3000)
+       timeout=setTimeout(()=>{if(pending===entry)cancel()},15000)
      }
      image.onerror=()=>{
        if(entry!==pending)return
-       layer.failed=true;cancel()
+       recover(layer);cancel()
      }
      image.src=src[i]
    })
@@ -68,7 +75,7 @@ export function scannedTerrain(U,biome){
      // intact. The shader works with relative reflectance, in linear light.
      tex.colorSpace=T.NoColorSpace
      tex.wrapS=tex.wrapT=T.RepeatWrapping
-     tex.anisotropy=2;tex.needsUpdate=true
+     tex.anisotropy=layer.files===layer.standard?2:8;tex.needsUpdate=true
      U[key].value=tex
    })
    layer.loaded=true;layer.at=performance.now()
@@ -112,9 +119,12 @@ export const scanUniforms=/* glsl */`
 // seasonal palette. Tangent X/Y run along world X/Z on the height field.
 export const sampleGround=/* glsl */`
  vec2 scanXY=vec2(0.);
+ // Break up tiling with a continuous world-space warp shared by pigment
+ // and normals. At grazing angles anisotropic filtering preserves the grain.
+ vec2 meander=(broad.rb-.5)*.24+vec2(sin(p.y*.51+p.x*.15),sin(p.x*.62-p.y*.09))*.049;
  float uncovered=1.-clamp(snow,0.,1.);
  if(uScanReady.x>0.){
-   vec2 atlasUV=p*.162+(small.gb-.5)*.047+(broad.rb-.5)*.12;
+   vec2 atlasUV=p*.162+(small.gb-.5)*.047+meander;
    vec3 tint=texture2D(uAlbedo0,atlasUV).rgb/vec3(.431,.378,.243);
    vec2 tilt=texture2D(uNormal0,atlasUV).rg*2.-1.;
    float meadow=uScanReady.x*(1.-path)*(1.-coast)*(1.-high*.94)*(1.-uSand*.87)*uncovered;
@@ -122,7 +132,7 @@ export const sampleGround=/* glsl */`
    scanXY+=tilt*meadow*.7;
  }
  if(uScanReady.y>0.){
-   vec2 roadUV=p*.245+(small.ar-.5)*.06;
+   vec2 roadUV=p*.245+(small.ar-.5)*.06+meander*.58;
    vec3 tint=texture2D(uAlbedo1,roadUV).rgb/vec3(.475,.346,.249);
    vec2 tilt=texture2D(uNormal1,roadUV).rg*2.-1.;
    float worn=max(path,coast*.77)*uScanReady.y*uncovered;
@@ -147,7 +157,7 @@ export const sampleGround=/* glsl */`
      regional=.3+.68*smoothstep(.24,.74,dry+small.g*.1);
      scale=.127;
    }
-   vec2 areaUV=p*scale+(broad.rb-.5)*.12;
+   vec2 areaUV=p*scale+meander;
    vec3 tint=texture2D(uAlbedo2,areaUV).rgb/uScanKind.rgb;
    vec2 tilt=texture2D(uNormal2,areaUV).rg*2.-1.;
    float weight=clamp(regional,0.,1.)*(1.-path*.91)*uScanReady.z*uncovered;
@@ -156,7 +166,7 @@ export const sampleGround=/* glsl */`
    scanXY=mix(scanXY,tilt*.73,weight);
  }
  if(uScanReady.w>0.){
-   vec2 driftUV=p*.149+(broad.rb-.5)*.12;
+   vec2 driftUV=p*.149+meander;
    vec3 tint=texture2D(uAlbedo3,driftUV).rgb/vec3(.648,.647,.655);
    vec2 tilt=texture2D(uNormal3,driftUV).rg*2.-1.;
    float frostWeight=uScanReady.w*(1.-uncovered);

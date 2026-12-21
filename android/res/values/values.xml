@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Empire Skirmish · Orders</string>
+    <string name="app_name">Empire Skirmish · Verdant</string>
     <color name="deep_sea">#0b1725</color>
     <style name="Empire" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/deep_sea</item>

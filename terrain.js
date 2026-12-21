@@ -3,7 +3,8 @@ import {vents} from './caldera.js'
 import {siteWear} from './relic-ground.js'
 import {stoneFacet,headlands as escarpment} from './stonework.js'
 import {scannedTerrain,scanUniforms,sampleGround} from './scannedTerrain.js'
-import {paving,turf,setts,meadowAtlas,vergeAtlas} from './meadow.js'
+import {paving,turf,setts,meadowAtlas,vergeAtlas,forestFloor,coverDetail} from './meadow.js'
+import {windGLSL} from './grove-wind.js'
 import {woodland,groveAtlas,vegetationMaterial,leafFall} from './grove.js'
 import * as T from 'three';
 import {bridges} from './bridges.js';
@@ -92,6 +93,7 @@ function fieldMaterial(U,map,water=false){
     }`}`);
    shader.fragmentShader=`
     ${scans?scanUniforms:''}
+    ${water?'':windGLSL}
     varying float vRelicWear;
     varying vec3 vTerrain;
     varying vec2 vCoast;
@@ -339,16 +341,18 @@ function fieldMaterial(U,map,water=false){
        clover+=vec3(.56,.43,.28)*smoothstep(.78,.93,grit.r)*sward;
        ground=mix(ground,clover,clearing*.66);
      }
-     // A shallow wind front sweeps highlights across the bent sward.
-     float gust=sin(dot(p,vec2(.45,.32))-uTime*(1.16+.72*uBreeze));
-     vec3 grassInk=texture2D(uTurf,p*.155+vec2(.014*small.g,.008*small.a)).rgb;
-     vec3 stray=texture2D(uTurf,mat2(.31,.18,-.18,.31)*p).rgb;
+     // Directional sheen travels with the actual grass tips. Keep the
+     // texture coordinates of roots, soil and fallen leaves stationary.
+     float gust=windPressure(p,uTime)-.85;
+     vec4 grassInk=texture2D(uTurf,p*.155+vec2(.014*small.g,.008*small.a));
+     vec4 stray=texture2D(uTurf,mat2(.31,.18,-.18,.31)*p);
      float lawn=(1.-path)*(1.-coast)*(1.-high*.94)*(1.-.84*uSand)*(1.-tracks.g*.62);
      float hair=(grassInk.g-.55)*.95+(stray.r-.51)*.57;
      float hazel=smoothstep(.42,.88,grassInk.r)*smoothstep(.2,.8,small.r);
      vec3 pasture=ground*mix(vec3(.64,.83,1.05),vec3(.99,1.23,.81),smoothstep(.17,.8,small.b));
-     pasture*=.98+hair+.21*(small.g-.5)+.095*gust*uBreeze;
-     pasture+=vec3(.12,.115,.029)*hazel*(1.+.42*gust);
+     float sweep=gust*uBreeze*(1.-uRain*.43);
+     pasture*=.98+hair+.21*(small.g-.5)+.24*sweep;
+     pasture+=vec3(.12,.115,.029)*hazel*(1.+.98*sweep);
      pasture=mix(pasture,pasture*vec3(1.43,.86,.72),uFall*.81);
      ground=mix(ground,pasture,lawn);
      ${setts}
@@ -362,6 +366,7 @@ function fieldMaterial(U,map,water=false){
      ground=mix(ground,vec3(.804,.844,.88)+.22*pool,snow*.94);
      ground*=1.+(.51-.27*snow-.09*path)*detail+.13*pool;
      ${scans?sampleGround:''}
+     ${forestFloor}
      // Grass and packed earth give way to a worn entrance. Local grain
      // breaks up the mask so the clearing has no regular perimeter.
      float ritual=vRelicWear+.17*(grit.r-.5)+.22*detail;
@@ -372,13 +377,23 @@ function fieldMaterial(U,map,water=false){
      ground*=1.-.13*smoothstep(.34,.72,tracks.g+detail*.29);
      ground+=vec3(.094,.06,.02)*smoothstep(.7,.92,grassInk.r)*smoothstep(.24,.56,tracks.g)*(1.-uSnow);
      ground*=1.-.21*smoothstep(.54,.93,cloud)-uRain*(.13+.14*path);
+     float wet=0.;
      if(uRain>.04){
-      float wet=uRain*smoothstep(.22,.62,path*.42+pool+.22-.26*detail)*(1.-high);
-      vec2 cell=p*1.35;
-      float radius=length(fract(cell)-.5);
-      float pulse=fract(uTime*1.65+fract(sin(dot(floor(cell),vec2(13.71,7.53)))*4321.));
-      float ripple=(1.-smoothstep(.0,.028,abs(radius-.47*pulse)))*(1.-pulse);
-      ground=mix(ground,vec3(.18,.25,.29)+.14*cloud,wet*.68)+wet*ripple*.24;
+      wet=uRain*smoothstep(.22,.62,path*.42+pool+.22-.26*detail)*(1.-high)*(1.-snow);
+      // A slanted lattice, jittered impact centres and unequal lifetimes
+      // keep droplets off a visible grid. Suppress subpixel rings at distance.
+      vec2 cell=mat2(1.11,-.73,.73,1.11)*p;
+      vec3 seed=fract(vec3(floor(cell).xyx)*vec3(.1031,.1030,.0973));
+      seed+=dot(seed,seed.yzx+33.33);
+      vec3 jitter=fract((seed.xxy+seed.yzz)*seed.zyx);
+      vec2 radial=fract(cell)-.32-.36*jitter.xy;
+      float radius=length(radial);
+      float pulse=fract(uTime*(1.44+.59*jitter.y)+jitter.z);
+      float line=radius-.30*pulse;
+      float ripple=(1.-smoothstep(.0,.037,abs(line)))*(1.-pulse);
+      ripple*=1.-smoothstep(.055,.20,fwidth(radius));
+      ground=mix(ground,vec3(.135,.185,.21)+.10*cloud,wet*.61)+wet*ripple*.19;
+      ${scans?'scanXY=mix(scanXY,scanXY*.32+radial*ripple*sign(line)*1.6,wet);':''}
      }
      ground*=1.-.34*smoothstep(.06,.68,-vTerrain.y);
      diffuseColor.rgb=max(vec3(.003),ground);
@@ -393,6 +408,16 @@ function fieldMaterial(U,map,water=false){
    if(scans)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',`
      #include <normal_fragment_begin>
      normal=normalize(normal+mat3(viewMatrix)*vec3(scanXY.x,0.,scanXY.y));
+   `).replace('#include <lights_fragment_end>',`
+     #include <lights_fragment_end>
+     if(wet>.01){
+       vec3 eye=isOrthographic?vec3(0.,0.,1.):normalize(vViewPosition);
+       vec3 halfSun=normalize(eye+mat3(viewMatrix)*uDayLight);
+       float sky=pow(1.-clamp(dot(eye,normal),0.,1.),3.);
+       float sheen=pow(max(0.,dot(halfSun,normal)),42.);
+       float exposed=clamp(reflectedLight.directDiffuse.g/max(.001,diffuseColor.g),0.,1.);
+       totalEmissiveRadiance+=wet*vec3(.68,.81,.94)*(.12*sky+.17*sheen*exposed);
+     }
    `);
  };
  return mat;
@@ -532,12 +557,14 @@ function tree(R,kind,fast,form=0){
    const p=[.1,1.8,0],q=[.34,3.9,.05];
    b.trunk([0,-.19,0],p,.21,.157,shadow,bark,7);
    b.trunk(p,q,.16,.19,bark,rgb(0xb9804e),7);
+   // Attach palm fronds to the same bending trunk as the broadleaf trees.
+   for(let j=1;j<b.f.length;j+=2)b.f[j]=5;
    for(let i=0;i<(fast?9:13);i++){
      const a=i*2.402,dx=cos(a),dz=sin(a),rise=.33+R()*.46,len=1.84+R()*.45,hw=.55;
      const m=add(q,dx*len*.6,rise,dz*len*.6),t=add(q,dx*len,rise-.6-R()*1.04,dz*len);
      const P=(u,w)=>add(u,w*dz,0,-w*dx),c=rgb(i%2?0x649640:0x7baf49);
-     b.card(P(q,-.22),P(q,.22),P(m,hw),P(m,-hw),[dx*.21,1,dz*.21],c,.8,3,[.002,.502,.498,.77],.6,1.04,.4);
-     b.card(P(m,-hw),P(m,hw),P(t,.29),P(t,-.29),[dx*.67,.69,dz*.67],c,1.42,3,[.002,.77,.498,.998],1.04,.73,.6);
+     b.card(P(q,-.22),P(q,.22),P(m,hw),P(m,-hw),[dx*.21,1,dz*.21],c,.8,3,[.002,.502,.498,.77],.6,1.04,0);
+     b.card(P(m,-hw),P(m,hw),P(t,.29),P(t,-.29),[dx*.67,.69,dz*.67],c,1.42,3,[.002,.77,.498,.998],1.04,.73,.8/1.42);
    }
  }
  return b.finish();
@@ -909,14 +936,30 @@ function grasses(group,map,R,mat,roads,fast,wear){
   for(const v of peaks)if((x-v.x)**2+(z-v.z)**2<(v.r+2.4)**2)return true
   return wear(x,z)>.43
  };
+ const patches=new Map();
  function patch(ox,oz,R,ground,bank){
-   const b=new Patch();
+   const b=new Patch(),base=b.ix,fine=[],cuts=[0];
    // Patches follow bands of moisture and shade, not a regular distribution.
    // Bake the low foliage into streamed tiles to avoid draw calls per stalk.
    const tufts=[.51,.992,.99,.73],sedge=[.504,1.497,.996,1.004]
    const field=(x,z)=>sin(x*.63+.51*cos(z*.74))+cos(.91*z-.29*x)+.67*sin(.32*x+.47*z)
    function clump(pt,a,w,h,col,tex,bend,lift=.72,tip=1.28){
      const x=cos(a),z=sin(a),dx=x*w,dz=z*w
+     if(!fast&&h>.51&&b.ix===fine){
+       // Give taller plants a stiff base, then bow the blade above the
+       // middle of the stem. Both triangles share the same hinge vertices.
+       const [u,v,s,t]=tex,initial=b.xyz.length/3
+       for(const y of [0,.54,1]){
+         const weight=y*y,shade=col.clone().multiplyScalar(lift+(tip-lift)*y)
+         const tilt=.05+.38*y,normal=[-z*tilt,1-.08*y,x*tilt]
+         for(const d of [-1,1]){
+           const vertex=add(pt,d*dx-.11*z*weight,h*y,d*dz+.11*x*weight)
+           b.v(vertex,normal,shade,bend*weight,4,d<0?u:s,v+(t-v)*y)
+         }
+       }
+       for(let i=initial;i<initial+4;i+=2)b.ix.push(i,i+1,i+3,i,i+3,i+2)
+       return
+     }
      b.card(add(pt,-dx,0,-dz),add(pt,dx,0,dz),add(pt,dx-.11*z,h,dz+.11*x),
        add(pt,-dx-.11*z,h,-dz+.11*x),[-z*.19,.98,x*.19],col,bend,4,tex,lift,tip)
    }
@@ -940,7 +983,10 @@ function grasses(group,map,R,mat,roads,fast,wear){
     if(bare(x,z)||dist<.78||crag&&dist<4.2&&R()<.89||lane>.22||shade>.65||dry&&dist>6&&R()<.8)continue;
     const moisture=field(x,z),lush=smooth((moisture+1.24)/2.75)
     const favoured=shade>.115||dist<2.8
-    if(favoured&&!prairie&&!dry&&R()<.36)fern([x,map.height(x,z)-.028,z],.7+.55*R())
+    if(favoured&&!prairie&&!dry&&R()<.36){
+      b.ix=j%3?fine:base
+      fern([x,map.height(x,z)-.028,z],.7+.55*R())
+    }
     const blend=smooth(.6-.33*moisture+R()*.52-.28)
     const c=rgb(dry?0xcfb465:swatch[0]).lerp(rgb(swatch[1]),blend).multiplyScalar(.69+R()*.42)
     const n=2+R()*3+3*lush
@@ -953,8 +999,13 @@ function grasses(group,map,R,mat,roads,fast,wear){
       if(ty<.45||wear(tx,tz)>.51||roads.value(tx,tz)>.25||abs(tx-map.river(tz))<map.half(tz)+.41)continue;
       let a=R()*TAU,w=.36+R()*.29,h=(.23+R()*.22+.26*lush)*(prairie?1.46:1)
       const p=[tx,ty,tz]
+      b.ix=k%3?fine:base
       clump(p,a,w,h,c,R()<.37?tufts:sedge,h*1.34,.34,1.64)
-      if(!fast&&lush>.56)clump(p,a+1.52,w*.91,h*.82,c,sedge,h*1.16,.41,1.44)
+      if(!fast&&lush>.56){
+        b.ix=fine
+        clump(p,a+1.52,w*.91,h*.82,c,sedge,h*1.16,.41,1.44)
+      }
+      b.ix=k%3?fine:base
       if(flower&&spike){
         const height=h*.85+.22+R()*.31
         if(k%2===0)for(let side=0;side<2;side++)clump(p,a+side*1.46,.38,height,
@@ -968,7 +1019,9 @@ function grasses(group,map,R,mat,roads,fast,wear){
           UP,blossom,bend,4,[.505,.587,.589,.504],1,1.22,1);
       }
     }
+    if(j%14===0)cuts.push(fine.length)
    }
+   b.ix=base
    if(ground)for(let j=0;j<(fast?4:23);j++){
      let x=ox+R()*24,z=oz+R()*24,y=map.height(x,z);
      if(bare(x,z)||y<.3||roads.value(x,z)>.6)continue;
@@ -987,17 +1040,31 @@ function grasses(group,map,R,mat,roads,fast,wear){
       }
     }
    }
-   if(!b.ix.length)return null;
+   // Keep the banks, stones and a sparse layer of every clearing at all
+   // distances. Additional clumps append in seeded order to the same draw.
+   const first=base.length
+   if(!first&&!fine.length)return null;
+   cuts.push(fine.length)
+   b.ix=base.concat(fine)
    const mesh=new T.Mesh(b.finish(true),mat);
    mesh.name='Reeds & grasses';mesh.receiveShadow=true;
    mesh.castShadow=!fast;mesh.customDepthMaterial=mat.userData.depth;mesh.matrixAutoUpdate=false;
+   if(ground)patches.set(mesh,{x:ox+12,z:oz+12,first,cuts})
    group.add(mesh);
    return mesh;
+ }
+ function detail(focus,half){
+   for(const [mesh,v] of patches){
+     const level=coverDetail(v.x,v.z,focus,half,fast)
+     const cut=v.cuts[Math.round(level*(v.cuts.length-1))]
+     mesh.geometry.setDrawRange(0,v.first+cut)
+     mesh.castShadow=!fast&&level>.14
+   }
  }
  // Retain the original seeded ground cover on the classic board.
  if(cells===6){
    for(let i=0;i<cells*cells;i++)patch(i%cells*24,Math.floor(i/cells)*24,R,true,i%cells===2);
-   return null;
+   return detail;
  }
  // The river winds across tile boundaries independently of the meadows.
  for(let j=0;j<cells;j++)patch(0,j*24,R,false,true);
@@ -1005,14 +1072,14 @@ function grasses(group,map,R,mat,roads,fast,wear){
  // keep every clump in place after crossing the map and coming back.
  const cache=new Map();
  let lastX=Infinity,lastZ=Infinity;
- return focus=>{
+ function stream(focus){
    if(abs(focus.x-lastX)+abs(focus.z-lastZ)<4)return;
    lastX=focus.x;lastZ=focus.z;
    const radius=fast?66:76;
    for(const [key,mesh] of cache){
      const dx=key%cells*24+12-lastX,dz=Math.floor(key/cells)*24+12-lastZ;
      if(dx*dx+dz*dz<(radius+12)**2)continue;
-     if(mesh){group.remove(mesh);mesh.geometry.dispose()}
+     if(mesh){patches.delete(mesh);group.remove(mesh);mesh.geometry.dispose()}
      cache.delete(key);
    }
    const cx=Math.floor(lastX/24),cz=Math.floor(lastZ/24);
@@ -1022,8 +1089,12 @@ function grasses(group,map,R,mat,roads,fast,wear){
      cache.set(key,patch(i*24,j*24,seeded(map.seed^Math.imul(key+1,0x9e3779b1)),true,false));
    }
  };
+ return (focus,half)=>{
+   stream(focus.pano?.position||focus)
+   detail(focus,half)
+ }
 }
-export function terrain(scene,map,nodes,fast=false,sites=[]){
+export function terrain(scene,map,nodes,fast=false,sites=[],fine=false){
  const wear=siteWear(sites);
  const R=seeded(map.seed),group=new T.Group(),roads=roadMap(map,nodes),atlas=leafAtlas();
  group.name='World';
@@ -1054,7 +1125,7 @@ export function terrain(scene,map,nodes,fast=false,sites=[]){
   uSize:{value:map.size},uSand:{value:map.biome==='oasis'?1:0},uHigh:{value:map.biome==='highlands'?1:0},
   uTurf:{value:turf()},uPaving:{value:roads.paved.texture},uBases:{value:roads.paved.bases},
   uStoneFlow:{value:bankFlow(map,fast)},uField:{value:fields()},uSplat:{value:roads.tex},uFrost:{value:frost()}};
- const scans=fast?null:scannedTerrain(U,map.biome);
+ const scans=fast?null:scannedTerrain(U,map.biome,fine);
  const mat=vegetationMaterial(U,atlas);
  const surface=land(group,map,U,fast,wear);
  const sources=[],sync=renderTrees(group,map,nodes,R,mat,roads,fast,sources);
@@ -1090,7 +1161,7 @@ export function terrain(scene,map,nodes,fast=false,sites=[]){
       prepare({x:camera.position.x,z:camera.position.z,tilt:1.55,angle:0},range,range)
     }else prepare(focus,half,camera.top);
     // Effects can be disabled, in which case tick has no camera focus.
-    cover?.(focus);
+    cover(focus,half);
     clipCliffs(focus);
     sync.frame(focus);
     customRoads.update(playerRoads);
