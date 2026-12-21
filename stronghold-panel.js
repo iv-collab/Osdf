@@ -10,8 +10,8 @@ const stone=[
  ['Obsidian Spire','#ada2a0','#55505d','#302b37','#412a35','#502d47']
 ]
 const num=n=>Math.ceil(n||0).toLocaleString('en-US')
-export const strongholdColor=(s,c)=>c.dead?'#aca496':loyalty(s,c)>0?(c.patron===0?'#84f1bd':'#ff8777'):'#ebbdff'
-export const villageColor=v=>v.links?.[0]?'#82efc3':'#ffdb85'
+export const strongholdColor=(s,c)=>c.dead?'#aca496':c.ruined?'#ffab70':loyalty(s,c)>0?(c.patron===0?'#84f1bd':'#ff8777'):'#ebbdff'
+export const villageColor=v=>v.capture?v.color:v.links?.[0]?'#82efc3':'#ffdb85'
 export function markStrongholds(g,s,angle,ratio,large){
  for(const v of s.villages||[]){
   const k=ratio*(large?1:.6)
@@ -32,15 +32,22 @@ export function markStrongholds(g,s,angle,ratio,large){
   g.fillStyle='#181327';g.fill();g.strokeStyle=strongholdColor(s,c);g.lineWidth=1.6;g.stroke()
   g.fillStyle=g.strokeStyle;g.beginPath();g.moveTo(-7,-6);g.lineTo(-4,-6);g.lineTo(-4,-3);g.lineTo(-2,-3);g.lineTo(-2,-7)
   g.lineTo(2,-7);g.lineTo(2,-3);g.lineTo(4,-3);g.lineTo(4,-6);g.lineTo(7,-6);g.lineTo(7,4);g.lineTo(2,4);g.lineTo(2,1);g.arc(0,1,2,0,-Math.PI,true);g.lineTo(-2,4);g.lineTo(-7,4);g.fill()
-  if(c.dead){g.strokeStyle='#e99c6b';g.lineWidth=2;g.beginPath();g.moveTo(-7,7);g.lineTo(8,-7);g.stroke()}
+  if(c.dead||c.ruined){g.strokeStyle='#e99c6b';g.lineWidth=2;g.beginPath();g.moveTo(-7,7);g.lineTo(8,-7);g.stroke()}
   g.restore()
  }
 }
 
+export function villageState(s,p,v){
+ if(v.capture)return v.capture.team===p.id?'Captured · +10 food and +1 gold/s':'Captured by '+s.players[v.capture.team].nation
+ return v.links?.[p.id]?'Trading · +1 gold/s':'Free trade · +1 gold/s'
+}
 function villageCard(s,p,c){
  const villages=s.villages||[],v=villages.find(t=>t.castleId===c.id)
  if(!v)return ''
- const active=!!v.links?.[p.id],total=villageIncome(s,p)
+ const active=!!v.links?.[p.id]||v.capture?.team===p.id,total=villageIncome(s,p),food=villageIncome(s,p,'food')
+ const note=v.capture?'Only the controlling realm receives production.':
+  c.dead?'This village remains independent.':c.ruined?
+   (c.victor===p.id?'Defeat the last guards to capture this village.':s.players[c.victor].nation+' can capture this village.'):'Capture replaces trade with village production.'
  const art='<svg class="shStall" viewBox="0 0 64 64" aria-hidden="true">'+
   '<path fill="#142331" stroke="#bfa169" d="M32 1 61 19V48L32 62 3 48V19Z"/>'+
   '<path fill="#805437" stroke="#e1ae6d" stroke-width="2" d="M14 39H50V50H14ZM17 39V24M47 39V24"/>'+
@@ -49,11 +56,11 @@ function villageCard(s,p,c){
   '<path stroke="#f9cf81" d="M8 25H56M14 43H50M32 13V5"/><path fill="#edb86c" d="M33 5 42 8 33 11Z"/>'+
   '<circle cx="43" cy="45" r="10" fill="#c88932" stroke="#ffe5a1" stroke-width="2"/><path stroke="#fff1a7" stroke-width="3" d="M43 40V50"/></svg>'
  return '<section class="shVillage'+(active?' linked':'')+'" aria-label="Village trade">'+art+
-  '<div class="shVillageInfo"><h3>'+esc(v.name)+'</h3><span>'+(active?'Trading':'Village market')+' · +1 gold/s</span></div>'+
-  '<div class="shVillageTotal">All routes<strong>+'+total+' gold/s</strong></div>'+
+  '<div class="shVillageInfo"><h3>'+esc(v.name)+'</h3><span>'+esc(villageState(s,p,v))+'</span></div>'+
+  '<div class="shVillageTotal">Your villages'+(food?'<strong>+'+food+' food/s</strong>':'')+'<strong>+'+total+' gold/s</strong></div>'+
   '<div class="shRoutes">'+button('shVillage-'+(-c.id),ico('target')+'Visit','shVillageGo','Find '+v.name+' on the map')+
-  '<button class="shTrade" type="button" data-act="shTrade-'+(-c.id)+'"'+(active?' disabled':'')+'>'+ico(active?'coin':'swap')+(active?'Connected':'Connect trade')+'</button></div>'+
-  '<p>Trade is free and continues even if the castle falls.</p></section>'
+  (v.capture?'':'<button class="shTrade" type="button" data-act="shTrade-'+(-c.id)+'"'+(active?' disabled':'')+'>'+ico(active?'coin':'swap')+(active?'Connected':'Connect trade')+'</button>')+'</div>'+
+  '<p>'+esc(note)+'</p></section>'
 }
 
 // A heraldic landscape drawn in the stone and roof colours of this keep.
@@ -95,23 +102,57 @@ function vignette(style,fallen){
  [7,26,38,61,305,315,335,358].map((x,i)=>'<path fill="#0f1b22" d="M'+x+' '+(77+i%4*14)+'l-8 26 4-1-8 21h5l-9 22h32l-9-24h6l-9-20h4Z"/>').join('')+'</svg>'
 }
 
-export function strongholdPanel(s,p,c){
+function medic(c,living){
+ const patient=living.find(u=>u.id===c.patient&&u.hp<u.max)
+ return '<div class="shChest shMedic">'+ico('plus')+'<div><b>Medic</b> · 1 HP/s'+
+  (patient?'<div>Treating '+esc(patient.nickname)+' · '+num(patient.hp)+' / '+num(patient.max)+' HP</div>':' · Ready')+'</div></div>'
+}
+
+// Keep stored and carried items distinct while a courier is on the road.
+function warChest(c,living){
+ const chest=c.warChest,items=chest?.spoils?.length||0
+ const materials=Object.values(chest?.reagents||{}).reduce((a,b)=>a+b,0)
+ const quantity=(n,unit)=>num(n)+' '+unit+(n===1?'':'s')
+ const totals=[quantity(items,'item')]
+ if(chest?.loot)totals.push(num(chest.loot)+' gold')
+ if(materials)totals.push(quantity(materials,'material'))
+ const patrol=living.filter(u=>u.lootRun?.target).length
+ const cargo=living.reduce((sum,u)=>sum+(u.lootRun?.cargo?.spoils?.length||0),0)
+ const trips=[]
+ if(patrol)trips.push(quantity(patrol,'guard')+' searching')
+ if(cargo)trips.push(quantity(cargo,'item')+' in transit')
+ return '<div class="shChest">'+ico('bag')+'<div><b>War chest</b> · '+totals.join(' · ')+
+  (trips.length?'<div>'+trips.join(' · ')+'</div>':'')+'</div></div>'
+}
+
+export function strongholdPanel(s,p,c,confirm=false){
  const keep=s.index.get(c.keepId)
  const living=s.things.filter(v=>v.team===c.id&&v.kind==='u'&&v.hp>0)
  const posted=living.filter(u=>u.rampart).length
  const remaining=Math.ceil(loyalty(s,c)),gold=Math.floor(p.stock.gold)
  const style=c.style&3,health=c.dead?0:Math.ceil(keep?.hp||0)
  const max=keep?.max||0,patron=c.patron===p.id?'you':s.players[c.patron]?.nation||'a rival'
- const state=c.dead?'Fallen':remaining?'Loyal to '+patron:'Independent'
- const reason=c.dead?'The keep has fallen.':remaining?'Loyalty expires in '+timeStr(remaining)+'. Pay again after it expires.':p.era<5?'Finish Epoch IV to unlock loyalty in Epoch V.':gold<1000?'You need '+num(1000-gold)+' more gold.':'One game year lasts '+timeStr(YEAR)+'.'
+ const fallen=c.dead||c.ruined
+ const village=s.villages?.find(v=>v.castleId===c.id)
+ const recruit=c.ruined&&!c.dead&&p.id===c.victor&&living.length>0
+ const state=c.dead?'Fallen':c.ruined?'Ruins under guard':remaining?'Loyal to '+patron:'Independent'
+ const count=living.length+(living.length===1?' guard':' guards')
+ const reason=recruit&&confirm?'Recruit '+count+'? You permanently give up capture. Only trade remains.':
+  c.recruited?'Survivors recruited. The village remains independent.':
+  c.dead&&village?.capture?villageState(s,p,village):
+  c.dead?'The keep has fallen.':c.ruined?count+' left. '+(recruit?'Kill them all to capture '+village.name+'.':'The ruins are still defended.'):remaining?'Loyalty expires in '+timeStr(remaining)+'. Pay again after it expires.':p.era<5?'Finish Epoch IV to unlock loyalty in Epoch V.':gold<1000?'You need '+num(1000-gold)+' more gold.':'One game year lasts '+timeStr(YEAR)+'.'
+ const locate=button('shLocate-'+(-c.id),ico('target')+'Find on map','shVisit')
+ const controls=recruit?
+  (confirm?button('strongholds-'+(-c.id),'Cancel','shVisit')+button('shEnlist-'+(-c.id),'Confirm recruitment','shPay'):locate+button('shRecruit-'+(-c.id),'Recruit survivors','shPay')):
+  locate+(fallen?'':'<button type="button" class="shPay" data-act="shPledge-'+(-c.id)+'" '+(remaining||p.era<5||gold<1000?'disabled':'')+'>'+ico('coin')+(remaining?'Loyalty · '+timeStr(remaining):'Pay 1,000 gold')+'</button>')
  const tabs=s.strongholds.map(a=>'<button type="button" class="shTab" data-act="strongholds-'+(-a.id)+'" aria-pressed="'+(a.id===c.id)+'">'+ico('keep')+esc(a.name)+'</button>').join('')
  return '<article class="shSheet" aria-label="Strongholds"><header><h2>Strongholds</h2><strong>'+ico('coin')+num(gold)+' gold</strong>'+button('cancel',ico('close'),'shClose','Close')+'</header>'+
- '<div class="shScroll"><nav>'+tabs+'</nav>'+villageCard(s,p,c)+'<main><section class="shKeep">'+vignette(style,c.dead)+
+ '<div class="shScroll"><nav>'+tabs+'</nav>'+villageCard(s,p,c)+'<main><section class="shKeep">'+vignette(style,fallen)+
  '<div class="shIdentity"><small>'+stone[style][0]+' · '+esc(state)+'</small><h3>'+esc(c.name)+'</h3>'+
  '<div class="shVital"><strong>'+num(health)+(max?' / '+num(max):'')+' HP</strong><span>Garrison · '+living.length+'</span></div>'+
- '<meter min="0" max="'+(max||1)+'" value="'+health+'"></meter><div class="shVital"><span>'+posted+' on the walls</span><span>'+(living.length-posted)+' on the ground</span></div></div></section>'+
+ '<meter min="0" max="'+(max||1)+'" value="'+health+'"></meter><div class="shVital"><span>'+posted+' on the walls</span><span>'+(living.length-posted)+' on the ground</span></div>'+(fallen?'':warChest(c,living)+medic(c,living))+'</div></section>'+
  '<section class="shRules"><h3>'+ico('shield')+'Border guard</h3><p>Independent guards attack anyone within <b>10 m</b> of their walls, including civilians. Paid guards attack only their patron’s enemies in range.</p>'+
  '<h3>'+ico('coin')+'Annual loyalty</h3><p>From <b>Epoch V</b>, spend <b>1,000 gold</b> for one game year. After '+timeStr(YEAR)+', the guards become independent again.</p>'+
- '<h3>'+ico('battle')+'Conquest</h3><p>Attack the keep with siege weapons. Avoid burning oil within <b>2.8 m</b>. Surviving guards join the victor. Send a unit to loot the <b>epic cache</b> in the ruins.</p></section></main></div>'+
- '<footer><p>'+esc(reason)+'</p><div>'+button('shLocate-'+(-c.id),ico('target')+'Find on map','shVisit')+'<button type="button" class="shPay" data-act="shPledge-'+(-c.id)+'" '+(remaining||c.dead||p.era<5||gold<1000?'disabled':'')+'>'+ico('coin')+(remaining?'Loyalty · '+timeStr(remaining):'Pay 1,000 gold')+'</button></div></footer></article>'
+ '<h3>'+ico('battle')+'Conquest</h3><p>Destroy the keep and kill all guards, including the hero, to capture its village. Earn <b>10 food and 1 gold/s</b> in place of trade. Recruiting survivors gives up capture. Find the <b>epic cache</b> by the gate.</p></section></main></div>'+
+ '<footer><p>'+esc(reason)+'</p><div>'+controls+'</div></footer></article>'
 }

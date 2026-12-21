@@ -1,0 +1,185 @@
+/* Special. All three layouts share the same live controls. */
+.phone:not(.special) #hud .spOnly{display:none!important}
+html.phone.special #hud[data-navigation=full]{
+ --special-floor:clamp(136px,35dvh,224px);--floor:var(--special-floor);
+ --sp-stats:clamp(24px,6.2dvh,39px);--sp-tasks:clamp(29px,7.3dvh,45px);
+ --sp-units:clamp(11px,1.26vw,16px);
+ --sp-tools:clamp(32px,7dvh,44px);
+ --sp-diam:clamp(110px,calc(var(--floor) - var(--sp-tools) + 10px),200px);
+ --sp-marg:calc(var(--sp-diam) + 40px);
+ --sp-map-base:var(--b);
+ --special-map-top:calc(var(--sp-map-base) + var(--sp-diam) + var(--sp-tools) + 8px);
+ --sp-edge:1px solid #af9461a8
+}
+html.phone.special #hud[data-navigation=full] .pFoot{
+ display:grid;max-width:none;gap:2px 4px;align-items:stretch;
+ left:var(--l);right:calc(var(--r) + var(--sp-marg) + 5px);
+ grid-template-columns:clamp(77px,9vw,135px) minmax(0,1fr) clamp(220px,29vw,472px);
+ grid-template-rows:var(--sp-stats) var(--sp-tasks) minmax(0,1fr);
+ grid-template-areas:'stock stats plans' 'stock tasks plans' 'stock orders plans';
+ padding:0;background:none;box-shadow:none;border:0;pointer-events:none
+}
+html.phone.special #hud[data-navigation=full][data-zoom=left] .pFoot{left:calc(var(--l) + var(--sp-marg) + 5px);right:var(--r)}
+html.phone.special #hud[data-navigation=full] .pFoot>*{min-width:0;min-height:0;pointer-events:auto;font-size:var(--sp-units)}
+html.phone.special #hud[data-navigation=full] .pFoot :is(.spSupplies,.fieldStrip,.pTasks,.dock,.eraBoard),html.phone.special #hud[data-navigation=full] .spMapTools{
+ border:var(--sp-edge);background:linear-gradient(130deg,#1d3046f9,#0d1829fa 76%);
+ box-shadow:inset 0 0 0 1px #0e1624,0 1px 5px #0006;color:#f6dfa9
+}
+html.phone.special #hud[data-navigation=full] .spSupplies{grid-area:stock;display:flex;flex-direction:column;padding:2px 4px 3px}
+html.phone.special #hud[data-navigation=full] .spSupplies header{display:flex;flex:0 0 calc(var(--sp-stats) - 3px);align-items:stretch;border-bottom:1px solid #987f5163}
+html.phone.special #hud[data-navigation=full] .spSupplies header button{display:flex;align-items:center;justify-content:center;flex:auto;gap:2px;padding:0;min-width:0;line-height:1}
+html.phone.special #hud[data-navigation=full] .spSupplies header .ico{width:1.15em;height:1.15em}
+html.phone.special #hud[data-navigation=full] .spSupplies header .pIdle{font-size:0;background:#54392e}
+html.phone.special #hud[data-navigation=full] .spSupplies header .pIdle.ready{background:#90482f}
+html.phone.special #hud[data-navigation=full] .pIdle #idleCount{font-size:var(--sp-units)}
+html.phone.special #hud[data-navigation=full] .pIdle .ico{font-size:var(--sp-units)}
+html.phone.special #hud[data-navigation=full] .pStock{display:grid;grid-template-rows:repeat(7,minmax(0,1fr));grid-template-columns:100%;min-height:0}
+html.phone.special #hud[data-navigation=full] .pStock button{
+ display:flex;align-items:center;line-height:1;gap:.32em;min-width:0;min-height:0;height:100%;padding:0;
+ font-size:var(--sp-units);color:#fff3db;border-bottom:1px solid #b1c6ec18
+}
+html.phone.special #hud[data-navigation=full] .pStock small{display:block;color:#dcc9a4;font-size:.92em;margin-left:auto}
+html.phone.special #hud[data-navigation=full] .pStock button:nth-child(-n+5) small{min-width:1.5em;background:#3c4e65;color:#ffe4ae;border:1px solid #c9ab673f}
+html.phone.special #hud[data-navigation=full] .pStock button:nth-child(n+6) small{color:#add795}
+html.phone.special #hud[data-navigation=full] .pStock button .token{width:1.4em;height:1.4em;max-height:100%;flex:none}
+html.phone.special #hud[data-navigation=full] .pStock b{overflow:hidden;text-overflow:ellipsis}
+html.phone.special #hud[data-navigation=full] .spStats{grid-area:stats}
+html.phone.special #hud[data-navigation=full] .fieldStrip:not([hidden]){display:flex;align-items:center;width:100%;height:100%;position:static;font-size:1em;padding:0 3px;white-space:nowrap;gap:0}
+html.phone.special #hud[data-navigation=full] .fieldStrip span{gap:.28em;font-size:1em}
+html.phone.special #hud[data-navigation=full] .pTasks{grid-area:tasks;padding:0;gap:1px;display:flex;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;scrollbar-width:none}
+html.phone.special #hud[data-navigation=full] .pFoot .pTasks button{
+ display:flex;align-items:center;justify-content:center;gap:2px;flex-direction:row;flex:1 0 auto;background:transparent;
+ width:auto;padding:0 .25em;border:0;border-left:1px solid #caac7052;font-size:1em
+}
+html.phone.special #hud[data-navigation=full] .pFoot .pTasks button:first-child,html.phone.special #hud[data-navigation=full] .pTasks .spPlans[aria-pressed=true]{background:linear-gradient(#a65d3c,#642e21)}
+html.phone.special #hud[data-navigation=full] .pTasks button span{font-size:1em;line-height:1.1}
+html.phone.special #hud[data-navigation=full] .pTasks button :is(.relief,.ico){width:1.25em;height:1.25em}
+html.phone.special #hud[data-navigation=full] .pFoot .pTasks button.spPlans{display:none}
+html.phone.special #hud[data-navigation=full] .pTasks button[data-act=shieldWall]{container-type:normal}
+html.phone.special #hud[data-navigation=full] .pTasks button[data-act=shieldWall] .wallBrief{display:none}
+html.phone.special #hud[data-navigation=full] .pTasks button[data-act=shieldWall] span:first-of-type{display:block;max-width:3.3em;white-space:normal;text-align:center}
+html.phone.special #hud[data-navigation=full] .dock{grid-area:orders;height:auto;gap:2px;padding:2px;align-items:stretch}
+html.phone.special #hud[data-navigation=full] .pFoot .dock .info{display:flex;flex-direction:column;align-self:stretch;width:32%;min-width:84px;max-width:210px;padding:2px;margin:0;gap:2px;min-height:0;overflow:hidden}
+html.phone.special #hud[data-navigation=full] .infohead{min-height:0;display:flex;align-items:center;gap:.32em}
+html.phone.special #hud[data-navigation=full] .infohead>button,html.phone.special #hud[data-navigation=full] .infohead>.pic{position:static;transform:none;flex:none}
+html.phone.special #hud[data-navigation=full] .infohead>div{min-width:0}
+html.phone.special #hud[data-navigation=full] .infohead :is(h3,small),html.phone.special #hud[data-navigation=full] #stat{font-size:1em}
+html.phone.special #hud[data-navigation=full] .pFoot .dock .info :is(.portrait,.pic){height:2.6em;width:2.6em}
+html.phone.special #hud[data-navigation=full] .pFoot .combatStats{font-size:1em}
+html.phone.special #hud[data-navigation=full] .pFoot .orders{
+ display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max(42px,4.05em),1fr);
+ grid-template-rows:repeat(2,minmax(0,1fr));grid-template-columns:none;gap:1px;
+ min-width:0;flex:1;max-width:none;padding:0;scrollbar-width:none
+}
+html.phone.special #hud[data-navigation=full] .orders>button{min-width:0;min-height:0;width:100%;height:100%;padding:1px;gap:1px;overflow:hidden;font-size:1em;scroll-snap-align:start}
+html.phone.special #hud[data-navigation=full] .orders>button :is(.ico,.pic,.relief){width:1.9em;height:1.9em;max-height:calc(100% - 1.05em)}
+html.phone.special #hud[data-navigation=full] .orders>button span:not(.pic){font-size:.92em;line-height:1.04;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+html.phone.special #hud[data-navigation=full] .orders .explain{grid-column:span 3;grid-row:span 2}
+html.phone.special #hud[data-navigation=full] .pFoot .unitTypes{left:0;bottom:calc(100% + var(--sp-stats) + var(--sp-tasks) + 10px);max-width:100%;pointer-events:auto}
+html.phone.special #hud[data-navigation=full] .pFoot .unitTypes button{height:clamp(33px,8vh,45px);width:clamp(33px,8vh,45px)}
+html.phone.special #hud[data-navigation=full] .pFoot .unitTypes button .pic{width:100%;height:100%}
+html.phone.special #hud[data-navigation=full] .spBoard{grid-area:plans}
+html.phone.special #hud[data-navigation=full] .spBoard .eraBoard{display:flex;flex-direction:column;position:relative;width:100%;height:100%;min-width:0;padding:2px;gap:1px;pointer-events:auto}
+html.phone.special #hud[data-navigation=full] .spBoard .eraBoard>nav{position:static;height:calc(var(--sp-stats) - 2px);padding:0;gap:1px;flex:none}
+html.phone.special #hud[data-navigation=full] .spBoard .eraBoard>nav button{font-size:1em;padding:0}
+html.phone.special #hud[data-navigation=full] .spBoard .planHead{font-size:.95em;height:1.6em;padding:0}
+html.phone.special #hud[data-navigation=full] .spBoard :is(.planPair section,.planGrid,.planSlot){min-width:0;min-height:0}
+html.phone.special #hud[data-navigation=full] .spBoard .planGrid{gap:1px}
+html.phone.special #hud[data-navigation=full] .spBoard .planSlot{padding:0}
+html.phone.special #hud[data-navigation=full] .spBoard .planSlot>.pic{width:2.25em;height:2.25em;max-height:100%;max-width:100%}
+html.phone.special #hud[data-navigation=full] .spBoard .planSlot b{font-size:.88em}
+html.phone.special #hud[data-navigation=full] .spBoard .planSlot small{font-size:.78em}
+html.phone.special #hud[data-navigation=full] .cartography:not(.largeMap){
+ --diam:var(--sp-diam);bottom:calc(var(--sp-map-base) + var(--sp-tools) + 4px);right:var(--r);left:auto
+}
+html.phone.special #hud[data-navigation=full] .spMapTools{
+ position:absolute;display:flex;align-items:stretch;pointer-events:auto;right:var(--r);bottom:var(--sp-map-base);width:var(--sp-marg);height:var(--sp-tools);
+ font-size:var(--sp-units);font-family:var(--display)
+}
+html.phone.special #hud[data-navigation=full][data-zoom=left] :is(.spMapTools,.cartography:not(.largeMap)){left:var(--l);right:auto}
+html.phone.special #hud[data-navigation=full] .spMapTools .pLenses{position:static;display:flex;flex-direction:row-reverse;gap:0;border:0;background:none;box-shadow:none}
+html.phone.special #hud[data-navigation=full] .spMapTools button,html.phone.special #hud[data-navigation=full] .spMapTools .pLenses button{
+ display:grid;place-items:center;min-width:0;width:var(--sp-tools);height:auto;padding:0;border:0;border-left:1px solid #bfa06461;flex:none
+}
+html.phone.special #hud[data-navigation=full] .spMapTools #nameplate{display:flex;gap:.28em;width:auto;flex:1;justify-content:center;min-width:0;padding:0 2px}
+html.phone.special #hud[data-navigation=full] .spMapTools button :is(.ico,svg,.badge){width:1.75em;height:1.75em;flex:none}
+html.phone.special #hud[data-navigation=full] .spMapTools #nameplate span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.phone.special #hud[data-navigation=full] .cartography:not(.largeMap) .pMapTap:after{display:none}
+html.phone.special #hud[data-navigation=full] .cartography:not(.largeMap) .chartBox{right:calc(100% - 16px);bottom:0;left:auto;transform:none;font-size:var(--sp-units);width:55px;min-height:42px}
+html.phone.special #hud[data-navigation=full] .cartography:not(.largeMap) .chartBox .ico{width:1.6em;height:1.6em}
+html.phone.special #hud[data-navigation=full][data-zoom=left] .cartography:not(.largeMap) .chartBox{left:calc(100% - 16px);right:auto}
+html.phone.special #hud[data-navigation=full][data-zoom=off] .spMapTools .pLenses,html.phone.special #hud[data-navigation=full]:has(.largeMap,.pPocket:not([hidden]),.blueprint:not([hidden])) .spMapTools,
+html.phone.special #hud[data-navigation=full]:has(.blueprint:not([hidden])) :is(.pFoot,.cartography:not(.largeMap)){display:none}
+@media(max-width:1150px){
+ html.phone.special #hud[data-navigation=full] .pFoot .pTasks button.spWide{display:none}
+ html.phone.special #hud[data-navigation=full] .pFoot .pTasks button{padding-inline:1px}
+ html.phone.special #hud[data-navigation=full] .spMapTools #nameplate span{display:none}
+ html.phone.special #hud[data-navigation=full] .pStock button{gap:2px}
+}
+@media(max-width:930px){
+ html.phone.special #hud[data-navigation=full] .pFoot .dock .info{width:29%;font-size:10px}
+ html.phone.special #hud[data-navigation=full] .pFoot .pTasks button{gap:1px}
+ html.phone.special #hud[data-navigation=full] .pTasks button :is(.relief,.ico){width:1.15em;height:1.15em}
+ html.phone.special #hud[data-navigation=full] .fieldStrip span{font-size:10px}
+}
+@media(max-width:810px){
+ html.phone.special #hud[data-navigation=full] .pTasks button :is(.relief,.ico),html.phone.special #hud[data-navigation=full] .fieldStrip>.ico{display:none}
+}
+@media(max-width:739px),(orientation:portrait){
+ html.phone.special #hud[data-navigation=full] .pFoot{grid-template-columns:79px minmax(0,1fr);grid-template-areas:'stock stats' 'stock tasks' 'stock orders'}
+ html.phone.special #hud[data-navigation=full] .spBoard{display:none;grid-area:1/2/-1/3}
+ html.phone.special #hud[data-navigation=full] .pFoot .pTasks button.spPlans{display:flex}
+ html.phone.special #hud[data-navigation=full].showPlans .pFoot{grid-template-rows:minmax(0,1fr) var(--sp-tasks);grid-template-areas:'stock plans' 'stock tasks'}
+ html.phone.special #hud[data-navigation=full].showPlans .spBoard{display:block;grid-area:plans}
+ html.phone.special #hud[data-navigation=full].showPlans .pFoot :is(.spStats,.dock){display:none}
+}
+@media(max-width:630px){
+ html.phone.special #hud[data-navigation=full] .pFoot .pTasks button{font-size:10px;padding:0}
+ html.phone.special #hud[data-navigation=full] .fieldStrip span{gap:.22em;padding-inline:0}
+ html.phone.special #hud[data-navigation=full] .fieldStrip span>.ico{display:none}
+ html.phone.special #hud[data-navigation=full] .pFoot .pTasks button[data-act=shieldWall] span:first-of-type{display:none}
+ html.phone.special #hud[data-navigation=full] .pFoot .pTasks button[data-act=shieldWall] .wallBrief{display:block}
+}
+@media(orientation:portrait){
+ html.phone.special #hud[data-navigation=full]{--special-floor:clamp(192px,27dvh,252px);--sp-stats:32px;--sp-tasks:39px;--sp-map-base:calc(var(--floor) + var(--b) + 6px);
+  --sp-units:clamp(11px,2.7vw,15px);--sp-diam:min(37vw,19dvh,170px)}
+ html.phone.special #hud[data-navigation=full] .pFoot,html.phone.special #hud[data-navigation=full][data-zoom=left] .pFoot{left:var(--l);right:var(--r);grid-template-columns:100%;grid-template-rows:35px var(--sp-stats) var(--sp-tasks) minmax(0,1fr);grid-template-areas:'stock' 'stats' 'tasks' 'orders'}
+ html.phone.special #hud[data-navigation=full] .spSupplies{flex-direction:row;padding:0;align-items:stretch}
+ html.phone.special #hud[data-navigation=full] .spSupplies header{flex:0 0 auto;border:0;gap:1px}
+ html.phone.special #hud[data-navigation=full] .spSupplies header button{padding:2px}
+ html.phone.special #hud[data-navigation=full] .pStock{display:flex;justify-content:space-evenly}
+ html.phone.special #hud[data-navigation=full] .pStock button{flex-direction:column;justify-content:center;gap:0}
+ html.phone.special #hud[data-navigation=full] .pStock small{display:none}
+ html.phone.special #hud[data-navigation=full].showPlans .pFoot{grid-template-rows:35px minmax(0,1fr) var(--sp-tasks);grid-template-areas:'stock' 'plans' 'tasks'}
+ html.phone.special #hud[data-navigation=full] .pFoot .unitTypes{bottom:calc(100% + var(--sp-stats) + var(--sp-tasks) + 48px);max-width:calc(100% - var(--sp-marg) - 7px)}
+ html.phone.special #hud[data-navigation=full][data-zoom=left] .pFoot .unitTypes{left:calc(var(--sp-marg) + 4px)}
+ html.phone.special #hud[data-navigation=full] .pFoot .pTasks button{font-size:var(--sp-units)}
+}
+@media(orientation:portrait) and (max-width:355px){
+ html.phone.special #hud[data-navigation=full] .pFoot .pTasks button,html.phone.special #hud[data-navigation=full] .pStock button{font-size:10px}
+ html.phone.special #hud[data-navigation=full] .spSupplies .pPop .ico{display:none}
+}
+/* Tighter rails on small devices leave the command area scrollable. */
+html.phone.special #hud[data-navigation=full] .pFoot .orders>.cmd{grid-row:auto}
+html.phone.special #hud[data-navigation=full] .pTasks button[data-count]:not([data-count=""]):after{font-size:.83em;min-width:1em;top:-1px;right:0}
+html.phone.special #hud[data-navigation=full] .pFoot .pTasks button{font-size:clamp(10px,1.08vw,16px)}
+html.phone.special #hud[data-navigation=full] .pFoot .pTasks button[data-act=phoneMore]{position:sticky;right:0;z-index:1;background:linear-gradient(100deg,#20324a,#0d1828);border-left:var(--sp-edge)}
+html.phone.special #hud[data-navigation=full] .cartography:not(.largeMap) .chartBox span{font-size:min(12px,1em)}
+html.phone.special #hud[data-navigation=full] .spMapTools button{background:transparent}
+html.phone.special #hud[data-navigation=full] .spMapTools button[data-act=orient]{width:26px}
+html.phone.special #hud[data-navigation=full] .spMapTools #nameplate :is(.badge,svg){max-width:100%}
+html.phone.special #hud[data-navigation=full] .spMapTools #nameplate span{font-size:.82em}
+@media(min-width:1151px) and (max-width:1420px){
+ html.phone.special #hud[data-navigation=full] .pFoot .pTasks button.spWide{display:none}
+ html.phone.special #hud[data-navigation=full] .pFoot .pTasks button[data-act=council]{display:flex}
+}
+@media(max-width:850px) and (orientation:landscape){
+ html.phone.special #hud[data-navigation=full] .pTasks button :is(.relief,.ico){display:none}
+}
+@media(orientation:landscape){
+ html.phone.special #hud[data-navigation=full]:has(.unitTypes button) .missions{max-height:calc(100dvh - var(--sp-top) - var(--sp-base) - 53px)}
+}
+@media(orientation:portrait){
+ html.phone.special #hud[data-navigation=full] .pFoot .pTasks button{font-size:clamp(10px,2.9vw,15px)}
+ html.phone.special #hud[data-navigation=full] .pFoot .orders>.cmd{min-width:0}
+}

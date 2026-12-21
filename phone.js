@@ -8,6 +8,9 @@ import {relief,navSwitch} from './navigation.js'
 // Use the same layout on Android with a paired mouse or pen and on touch tablets.
 export const phone=/Android|iPhone|iPad/i.test(navigator.userAgent)||navigator.maxTouchPoints>0||matchMedia('(any-pointer:coarse)').matches
 if(phone)document.documentElement.classList.add('phone')
+export function nextNavigation(value){
+ return value==='short'?(phone?'special':'full'):value==='special'?'full':'short'
+}
 const svg=path=>'<svg class="ico" viewBox="0 0 64 64" aria-hidden="true" stroke-width="4">'+path+'</svg>'
 const more=svg('<g fill="currentColor"><circle cx="11" cy="32" r="4"/><circle cx="32" cy="32" r="4"/><circle cx="53" cy="32" r="4"/></g>')
 const flag=svg('<path d="M13 57V7m1 4c15-12 25 12 40 1v25c-15 12-25-12-40 0" fill="#ae4e34"/><path d="M6 57h15"/>')

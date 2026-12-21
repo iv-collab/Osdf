@@ -244,3 +244,80 @@ test('A group Loot sweep splits one stack between carriers, leaving no stale tar
  assert.equal(lifted(loaded.v).length,1)
  assert.equal(lifted(loaded.w).length,1)
 })
+
+test('Vault drops go straight to the displayed carrier, even with no free bag slots',()=>{
+ const {s,p,u,v}=fixture()
+ const sword=legend(s),stone=Object.assign(mint(s,'immortalRose',3),{readyAt:75})
+ p.vault.push(sword,stone)
+ fill(s,u)
+ fill(s,v,1)
+ const expected=ids(s),held=structuredClone(u.bag),copy=structuredClone(sword)
+ assert.equal(transact(s,p,u,'dropVault',sword.id),'')
+ assert.equal(transact(s,p,u,'dropVault',stone.id),'')
+ assert.ok(transact(s,p,u,'dropVault',stone.id))
+ assert.deepEqual(u.bag,held)
+ assert.equal(s.drops.length,1)
+ const pile=s.drops[0]
+ assert.equal(dist(pile,u),0)
+ assert.equal(pile.spoils[0],sword)
+ assert.equal(pile.spoils[1],stone)
+ assert.match(recoverLoot(s,p,u,pile),/full/i)
+ assert.equal(recoverLoot(s,p,v,pile,true),'')
+ assert.deepEqual(ids(s),expected)
+ const loaded=fixture(saveData(s)),drop=loaded.s.drops[0]
+ assert.deepEqual(drop.spoils,[copy,stone])
+ assert.equal(loaded.s.index.get(drop.id),drop)
+ assert.match(recoverLoot(loaded.s,loaded.p,loaded.v,drop),/1 left/)
+ assert.deepEqual(loaded.v.bag.at(-1),copy)
+ assert.deepEqual(drop.spoils,[stone])
+ assert.deepEqual(ids(loaded.s),expected)
+})
+
+test('Vault drop revalidates the shared item, place, owner and pending sales on confirmation',()=>{
+ const {s,p,u,v}=fixture(),id=p.vault[0].id
+ const reject=(carrier=u,item=id,player=p)=>{
+  const before=saveData(s)
+  assert.ok(transact(s,player,carrier,'dropVault',item))
+  assert.equal(saveData(s),before)
+ }
+ reject({...u})
+ reject(u,id,{...p})
+ for(const bad of [String(id),null,-1,u.bag[0].id,v.bag[0].id])reject(u,bad)
+ for(const [key,value] of Object.entries({hp:0,team:1,embarked:1,post:2,up:3,x:NaN,z:Infinity})){
+  const prev=u[key]
+  u[key]=value
+  reject()
+  u[key]=prev
+ }
+ for(const seller of [u,v]){
+  seller.tradeOrder={id,sellId:id,mode:'sell',where:'vault'}
+  reject()
+  delete seller.tradeOrder
+ }
+ assert.equal(s.drops.length,0)
+ assert.equal(transact(s,p,u,'dropVault',id),'')
+ reject()
+ assert.equal(s.drops.length,1)
+})
+
+test('Vault gear is ignored by auto-loot, joins personal drops and can be retrieved by another worker',()=>{
+ const {s,p,u,v,worker}=fixture(),sword=legend(s),t=u.bag[0]
+ p.vault.push(sword)
+ u.autoCollect=v.autoCollect=true
+ const before=ids(s)
+ assert.equal(dropItem(s,p,u,t.id),'')
+ assert.equal(transact(s,p,u,'dropVault',sword.id),'')
+ run(s,20)
+ assert.equal(s.drops.length,1)
+ assert.deepEqual(s.drops[0].spoils,[t,sword])
+ worker.x=u.x;worker.z=u.z+2.1
+ order(s,[worker],s.drops[0])
+ assert.equal(worker.task,'loot')
+ step(s)
+ const loaded=fixture(saveData(s))
+ run(loaded.s,15)
+ assert.equal(loaded.s.drops.length,0)
+ assert.equal(loaded.worker.task,'idle')
+ assert.deepEqual(loaded.worker.bag.slice(-2),[t,sword])
+ assert.deepEqual(ids(loaded.s),before)
+})

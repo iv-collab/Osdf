@@ -235,11 +235,15 @@ test('A destroyed keep cannot be bought or resurrected by saving',()=>{
  const attacker=place(s,c,0,[7,0],warrior(5,3))
  strike(s,attacker,keep,keep.hp*3)
  advance(s,2)
- assert.ok(c.dead)
+ assert.ok(c.ruined&&!c.dead)
  assert.equal(keep.kind,'ruin')
  const copy=restore(s),fallen=copy.strongholds[0]
- assert.ok(fallen.dead)
- assert.ok(!defenders(copy,fallen).length)
+ assert.ok(fallen.ruined&&!fallen.dead)
+ assert.equal(defenders(copy,fallen).length,11)
+ assert.ok(defenders(copy,fallen).every(u=>!u.rampart&&u.lift===0))
+ const visitor=copy.index.get(attacker.id),before=visitor.hp
+ until(copy,()=>visitor.hp<before,40,'Garrison stopped fighting when the keep fell')
+ assert.ok(!pending(copy,fallen,visitor).some(a=>a.source===keep.id),'The keep cannot fire after destruction')
  copy.players[0].stock.gold=2000
  assert.equal(pledge(copy,copy.players[0],fallen).ok,false)
  assert.equal(copy.players[0].stock.gold,2000)

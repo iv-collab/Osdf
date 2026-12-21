@@ -1,6 +1,7 @@
 import {R,items,dist} from './world.js'
 import {order,owned,fieldInfo} from './sim.js'
 import {button,cap,ico,esc,timeStr} from './ui.js'
+import {account} from './food-account.js'
 const emblems=[
 '<path fill="#f3bf52" d="M7 29L25 5M14 20Q3 18 7 11Q16 13 14 20M18 15Q10 10 14 5Q21 8 18 15M18 16Q24 9 29 13Q26 20 18 16M14 21Q19 16 25 21Q22 26 14 21M21 11Q19 4 27 2Q29 9 21 11"/>',
 '<path fill="#a76938" d="M3 17L17 4Q27 1 29 15L15 27Z"/><path stroke="#e8aa67" d="M10 15L21 5M16 20L27 10"/><ellipse cx="10" cy="21" rx="7" ry="7" fill="#efb87b"/><circle cx="10" cy="21" r="3" fill="#b4723e"/>',
@@ -35,9 +36,9 @@ export function council(s,p,people,pic,weatherKey){
  let w=s.w,buildings=owned(s,p,u=>u.kind==='b')
  const rows=R.map((k,j)=>{
  let n=people.filter(u=>job(s,u)===k).length
- return '<div class="ledger">'+emblem(j)+'<b>'+cap(k)+'</b><strong>'+Math.floor(p.stock[k])+'</strong><span>'+((p.inc?.[k]||0)>=0?'+':'')+(p.inc?.[k]||0).toFixed(2)+'/s</span><div>'+(j<5?button('release-'+j,'−','','Release one '+k+' worker')+n+button('assign-'+j,'+','','Gather '+k):'Passive')+'</div></div>'
+ return '<div class="ledger" data-good="'+k+'">'+emblem(j)+'<b>'+cap(k)+'</b><strong>'+Math.floor(p.stock[k])+'</strong><span>'+((p.inc?.[k]||0)>=0?'+':'')+(p.inc?.[k]||0).toFixed(2)+'/s</span><div>'+(j<5?button('release-'+j,'−','','Release one '+k+' worker')+n+button('assign-'+j,'+','','Gather '+k):'Passive')+'</div></div>'
  }).join('')
- return '<article class="council"><div class="outlook">'+ico(weatherKey[w.kind])+'<div><b>'+w.season+' · '+w.kind+'　 →　'+Math.round(w.wind*32)+' km/h</b><p>'+w.text+'</p><small>Next in '+timeStr(Math.ceil(w.until))+'　'+w.next+'</small></div></div><h3>Workforce　·　'+people.filter(free).length+' idle of '+people.length+'</h3><div class="ledger labels"><i></i><span>Goods</span><span>Stock</span><span>Buildings</span><span>Workers</span></div>'+rows+'<h3>Production　·　'+buildings.length+' structures</h3>'+buildings.map(u=>{
+ return '<article class="council"><div class="outlook">'+ico(weatherKey[w.kind])+'<div><b>'+w.season+' · '+w.kind+'　 →　'+Math.round(w.wind*32)+' km/h</b><p>'+w.text+'</p><small>Next in '+timeStr(Math.ceil(w.until))+'　'+w.next+'</small></div></div>'+account(s,p)+'<h3>Workforce　·　'+people.filter(free).length+' idle of '+people.length+'</h3><div class="ledger labels"><i></i><span>Goods</span><span>Stock</span><span>Net / s</span><span>Workers</span></div>'+rows+'<h3>Production　·　'+buildings.length+' structures</h3>'+buildings.map(u=>{
  let q=u.queue[0],txt=u.site?'Construction':q?items[q.def].title+' · '+Math.ceil(q.t)+'s'+(u.queue.length>1?' +'+(u.queue.length-1):''):'Ready'
  if(!u.site&&!q&&fieldInfo(s,u))txt=fieldInfo(s,u)
  return button('inspect-'+u.id,pic(items[u.def])+'<b>'+esc(items[u.def].title)+'</b><span>'+esc(txt)+'</span>','facility','Go to '+items[u.def].title)

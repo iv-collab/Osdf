@@ -1,3 +1,4 @@
+import {batteryLayer,paintBattery} from './engine-sprite.js'
 import {villageLayer} from './village-sprite.js'
 import {strongholdLayer,strongholdDetails} from './stronghold-sprite.js'
 import {bankPainter,frozenChannel,currents,boatFoam} from './river-canvas.js'
@@ -270,10 +271,10 @@ function mapArt(s){
  });
  return {map:m,terrain,cover:groundCover(s,streets),spans,forts:new Map(),reeds,streets,drawRoads:softwareRoads()};
 }
-function fortAsset(item,era,nation,color,span){
- const pool=last.forts,key=[item.id,era,nation,color,span].join('/');
+function fortAsset(item,era,nation,color,span,bastion,armed){
+ const pool=last.forts,key=[item.id,era,nation,color,span,bastion,armed].join('/');
  if(pool.has(key))return pool.get(key);
- const model=fortModel(item,era,nation,color,span);
+ const model=fortModel(item,era,nation,color,span,bastion,armed);
  pool.set(key,model);
  if(pool.size>16){
   const first=pool.keys().next().value;
@@ -558,9 +559,10 @@ function villagers(){
 function sprite(s,v,cam,time,prefs){
  const bridge=v.kind==='bridge',unit=v.kind==='u',p=s.players[v.team];
  const item=unit?rideModel(items[v.def],v):v.keep&&!byzantineKey(prefs,p,items[v.def],v)?B[47]:items[v.def];
+ const armed=v.kind==='b'&&!v.site&&!!v.emplacement;
  const fort=v.kind==='b'&&isFort(item),gate=fort&&isGate(item),span=fort?round((v.span||5.6)*100)/100:0;
  // Use smaller angular steps for adjacent curtains to avoid cracks in long runs.
- const sectors=fort?120:24,pitches=fort?24:9;
+ const sectors=fort?120:armed?72:24,pitches=fort||armed?24:9;
  const unitAngle=round((v.angle||0)*16/tau),view=round((cam.angle-(unit?unitAngle*tau/16:v.angle||0))*sectors/tau);
  const angle=((view%sectors)+sectors)%sectors,tilt=round(cam.tilt*pitches);
  // Four cached gait phases keep the software path animated on older graphics hardware.
@@ -585,17 +587,19 @@ function sprite(s,v,cam,time,prefs){
  const gatePhase=gate?round((v.open||0)*6):0,damage=fort?floor(3*(1-v.hp/v.max)):0;
  const pose=imperial?imperial+(floor(time*3.3)%5)+s.w.winter:raider||hull?[action,frame,guard,fury].join(':'):north?'camp'+s.w.winter:fort?['fort',span,gatePhase,damage,s.w.winter].join(':'):
   mill?'mill'+frame:works?'steam'+frame:trot?'trot'+frame:moving&&howitzer?'wheel'+frame:v.wallPose&&moving?'march'+frame:moving&&frame%2&&!item.ship?'leg'+frame:working||climb||watch?action+frame:'rest';
- const key=bridge?['bridge',s.map.biome,s.map.seed,s.map.size,v.id,angle,tilt].join('/'): [v.def,v.viking,v.norse,v.attachment,v.stones,v.onboard,v.gunners,v.spears,!!v.keep,v.townKeep,v.timber,v.townScale,v.plot,v.vineyard,v.era,p.nation,p.color,v.gear,outfitKey(v),v.gem||'',v.female,v.royalStyle,v.livery,v.wallPose,v.wallStyle,v.wallPose&&v.supplyKit,item===main&&p.court?.crown,v.riding,angle,tilt,pose,!unit&&s.w.winter,round(cam.angle*sectors/tau)].join('/');
+ const key=bridge?['bridge',s.map.biome,s.map.seed,s.map.size,v.id,angle,tilt].join('/'): [v.def,!!v.bastion,armed,armed&&v.r,v.viking,v.norse,v.attachment,v.stones,v.onboard,v.gunners,v.spears,!!v.keep,v.townKeep,v.timber,v.townScale,v.plot,v.vineyard,v.era,p.nation,p.color,v.gear,outfitKey(v),v.gem||'',v.female,v.royalStyle,v.livery,v.wallPose,v.wallStyle,v.wallPose&&v.supplyKit,item===main&&p.court?.crown,v.riding,angle,tilt,pose,!unit&&s.w.winter,round(cam.angle*sectors/tau)].join('/');
  let pic=assets.get(key);
  if(pic){
   if(assets.size>150||memory>11000000){assets.delete(key);assets.set(key,pic)}
   return pic;
  }
  const root=bridge?v.model:hull?vikingShip(v.livery||p.color,v.onboard,v.viking,v.gunners,v.spears):custom?modelFor(item,v.livery||p.color,false):unit?character(royalModel(item,v),v.era,p.nation,v.livery||p.color,v.gear,v.gem,v.female,trot||raider?0:undefined,raider?v.viking:undefined):
-  fort?fortAsset(item,v.era,p.nation,p.color,span):building(item,v.era,p.nation,p.color,item===main?p.court?.crown?2:1:0,style?'viking-'+style:districtStyle(v,item)||imperial,v.attachment,v.stones);
+  fort?fortAsset(item,v.era,p.nation,p.color,span,!!v.bastion,armed):building(item,v.era,p.nation,p.color,item===main?p.court?.crown?2:1:0,style?'viking-'+style:districtStyle(v,item)||imperial,v.attachment,v.stones);
+ if(armed||v.bastion)root.userData.contact=true
  if(unit){dress(root,v);if(v.wallPose)readyWall(root,v,v.livery||p.color,unitScale(items[v.def],v))}
  if(!unit&&!bridge&&!fort){
-  root.scale.multiplyScalar(v.keep?6.55:item.radius*buildingScale(item)*(v.townScale||1));
+  const radius=armed&&v.r&&!v.viking&&!v.norse&&!v.town&&s.cfg.layout!==2?v.r:item.radius*buildingScale(item)*(v.townScale||1);
+  root.scale.multiplyScalar(v.keep?6.55:radius);
   root.scale.y*=storeyHeightFactor(item,v)
  }
  if(fort)root.userData.tick?.(time,s.w.wind,s.w.winter?.85:0,s.w.rain,gatePhase/6,damage/3);
@@ -634,7 +638,7 @@ function sprite(s,v,cam,time,prefs){
  }
  if(v.wallPose)root.userData.wall?.(moving?frame*tau/(8*(raider?6:4)):0,action,action==='attack'?attackPhase(v,time,false,false):0)
  if(unit)root.scale.multiplyScalar(unitScale(items[v.def],v));
- pic=renderAsset(root,angle*tau/sectors,tilt/pitches,bridge?28:hull?34:raider?82:north?48:unit?64:works?32:41,v.angle||0,fort,unit,damage/3,s.w.winter,!!imperial||north&&!unit);
+ pic=renderAsset(root,angle*tau/sectors,tilt/pitches,bridge?28:hull?34:raider?82:north?48:unit?64:works?32:armed||v.bastion?54:41,v.angle||0,fort,unit,damage/3,s.w.winter,armed||!!imperial||north&&!unit);
  if(pic){pic.k=root.scale.x;pic.yaw=angle*tau/sectors;pic.tilt=tilt/pitches}
  if(pic&&raider){
   const cross=v.viking==='skane',wallTool=root.getObjectByName('Formation weapon'),tool=wallTool||root.getObjectByName(cross?'stock':'tool')
@@ -1185,11 +1189,12 @@ function industry(ctx,s,el,scale,focus,time){
 export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs){
  if(!last||last.map!==s.map){
   if(last)for(const model of last.forts.values())model.userData.dispose?.();
-  last?.relics?.clear();last?.villagers?.clear();last?.villages?.clear();last?.castles?.clear();
+  last?.relics?.clear();last?.villagers?.clear();last?.villages?.clear();last?.castles?.clear();last?.batteries?.clear();
   last=mapArt(s);
   last.villagers=villagers();
   last.relics=relicLayer(renderAsset);
   last.castles=strongholdLayer(renderAsset);
+  last.batteries=batteryLayer(renderAsset);
   last.villages=villageLayer(renderAsset);
  }
  const st=sin(focus.tilt),ct=cos(focus.tilt),sa=sin(focus.angle),ca=cos(focus.angle);
@@ -1244,7 +1249,11 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs){
    else if(!resident&&v.kind==='u'&&v.action==='walk'&&!items[v.def].siege)q.y-=scale*.092*unitScale(items[v.def],v)*abs(sin(time*6.4+v.id));
    el.left=q.x/scale+el.pic.x;el.top=q.y/scale+el.pic.y;
    el.z=(x*sa+z*ca)*ct+(max(.02,s.map.land(x,z))+lift)*st;
-   if(fort)walls.push(el);
+   if(fort||v.kind==='b'&&v.emplacement)walls.push(el);
+   if(v.kind==='b'&&v.emplacement&&!castle&&!village){
+    const engine=el.engine=last.batteries(s,v,el.pic,scale)
+    if(engine)walls.push({pic:engine,left:q.x/scale+engine.x,top:q.y/scale+engine.y,z:el.z,y:el.y})
+   }
    if(unit||v.kind==='drop')troops.push(el);
   }
   draws.push(el);
@@ -1321,6 +1330,7 @@ export function fallback(ctx,s,project,scale,focus,time,blend=1,prefs){
   }
   else ctx.drawImage(img,0,0,pic.img.width,pic.img.height,x+size*pic.x,y+size*pic.y*fraction,size*pic.w,size*pic.h*fraction);
   ctx.globalAlpha=1;
+  if(el.engine)paintBattery(ctx,el,scale,time,prefs?.effects!==false)
   if(v.stronghold&&v.kind==='b'&&!v.site)strongholdDetails(ctx,el,s,scale,time,prefs?.effects!==false)
   if(v.kind==='sanctum'){relicLight(ctx,el,scale,time,prefs?.effects!==false);continue}
   if(v.kind==='u'&&prefs?.effects!==false&&(v.vigil||v.omen?.until>s.time)&&(!el.near||visibleFeet(el,scale)))omenLight(ctx,v,q,scale,time,st,ct,s)

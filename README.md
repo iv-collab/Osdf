@@ -1,6 +1,6 @@
 # Empire Skirmish
 
-**Battle Ranks · 2.11.0** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
+**Ramparts · 2.11.1** is an offline real-time strategy game. This repository includes the playable browser source, the landscape material maps, the in-game film and the optional Windows and Android hosts.
 
 ## Download and play
 
@@ -12,7 +12,46 @@ For maximum visual detail on a capable computer, choose **Settings → Rendering
 
 [Field controls](docs/field-guide.txt) · [Villagers](docs/people.jpg) · [Group orders](docs/orders.jpg) · [Era progression](docs/progression.jpg) · [Volcanoes](docs/volcano.jpg)
 
-## Battle Ranks 2.11.0
+## Ramparts 2.11.1
+
+### Feed your army
+
+Open **[Council](docs/food-balance.jpg) → Food use** to see how much each group eats. Assign gatherers with **+** beside Food. In **Court → Settlement**, change portions to 60%, 100% or 150% of the usual ration. Higher rations improve loyalty. A captured village feeds a large army.
+
+If the next meal costs more than the food in storage and incoming supplies, units lose **0.5% of maximum HP per game second**. At full health that gives you 200 seconds. Restoring food stops the damage. In **New Skirmish → Hero and king starvation**, choose **Survive at 1 HP** (the default) or **Can die of hunger**. Combat and other dangers can still kill a protected leader.
+
+### Special touch navigation
+
+Choose **Settings → Game navigation → Special** on Android or a touch device. In landscape, orders, stock, unit counts and the eight-era construction grid sit beside the minimap. Tap **Box select** to draw around troops or tap the map for a closer view. On a narrow screen, **Plans** switches between construction and unit orders. The layout button cycles through Full, Short and Special without restarting the battle.
+
+![Special touch controls with nine troops selected](docs/special-navigation.jpg)
+
+### Shop trips and Vault drops
+
+* **Trade** or **F7** sends the selected unit to the nearest finished Arms Exchange. To order from the field, open **Bag → Shop**, choose a listing and press **Buy**. Payment happens on arrival. Use **Stop** to cancel the trip.
+* Open **Bag → Vault**, select an item and confirm **Drop**. The item lands beside the displayed carrier even with a full bag. Choose **Pick up** on the cache or send a unit to **Loot** it. Auto-loot skips deliberate drops.
+
+### Arm your walls
+
+Finish a **Barracks** and a **Siege Workshop** under **Build → Military**. Select your workshop, a wall, a gate, a tower or a castle. Open **[Ramparts](docs/ramparts.jpg)** or press **Shift + C** and choose a site.
+
+![Six archers guard a mounted ballista beside the castle gate](docs/bastion-4k.jpg)
+
+* Upgrade a stone wall or wall tower to a **[Round bastion](docs/ballista-4k.jpg)** for 1,400 extra HP and six guard positions. Ordinary wall sections hold three.
+* Choose **Post troops** to call nearby archers first. To move specific archers, select them and right-click a wall or tap it on mobile. They climb ladders and walk between connected posts. **Recall** sends them down.
+* Fit one weapon per site. It fires automatically alongside the guards. The workshop is needed to install weapons and switch ammunition. Existing weapons keep firing if it falls.
+
+| Weapon | Range from the wall | Best use |
+| --- | --- | --- |
+| Ballista | 17 m | Double damage against siege engines |
+| Mangonel | 13 m | Splash damage within 2.8 m |
+| Hot oil | 3 m | Burns and slows up to six attackers |
+
+Ballistas and mangonels can use iron, fire or frost. Fire burns for four seconds. Frost slows for three.
+
+### Set your sound levels
+
+**[Settings](docs/audio.jpg)** and **Pause** have separate sliders for **Master volume**, **Music** and **Sound effects**. Set each from 0 to 100%. **Test effects** plays a chime. Muting the master and pausing music both preserve the levels you chose.
 
 ### Trading villages and independent strongholds
 
@@ -20,13 +59,16 @@ Start a **new match** to place up to four castles. Choose **Castle style** and *
 
 Look for a **[trading village](docs/trading-village.jpg)** 20–30 m from each castle. Four settlers walk between the chapel, mill, fields, well and market. Click the village or its diamond on the expanded map. You can also open **[Strongholds](docs/village-trade.jpg)** with **Shift + U** and choose the nearby castle.
 
-Choose **Connect trade** to earn **1 gold per game second**. Each market offers a free, independent route. Connect all four for 4 gold per second. Trade continues if the castle falls. The village stays neutral throughout a siege.
+Choose **Connect trade** to earn **1 gold per game second**. Each market offers a free, independent route. Connect all four for 4 gold per second. Trade lasts until the village is captured. Villagers remain safe throughout a siege.
 
 ![Four in-game strongholds, clockwise from upper left, Ivory Crown, Ironwatch, Obsidian Spire and Whitecross](docs/strongholds.jpg)
 
 * **Keep your distance.** An independent garrison attacks any unit within 10 m of its walls. Six archers hold the towers and parapets. Four wardens and an epic hero guard the gate. Expect ballista bolts and boiling oil.
+* **Check the garrison.** The [Strongholds panel](docs/stronghold-medic.jpg) shows the current patient and spoils in the war chest. Each keep has a medic who restores 1 HP per game second to one wounded defender at a time. Treatment continues until full recovery or death and stops when the keep falls.
 * **Buy loyalty.** From Epoch V, pay 1,000 treasury gold per castle for one game year (9 minutes). The garrison now attacks only your enemies. Pay again at expiry to restore protection. Village trade and Viking peace are separate agreements.
-* **Take the keep.** Order your troops to attack it. Surviving defenders join the victor with their skills, ranks and gear intact. Move a soldier or hero within 3 m of the hoard to collect random epic weapons, an artefact, an Immortal Stone and a crystal with Auto-loot.
+* **Capture the village.** Destroy the keep and kill all its defenders, including the epic hero, in either order. The realm that destroyed the keep automatically takes the village. It produces **10 food and 1 gold per game second** for that realm, replacing existing trade routes. No market visit or trade link is required.
+* **Recruit instead.** Surviving guards fight on around the ruins. Open Strongholds to check their numbers. Choose **Recruit survivors** and confirm to take them into your army with their skills, ranks and equipment intact. The village then stays independent permanently and ordinary trade remains available.
+* **Collect the hoard.** Move a soldier or hero within 3 m of the hoard to collect random epic weapons, an artefact, an Immortal Stone and a crystal with Auto-loot.
 
 ### A river you can cross in winter
 
@@ -52,6 +94,10 @@ For a 3840 × 2160 render on a 16:9 screen, choose **4K · HDR lighting** and tu
 
 Independent cities fire at armed intruders within 10 m. Guards stay behind intact walls, pursue up to 20 m outside after a breach and return to rebuild while the castle stands. Peaceful visitors can still trade.
 
+At the start of a new season, each Free City recruits **2–7 soldiers** when it is safe and there is room. Halberdiers, arbalists, lancers and banner knights join the watch. The city preserves space for movement and supports up to 100 residents including soldiers. A working infirmary heals wounded home defenders and clears sickness once per season when the streets are safe.
+
+After a defensive kill and 1.5 seconds of quiet, up to two city or stronghold guards collect unclaimed spoils inside the walls and up to **15 m** beyond them. They carry items, gold and forge materials back to the war chest. Destroying the keep releases its stores and returning cargo for pickup. Deliberate drops and claimed caches stay untouched.
+
 Viking clans develop their own defences, districts and fleets up to 100 units. Burned buildings can yield legendary weapons, artefacts and Immortal Stones. From **Era IV**, open **Vikings** with Shift + J and [buy peace](docs/treaty.jpg) for **1,000 gold per clan per season**. Auto-renew is optional. A season lasts 135 game seconds.
 
 Older saves retain existing armies. Clans need room to expand and waterfront for docks. A ruin already removed from a previous save cannot be restored.
@@ -62,7 +108,7 @@ The [water guide](https://support.ageofempires.com/hc/en-us/articles/65883084533
 
 ## Shield Wall 2.10.0
 
-Select troops, then open **Shield Wall** on the Short or Full navigation bar. On a narrow phone the button reads **Shields**. On a keyboard, **F** selects field troops and **Shift + Z** opens the [formation panel](docs/shield-wall.jpg).
+Select troops, then open **Shield Wall** on the command bar. On a narrow phone the button reads **Shields**. On a keyboard, **F** selects field troops and **Shift + Z** opens the [formation panel](docs/shield-wall.jpg).
 
 | Formation | Shields on foot | Protected directions | Protection | Damage |
 | --- | ---: | --- | ---: | ---: |

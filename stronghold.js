@@ -51,6 +51,31 @@ export function pledge(s,player,castle){
  return {ok:true,note:castle.name+' · Loyalty secured for one year'}
 }
 
+// One medic belongs to the keep, never to individual guards. Save the
+// current patient and next due tick so loading cannot grant a free point.
+function attend(s,p){
+ const wounded=u=>u?.team===p.id&&u.kind==='u'&&!u.dead&&!u.gone&&u.hp>0&&u.hp<u.max
+ let patient=s.index.get(p.patient)
+ if(!wounded(patient)){
+  patient=null
+  for(const id of p.garrison){
+   const u=s.index.get(id)
+   if(wounded(u)&&(!patient||u.hp/u.max<patient.hp/patient.max))patient=u
+  }
+  if(!patient){
+   if(p.patient){delete p.patient;delete p.treatAt}
+   return
+  }
+  p.patient=patient.id
+  p.treatAt=s.tick+9
+ }
+ if(s.tick<p.treatAt)return
+ patient.hp=Math.min(patient.max,patient.hp+1)
+ patient.treatedUntil=s.time+1
+ if(patient.hp===patient.max){delete p.patient;delete p.treatAt}
+ else p.treatAt=s.tick+10
+}
+
 export function watchStrongholds(s,canFight,message){
  for(const p of s.strongholds||[]){
   if(p.dead)continue
@@ -59,8 +84,12 @@ export function watchStrongholds(s,canFight,message){
    delete p.patron;delete p.until
    resetRelations(s,p)
   }
-  const keep=s.index.get(p.keepId)
-  if(!keep?.hp)continue
+  // Surviving troops defend the same perimeter after the ruin itself fades.
+  const keep=p.ruined?{team:p.id}:s.index.get(p.keepId)
+  if(!p.ruined){
+   if(!(keep?.hp>0))continue
+   attend(s,p)
+  }
   // One short list per castle, shared by every soldier on the walls.
   const targets=[]
   for(const v of s.things){

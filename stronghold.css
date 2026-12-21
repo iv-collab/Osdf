@@ -30,7 +30,11 @@ html #drawer.court.shPanel{
 .shIdentity meter::-webkit-meter-bar{background:#071019;border:none;border-radius:0;height:100%}
 .shIdentity meter::-webkit-meter-optimum-value{background:linear-gradient(0deg,#487f7e,#9ddec6)}
 .shVital{justify-content:space-between;flex-wrap:wrap;line-height:1.18;font-size:.94em}
-.shVital:last-child{color:#b0c7d7}
+.shIdentity meter+.shVital{color:#b0c7d7}
+.shChest{display:flex;align-items:center;gap:.45em;color:#d9e3ed;margin-top:.62em;padding-top:.55em;font-size:.92em;line-height:1.28;border-top:1px solid var(--shEdge)}
+.shChest b{color:#f3ce91}
+.shChest div div{color:#a7d6c6}
+.shSheet .shMedic .ico{color:#aeffcd;background:#135841;border-radius:50%;stroke-width:6}
 .shSheet .shRules h3{font-size:1.12em}
 .shSheet p{line-height:1.27;margin:0}
 .shSheet .shRules p{margin:.36em 0 0;color:#dedcd6}

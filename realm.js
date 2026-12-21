@@ -76,6 +76,7 @@ export function govern(s,p,inc,credit,spawn){
    s.logs.length=Math.min(8,s.logs.length)
   }
  }
+ return stats
 }
 export const worksRate=(s,p)=>(p.court.crown?1:1.2)*(p.court.works>s.time?1.6:1)
 export function proposals(s,p){

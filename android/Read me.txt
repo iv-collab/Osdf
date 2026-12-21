@@ -1,5 +1,5 @@
-Empire Skirmish · Battle Ranks
-Android 12 or later   /   Version 2.11.0   /   Build 21100
+Empire Skirmish · Ramparts
+Android 12 or later   /   Version 2.11.1   /   Build 21101
 
 INSTALL OR UPDATE
 Save the battle before closing the earlier app. On the same device and
@@ -12,6 +12,56 @@ this device. Uninstalling or clearing app data deletes local saves. If an
 update fails, keep the old app installed while you check the Android version,
 available space and the source of the new APK.
 
+Arm the ramparts
+----------------
+Finish a Barracks, then a Siege Workshop under Build → Military.
+Choose your workshop, wall, gate, tower or castle and open Ramparts.
+On a keyboard, Shift + C opens the panel directly. Choose the site
+by name and coordinates. View site takes you there.
+
+Upgrade a stone wall or wall tower to a Round bastion. It gains
+1,400 HP and six guard posts. An ordinary section holds three.
+Post troops sends nearby soldiers, starting with archers. You can
+also select archers and right-click a wall, or tap it on a phone.
+Give them a new wall destination to cross connected battlements.
+Recall sends the garrison down the ladder.
+
+Each site has room for one mounted weapon in addition to its guards.
+The ballista hits siege engines twice as hard at up to 17 m.
+The mangonel lobs a shot up to 13 m and hits groups within 2.8 m.
+Hot oil burns and slows up to six enemies within 3 m of the wall.
+Choose iron, fire or frost for a ballista or mangonel. Fire burns
+for four seconds. Frost slows for three. Hot oil uses a fixed load.
+If the workshop falls, mounted weapons keep firing. Rebuild the
+workshop to change ammunition or install new weapons.
+
+Adjust the sound
+----------------
+Open Settings or pause the battle. Set Master volume, Music and
+Sound effects from 0 to 100%. Test effects plays a short chime.
+Master sound in Settings mutes everything and remembers your levels.
+The music pause button leaves combat and environmental sounds on.
+Your mixer settings apply to new and saved battles on this device.
+
+Food and starvation
+-------------------
+Open Council to see food production, consumption and net income.
+Expand Food use for a breakdown. Assign workers with + beside Food.
+Gatherers deliver in batches. Visit Court → Settlement for rations.
+
+At standard portions, each civilian eats 0.09 food per game second.
+A foot soldier eats 0.12, a siege crew 0.16, a ship crew 0.18 and a
+hero or ruler 0.19. Mounts add 0.07 before bonuses. Each level above
+one adds 5% of the base rate and each rank adds 10%. Passengers eat
+separately. Spare beds need 0.015 each. Sparse, Standard and Generous
+rations multiply these rates by 60%, 100% and 150% respectively.
+
+When stores cannot cover the next meal, units lose 0.5% of maximum
+health per second. An uninterrupted shortage kills a full-health unit
+in 200 seconds. Restoring food stops the damage. Before starting a
+match, set Hero and king starvation to Survive at 1 HP (default) or
+Can die of hunger. Protected leaders can still die in combat.
+
 Independent strongholds and village trade
 -----------------------------------------
 Start a new match and choose Strongholds, Castle style and Stronghold HP.
@@ -23,28 +73,43 @@ Each castle has a peaceful village 20–30 m from its centre. Look for a
 church, windmill and striped stall. Tap the village, its diamond on the
 expanded map, or open Strongholds (Shift + U) and choose a castle.
 Select Connect trade. Each connected market pays 1 gold per game second.
-The link costs nothing, survives a siege and stays in your save. Visit
+Each route is free and pays until the village is captured. Visit
 centres the camera on the village. Find on map shows the castle.
 
 Keep everyone, including workers, more than 10 m from independent walls.
 Six archers guard the towers and walls. A hero and four wardens protect
 the gate. Beware of ballista bolts and boiling oil near the walls.
+Each castle has one medic who restores 1 HP per game second to one
+wounded defender at a time. The medic stays with the same soldier until
+full recovery or death and stops when the keep falls. Open Strongholds
+to check the current patient and the spoils stored in its war chest.
 
 After Epoch IV, open Strongholds and pay 1,000 treasury gold. For one
 game year (9 minutes), that garrison attacks only your enemies. Pay
 again on expiry to restore loyalty. Each castle decides separately.
 Trading with a village gives no protection from the castle.
 
-To lay siege, select troops and order them to attack the keep. Defeat
-it to recruit the survivors with their equipment, skills and ranks.
+Destroy the keep and kill all its defenders, including the hero, in any
+order. You automatically capture the nearby village. It produces 10 food
+and 1 gold per game second for you, replacing all existing trade routes.
+There is no need to visit the market or attack the village.
+
+If guards survive, they fight on around the ruins. Check Strongholds for
+the remaining count. To recruit them with their equipment, skills and
+ranks intact, choose Recruit survivors and confirm. This permanently
+gives up capture of that village. Ordinary trade remains available.
+
 Send a soldier or hero within 3 m of the hoard to collect random epic
 weapons, an artefact, an Immortal Stone and a crystal with Auto-loot.
 
 NAVIGATION
 Full navigation is the default. Tap Heroes to open the roster.
-Tap Short for more map space, then Full to restore the extra controls.
-You can also choose Full or Short under Settings > Navigation. More
-opens the field orders in either layout.
+On touch devices, use Settings → Game navigation → Special or cycle
+Full, Short and Special from the layout button. In landscape, select
+an era to browse available buildings. Tap a lock for requirements.
+Narrow screens have a Plans button to switch between the construction
+grid and orders. Tap the map to expand it or Box select to drag around
+a group. More opens the field orders in all layouts.
 
 BUILDING GRID AND WORKERS
 In Full navigation, open Build and tap an era to filter the building
@@ -218,6 +283,17 @@ can pass safely. After a breach, guards can pursue intruders up to
 20 m outside. When fighting ends, the city spends its own resources
 to restore buildings and replace defenders.
 
+Once per season, a working city infirmary heals the wounded home
+guard and clears sickness when the streets are safe. At each change
+of season the city recruits 2–7 soldiers when safe and space permits.
+The city keeps streets open and supports up to 100 residents in total.
+
+After a defensive kill and 1.5 seconds of quiet, up to two available
+city or stronghold guards gather unclaimed spoils within the settlement
+and up to 15 m outside its walls. Destroying the keep releases the war
+chest and returning cargo, including gear, gold and forge materials.
+Guards leave claimed caches and deliberate player drops alone.
+
 PEOPLE AND GROUP ORDERS
 Open People to inspect your villagers. You can also use Shift + T on
 a keyboard or choose People under More on a phone.
@@ -276,7 +352,7 @@ Soldiers die of old age after two era advances. A soldier recruited in
 Era I dies when you enter Era III. To protect a soldier, keep an
 Immortal Stone in their bag. The stone lasts indefinitely and can pass
 to another soldier through the vault. Combat and hazards can still kill
-the bearer. Scout relic sites for a hidden stone or open Trade, then
+the bearer. Scout relic sites for a hidden stone or open Shop, then
 Supplies to order one for 1,000 gold and 1,000 food.
 
 Select the bearer and choose a stone power, or activate it from Bag.
@@ -286,8 +362,15 @@ All the bearer's stones share a 60-second cooldown.
 - Roseheart restores 35% of maximum health instantly.
 
 ARMS EXCHANGE
-Open the Trade tab in the inventory to place an order from the field.
-The unit travels to the nearest Arms Exchange and trades upon arrival.
+Trade sends the chosen unit to the nearest finished Arms Exchange.
+In Bag → Shop, choose an item and press Buy to send the unit there
+automatically. The visitor pays on arrival. Stop cancels the trip.
+
+In Bag → Vault, choose an item and press Drop. Confirm the named
+carrier to leave the item beside them, even when their bag is full.
+Select the cache and choose Pick up or send a unit to Loot it.
+Auto-loot skips deliberate drops.
+
 New matches start with a shop near your base. If you need another one,
 open Build and search for Arms Exchange.
 

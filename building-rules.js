@@ -39,7 +39,7 @@ register(25,[4],[1,40],'Earns 0.7 gold/s and raises loyalty by 5. Doubles the co
 register(26,[],[31,32,34,65],'Trains infantry and national units. Recruits can draw weapons, armour and shields from workshop stores.',[11,20,31,32])
 register(27,[26],[46,51],'Trains ranged troops. Shapes warbows from planks and crossbows from planks and iron parts.')
 register(28,[26],[54,69],'Trains cavalry and national units. A horse pasture within 14 m or a national Stud Farm speeds mounted training by 20%.',[31,32])
-register(29,[26],[31,48],'Trains siege crews and machines for breaking fortified lines.')
+register(29,[26],[31,48],'Trains siege crews and machines. Unlocks mounted weapons and round bastions in Ramparts.')
 register(30,[],[17,55],'Builds fishing, trading and war vessels on the shore. A lighthouse within 18 m speeds shipbuilding by 10%.')
 register(31,[],[26,29,32],'Tempers weapons. Forges tools, iron parts, sidearms and polearms from slabs and planks.')
 register(32,[31],[26,28],'Supports armour upgrades. Turns iron slabs into helmets, mail and plate.')

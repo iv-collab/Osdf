@@ -1,13 +1,13 @@
 // Stream a single local MP3 through Web Audio. Never decode the entire track to
 // PCM, put it in a save, or pass a user-provided URL to a media element.
-let level='soft', active=false, hidden=false, ctx, master, synth
+import {musicGains,musicPercent} from './mix.js'
+let level=50, active=false, hidden=false, ctx, master, synth
 let chosen, bundled, revision=0, changed=false, blocked=false, restoring=false
 let loop=true,checking=false
 const current=()=>chosen||bundled
-const audible=()=>ctx&&active&&!hidden&&!document.hidden&&level!=='0'
+const audible=()=>ctx&&active&&!hidden&&!document.hidden&&level>0
 export const useScore=()=>!!(audible()&&!current())
 const signal=()=>document.dispatchEvent(new Event('musicchange'))
-const gains={0:[0,0],quiet:[.055,.18],soft:[.14,.46],normal:[.29,.9],loud:[.48,1.4]}
 function title(name){
  const base=name.replace(/\.mp3$/i,'').replace(/\s*\[[\w-]{11}\]$/,'').trim()
  if(/^Fellborn\s*[-–—]\s*Epic Medieval Fantasy Music OST\b/i.test(base))return 'Fellborn'
@@ -58,11 +58,11 @@ function failed(track){
  dispose(track)
  sync();signal()
 }
-function sync(){
+function sync(changing=false){
  blocked=false
  if(!ctx)return
- const track=current(),on=audible(),[songGain,scoreGain]=gains[level]
- fade(synth.gain,useScore()?scoreGain:0,useScore()?.42:.12,useScore()?.15:0)
+ const track=current(),on=audible(),[songGain,scoreGain]=musicGains(level)
+ fade(synth.gain,useScore()?scoreGain:0,changing?.045:useScore()?.42:.12,!changing&&useScore()?.15:0)
  if(!track)return
  if(!on){quiet(track,false,hidden||document.hidden);return}
  clearTimeout(track.halt)
@@ -78,7 +78,7 @@ function sync(){
   }
   track.audio.loop=loop
   const starting=track.audio.paused
-  fade(track.gain.gain,songGain,.55,starting?.15:0)
+  fade(track.gain.gain,songGain,changing&&!starting?.045:.55,starting?.15:0)
   if(starting&&!track.audio.ended)track.audio.play()?.catch(e=>{
    if(current()!==track||!audible()||e.name==='AbortError')return
    if(e.name==='NotAllowedError'){blocked=true;signal()}
@@ -94,8 +94,8 @@ export function musicEnabled(on){
  active=on;sync();signal()
 }
 export function setMusicLevel(value){
- level=Object.prototype.hasOwnProperty.call(gains,value)?String(value):'soft'
- sync();signal()
+ level=musicPercent(value)
+ sync(true);signal()
 }
 export function setMusicLoop(on){
  loop=!!on

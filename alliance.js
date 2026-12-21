@@ -330,6 +330,7 @@ function mobilize(s,t,walls,foes,guards,buildings,order,wasAlert){
  const keep=s.index.get(t.keepId)||t,sides=fronts(t,foes),claimed=[]
  if(t.alert)guards.sort((a,b)=>Number(b.range>4)-Number(a.range>4))
  for(const u of guards){
+  if(u.lootRun&&!foes.length)continue
   if(u.sentry||u.post){
    sentry(s,t,u,foes,walls)
    if(u.post)continue

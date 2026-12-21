@@ -24,6 +24,9 @@ export function noticeRows(s,groups,phone,iceCount){
   const count=iceCount??s.things.filter(v=>v.team===0&&onIce(s,v)).length
   if(count)add('attack','Move off the ice!','thaw','Select units at risk of drowning',count)
  }
+ const food=s.players?.[0]?.food
+ if(food?.starving)add('attack','Starvation · −0.5% HP/s','council','Assign food workers or adjust rations')
+ else if(food?.net<0&&s.players[0].stock.food/-food.net<=60)add('building','Food running low','council','Check food production and assign workers')
  if(hits.length){
   const who=title(s.index.get(hits[0].target))
   add('attack',who&&hits.length===1?who+' under attack!':'Under attack!','chartAlert-0','Visit recent attack sites',hits.length)
@@ -38,7 +41,7 @@ export function noticeRows(s,groups,phone,iceCount){
  if(walls.length)add('wall',phone?'Wall threat · 20 m':'Wall · Enemy within 20 m','chartAlert-1','Visit enemies near walls',walls.length)
  const seen=new Set()
  for(const {msg,time} of s.logs){
-  if(s.time-time>=8||seen.has(msg)||/^(Under attack|Fire|Village fire) ·/.test(msg))continue
+  if(msg.startsWith('Food exhausted')||s.time-time>=8||seen.has(msg)||/^(Under attack|Fire|Village fire) ·/.test(msg))continue
   const type=/was destroyed|fallen|died|drowned/i.test(msg)?'attack':/completed|earned|modernized|ready|Fire out|promoted|repelled/i.test(msg)?'good':'note'
   const action=/^Castle town/.test(msg)?'walls':/^Volcano/i.test(msg)?'volcano':/^Ruler fallen/.test(msg)?'court':
    /^(Sun|Rain|Fog|Blizzard|Wind|Drought|Snow) ·/.test(msg)?'council':''

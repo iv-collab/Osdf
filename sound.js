@@ -1,7 +1,23 @@
 // Cues and ambience stay audible independently of the score or local MP3.
+import {percent} from './mix.js'
 import {attachMusic,musicEnabled,useScore} from './music.js'
 export {setMusicLevel,chooseMusic,clearMusic,musicInfo} from './music.js'
-let score,scoring=false
+let score,scoring=false,sfxBus,masterLevel=100,effectsLevel=100
+// Route ambience, UI feedback, echoes and combat through a dedicated bus.
+// Ramp to an exact zero, and retain both levels while the master is muted.
+function slide(gain,target){
+  const now=ctx.currentTime,start=gain.value
+  gain.cancelScheduledValues(now)
+  gain.setValueAtTime(start,now)
+  gain.linearRampToValueAtTime(target,now+.035)
+}
+export function setMix(masterValue,effectsValue){
+  masterLevel=percent(masterValue)
+  effectsLevel=percent(effectsValue)
+  if(!ctx)return
+  slide(sfxBus.gain,effectsLevel/100)
+  if(enabled)slide(master.gain,.58*masterLevel/100)
+}
 let riverBed, fireBed, ctx, master, hall, rain, wind, hiss, tones, timer, sleep
 let enabled=false, wet=false, playing=false, bar=0, next=0, bird=0
 const voices=new Set(), recent={}, samples=new Map()
@@ -28,16 +44,17 @@ function init(){
   if(!Audio)return false
   ctx=new Audio()
   master=volume(ctx.destination,0)
-  hall=volume(master,.92)
+  sfxBus=volume(master,effectsLevel/100)
+  hall=volume(sfxBus,.92)
   score=volume(master,0)
   attachMusic(ctx,master,score)
   // Two quiet, filtered reflections suggest an open courtyard.
   for(const [t,p] of [[.147,-.63],[.318,.61]]) {
-    let dst=master
+    let dst=sfxBus
     if(ctx.createStereoPanner){
       dst=ctx.createStereoPanner()
       dst.pan.value=p
-      dst.connect(master)
+      dst.connect(sfxBus)
     }
     const d=ctx.createDelay(.4)
     d.delayTime.value=t
@@ -52,9 +69,9 @@ function init(){
   hiss=ctx.createBuffer(1,Math.floor(ctx.sampleRate*3.419),ctx.sampleRate)
   const data=hiss.getChannelData(0)
   for(let n=0;n<data.length;n++)data[n]=random()*2-1
-  rain=volume(master,0)
-  riverBed=volume(master,0);fireBed=volume(master,0)
-  wind=volume(master,.16)
+  rain=volume(sfxBus,0)
+  riverBed=volume(sfxBus,0);fireBed=volume(sfxBus,0)
+  wind=volume(sfxBus,.16)
   function bed(dst,kind,f,ratio,q){
     const src=ctx.createBufferSource()
     src.buffer=hiss
@@ -114,7 +131,7 @@ function noise(t,d,v,f,q=.8,attack=.004){
   const s=ctx.createBufferSource()
   s.buffer=hiss
   s.playbackRate.value=.75+random()*.5
-  play(s,filter(scoring?score:master,'bandpass',f,q),t,d,v,attack)
+  play(s,filter(scoring?score:sfxBus,'bandpass',f,q),t,d,v,attack)
 }
 // A short string excited at a point along its length, with a damped delay loop.
 function pluck(m,t,v,pan=0){
@@ -219,9 +236,9 @@ function schedule(){
 // These short, dry one-shots are baked once on demand. A whole volley uses
 // the same buffer as a single shot, with small changes in pitch and position.
 const effects=new Map()
-const lengths={bow:.285,shot:.46,catapult:.49,hit:.316,arrow:.131,stone:.48,hoof:.177}
-const levels={bow:.155,shot:.229,catapult:.19,hit:.177,arrow:.096,stone:.188,hoof:.098}
-const spacing={bow:.176,shot:.194,catapult:.396,hit:.171,arrow:.232,stone:.36,hoof:.161}
+const lengths={bolt:.42,oil:.64,bow:.285,shot:.46,catapult:.49,hit:.316,arrow:.131,stone:.48,hoof:.177}
+const levels={bolt:.205,oil:.17,bow:.155,shot:.229,catapult:.19,hit:.177,arrow:.096,stone:.188,hoof:.098}
+const spacing={bolt:.26,oil:.46,bow:.176,shot:.194,catapult:.396,hit:.171,arrow:.232,stone:.36,hoof:.161}
 function effectBuffer(kind){
  if(effects.has(kind))return effects.get(kind)
  const sr=Math.min(24000,ctx.sampleRate),n=Math.ceil(sr*lengths[kind])
@@ -249,6 +266,15 @@ function effectBuffer(kind){
   ring(.002,218,.37,.056,.61);ring(.002,462,.22,.036,.57)
   ring(.002,733,.116,.044,1.33);ring(.002,1153,.063,.029,.49)
   burst(.012,.487,.069,1060,3800,.028)
+ }else if(kind==='bolt'){
+  // Heavy string, wooden stop and the lower-pitched rush of a long bolt.
+  burst(0,1.23,.023,494,5050);ring(.001,118,.57,.11,1.3)
+  ring(.004,296,.31,.069,.48);ring(.01,479,.18,.064)
+  burst(.033,.96,.095,316,2150,.038)
+ }else if(kind==='oil'){
+  ring(.002,271,.32,.067);ring(.008,652,.18,.039)
+  burst(.006,.89,.24,265,2310,.09);burst(.105,.74,.19,2300,7600,.06)
+  for(let k=0;k<8;k++)burst(.11+k*.052,.4,.022,450,6300)
  }else if(kind==='shot'){
   burst(0,1.96,.015,1700,9200);burst(.003,1.67,.061,149,2350)
   ring(.001,89,.63,.079,2.4);ring(.003,143,.312,.046,.68)
@@ -303,7 +329,7 @@ function fieldSound(s,focus,previous,items){
   const attenuation=(1-d2/(radius*radius))**1.5/(1+.00179*d2)
   if(attenuation<.052)return false
   const pan=Math.max(-.84,Math.min(.84,((px-x)*lateral-(pz-z)*forward)/Math.max(8,zoom*.67)))
-  const buffer=effectBuffer(kind),src=ctx.createBufferSource(),gain=volume(master,levels[kind]*attenuation*(.89+.11*random()))
+  const buffer=effectBuffer(kind),src=ctx.createBufferSource(),gain=volume(sfxBus,levels[kind]*attenuation*(.89+.11*random()))
   src.buffer=buffer;src.playbackRate.value=.934+.127*random()
   let dst=gain
   if(ctx.createStereoPanner){
@@ -333,7 +359,7 @@ function fieldSound(s,focus,previous,items){
  if(audible('weapon'))for(const fx of s.fx){
   if(fx.water||fx.t<=previous||s.time-fx.t>.21)continue
   const d=(fx.x-x)**2+(fx.z-z)**2
-  const type=!fx.ranged?'hit':fx.bullet?'shot':fx.heavy?'catapult':'bow'
+  const type=!fx.ranged?'hit':fx.bullet?'shot':fx.oil?'oil':fx.ballista?'bolt':fx.heavy?'catapult':'bow'
   if(d<best&&audible(type)){launch=fx;best=d;kind=type}
  }
  let horse=null,near=Math.min(23,Math.max(11,zoom*.68)),closest=near*near
@@ -351,7 +377,7 @@ function fieldSound(s,focus,previous,items){
  if(launch&&emit(kind,launch.x,launch.z,best,range)){
   cooldown.weapon=now+.124
   combatUntil=now+7
-  if(launch.ranged&&due.length<5)due.push({at:launch.t+launch.duration,x:launch.tx,z:launch.tz,kind:launch.heavy?'stone':'arrow'})
+  if(launch.ranged&&!launch.oil&&due.length<5)due.push({at:launch.t+launch.duration,x:launch.tx,z:launch.tz,kind:launch.heavy?'stone':'arrow'})
  }
  if(!horse){field.rider=null;return}
  // Follow the closest moving horse by distance, keeping the paired steps
@@ -467,7 +493,7 @@ export function sound(key,s,focus,previous,items){
     enabled=true
     musicEnabled(true)
     const t=ctx.currentTime
-    master.gain.setTargetAtTime(.58,t,.055)
+    slide(master.gain,.58*masterLevel/100)
     rain.gain.setTargetAtTime(wet?.124:0,t,.15)
     next=t+.077
     bird=t+3.33
@@ -481,7 +507,7 @@ export function sound(key,s,focus,previous,items){
     enabled=false
     musicEnabled(false)
     clearInterval(timer)
-    master.gain.setTargetAtTime(0,t,.021)
+    slide(master.gain,0)
     for(const s of voices)s.stop(t+.127)
     sleep=setTimeout(()=>{if(!enabled)ctx.suspend().catch(()=>{})},184)
     return

@@ -65,6 +65,7 @@ export function courtPage(s,p,tab){
    '<div class="civicEvent">'+ico('sun')+'<span><b>'+esc(event)+'</b> '+(eventMod===0?'· No loyalty change':(eventMod>0?'+':'')+eventMod+' loyalty')+' · '+stats.nextEventIn+'s left</span><span>'+badgeText+'</span></div>'+
    '<p class="civicAdvice">'+moods+'Above 50% loyalty, settlers can fill open beds. Below 50%, workers leave. '+advice+'</p>'+
    heading('Rations',Math.floor(p.stock.food)+' food · '+demand.toFixed(2)+'/s consumed')+
+   '<p class="courtFoot">Units '+stats.unitDemand.toFixed(2)+'/s · Spare beds '+stats.bedDemand.toFixed(2)+'/s. '+(s.cfg.starveLeaders?'Hunger can kill heroes and kings.':'Hunger leaves heroes and kings at 1 HP.')+'</p>'+
    group(['ration0','ration1','ration2'])+
    '<div class="civicFood">'+ico('bread')+'<div><strong>Food variety</strong> '+food+'</div><span>+'+stats.variety+' loyalty</span></div>'+
    heading('Homes &amp; fields',numberOf(stats.grain,'grain field')+' · '+numberOf(turnips,'turnip field')+' · '+numberOf(apples,'orchard'))+

@@ -98,8 +98,8 @@ export function chartLabels(m,s,focus,crop,angle,pixels,colors,alarms){
  m.font='bold '+font+'px "Alegreya Sans",sans-serif';m.textAlign='center';m.textBaseline='middle'
  for(const p of s.players)if(!p.dead)label(s.map.bases[p.id],p.id?p.nation:'Home',colors[p.id])
  for(const t of s.towns)if(!t.dead)label(t,t.name,colors[t.id])
- for(const c of s.strongholds||[])if(!c.dead)label(c,c.name,colors[c.id])
- for(const v of s.villages||[])label(v,v.name+(v.links[0]?' +1/s':''),colors[v.id])
+ for(const c of s.strongholds||[])if(!c.dead)label(c,c.name+(c.ruined?' · '+c.garrison.length+' left':''),colors[c.id])
+ for(const v of s.villages||[])label(v,v.name+(v.capture?' · '+(v.capture.team===0?'Yours':s.players[v.capture.team].nation):v.links[0]?' +1/s':''),colors[v.id])
  m.translate(focus.x,focus.z);m.rotate(-focus.angle);m.scale(ratio,ratio)
  m.beginPath();m.moveTo(0,-11);m.lineTo(7,7);m.lineTo(0,4);m.lineTo(-7,7);m.closePath()
  m.lineWidth=2;m.strokeStyle='#08121c';m.fillStyle='#ffe9a8';m.stroke();m.fill()

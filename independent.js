@@ -7,6 +7,7 @@ import {hostile} from './alliance.js'
 import {footprint} from './scale.js'
 import {initBorough,boroughTick} from './borough.js'
 import {prepCity} from './city-rebuild.js'
+import {prepareCitySeason} from './city-season.js'
 
 // These courts have real units and destructible keeps but no seat in the
 // victory roster. The negative array properties are rebuilt after JSON load.
@@ -404,6 +405,7 @@ export function initTowns(s,spawn){
   s.players[p.id]=p
   s.map.bases[p.id]=square(p.x,p.z)
   prepCity(s,p)
+  prepareCitySeason(s,p)
  }
  if(!s.map.hasTowns){
   landscape(s)

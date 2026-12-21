@@ -106,7 +106,10 @@ export function resources(s,p,people,hud,hint,facts,selection=[]){
   value(e.querySelector('b'),qty)
   const small=e.querySelector('small')
   if(small)value(small,j<5?count:(gain>=0?'+':'')+gain.toFixed(1))
-  const stats='<b>'+cap(k)+' · '+qty+'</b><br>Net income '+income+(j<5?' · '+workers:'')
+  const food=j===0&&p.food
+  if(j===0)e.classList.toggle('foodDanger',!!food?.starving)
+  const detail=food?'<br>Output '+food.gross.toFixed(2)+'/s · Rations −'+food.demand.toFixed(2)+'/s'+(food.starving?'<br>Starvation · −0.5% HP/s':''):''
+  const stats='<b>'+cap(k)+' · '+qty+'</b>'+detail+'<br>Net income '+income+(j<5?' · '+workers:'')
   e.dataset.tip=stats+'<br>'+facts[j]+(j>=1&&j<=4?'<br>Wood and ore · Shared limit 0.5/s per source':'')+'<br>Open settlement council · C'
   e.setAttribute('aria-label',cap(k)+' '+qty+' · Open settlement council')
   if(hands){

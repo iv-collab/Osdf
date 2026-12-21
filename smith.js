@@ -135,10 +135,34 @@ export function tradeShop(s,p,u){
  }
  return chosen
 }
+function destination(s,p,u,shop){
+ if(p?.id!==0||s.players[0]!==p||s.result||p.dead||p.split||!shopper(s,p,u))return {error:'Choose an available visitor.'}
+ // A second tap must keep an outstanding purchase attached to its original counter.
+ if(u.tradeOrder){
+  if(shop&&shop.id!==u.tradeOrder.shop)return {error:'Cancel the current trip before changing shops.'}
+  shop=s.index.get(u.tradeOrder.shop)
+ }else if(!shop)shop=tradeShop(s,p,u)
+ if(!openShop(s,p,shop))return {error:'Build or finish an Arms Exchange first.'}
+ return {shop}
+}
+const travelling=(u,shop)=>u.task==='visit'&&u.target===shop.id||u.post&&u.after?.id===shop.id
+export function visitShop(s,p,u,building){
+ const {shop,error}=destination(s,p,u,building)
+ if(error)return {error}
+ if(u.tradeOrder)return {pending:true,shop}
+ if(inReach(s,p,u,shop)){
+  order(s,[u],null)
+  return {here:true,shop}
+ }
+ if(!travelling(u,shop))order(s,[u],shop,false,true)
+ if(!travelling(u,shop))return {error:'Unit is busy.'}
+ if(u.post)u.after.shopVisit=true
+ return {pending:true,shop}
+}
 export function orderTrade(s,p,u,{mode,id}){
- if(!p||s.players[p.id]!==p||p.id!==0||s.result||p.dead||p.split||!shopper(s,p,u))return {error:'Choose an available visitor.'}
- const shop=tradeShop(s,p,u)
- if(!shop)return {error:'Build or finish an Arms Exchange first.'}
+ const {shop,error}=destination(s,p,u)
+ if(error)return {error}
+ if(u.tradeOrder)return u.tradeOrder.mode===mode&&u.tradeOrder.id===id?{pending:true,shop}:{error:'Cancel the current trip before ordering another item.'}
  const op={mode,id}
  if(mode==='buy'){
   if(typeof id!=='string'||!stockList.includes(id)&&!Object.hasOwn(catalogue,id))return {error:'Unknown item.'}
@@ -154,14 +178,14 @@ export function orderTrade(s,p,u,{mode,id}){
   op.sellId=id
  }else return {error:'Choose a purchase or sale.'}
  if(inReach(s,p,u,shop)){
-  if(u.tradeOrder)order(s,[u],null)
+  if(u.task==='visit')order(s,[u],null)
   return commit(s,p,u,shop,op)
  }
- order(s,[u],shop,false,true)
- if(!(u.task==='visit'&&u.target===shop.id||u.post&&u.after?.id===shop.id))return {error:'Unit is busy.'}
+ const trip=visitShop(s,p,u,shop)
+ if(!trip.pending)return trip
  u.tradeOrder={...op,shop:shop.id}
  if(u.post)u.after.tradeOrder=u.tradeOrder
- return {pending:true,shop}
+ return trip
 }
 export function settleOrder(s,u,b,op){
  const p=s.players[0]

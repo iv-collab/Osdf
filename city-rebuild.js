@@ -4,8 +4,8 @@ import {clearSalvage} from './sanctums.js'
 
 // Keep a compact plan even after the simulation clears old ruins. Never
 // copy HP, production queues, prisoners, targets, fire or other live state.
-const shape=['def','x','z','angle','r','span','original','townScale','plot','crop','vineyard']
-const links=['frontGate','innerGate','marketId']
+const shape=['def','x','z','angle','r','span','original','townScale','plot','crop','vineyard','cityMedic']
+const links=['frontGate','innerGate','marketId','infirmaryId']
 export function prepCity(s,t){
  if(t.dead||t.plots)return
  const local=s.things.filter(v=>v.team===t.id&&!v.hired)

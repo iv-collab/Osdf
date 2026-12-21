@@ -1,7 +1,9 @@
+import {batteryTick} from './siege-works.js'
 import {initVillages,villageIncome,settleVillages} from './villages.js'
 import {initStrongholds} from './stronghold-sites.js'
+import {defensiveKill,patrolLoot,defenderTrip,releaseDefenderLoot,awaitingPatrol} from './defender-loot.js'
 import {strongholdTick,watchStrongholds,wallDistance} from './stronghold.js'
-import {fallStronghold} from './stronghold-fall.js'
+import {fallStronghold,guardLost,recruitSurvivors} from './stronghold-fall.js'
 import {protectedRealm,settleTreaties} from './viking-peace.js'
 import {thaw} from './ice.js'
 import {rangedBonuses,rangedFamily,rangedOrder,rangedSkill} from './ranged.js'
@@ -34,6 +36,7 @@ import {attachWild,advanceWild,bankSpot} from './foraging.js'
 import {footprint} from './scale.js'
 import {armsShop,heroDef,dorian,roster,elites,cityTroops,honours,degree,items,eras,by,all,main,worker,warrior,R,B,dist,clamp,rank,ranks,rankSteps,geography,spawnNodes,nations,isUnit,isBuild,isTech,passive} from './world.js'
 import {alive,guard,inaugurate,decree,govern,worksRate,materialRate,region,lord} from './realm.js'
+export function recruitGuards(s,p,castle){return recruitSurvivors(s,p,castle,recount)}
 export function sign(s,p,code){
  const result=decree(s,p,code,spawn)
  if(!result){recount(s);economy(s,p,false)}
@@ -899,6 +902,7 @@ export function fieldInfo(s,t){
  return ''
 }
 
+import {foodBudget,limitHealth} from './food.js'
 function economy(s,p,credit=true){
  let c=p.counts,farm=0
  for(let u of owned(s,p,(v,j)=>j===B[7]&&!v.site)){
@@ -923,7 +927,7 @@ function economy(s,p,credit=true){
  inc.influence+=.3*has('Sun oracle')+.5*has('Hall of Glory')
  inc.influence+=has('Telegraph office')*(powered(p)?.6:.3)
  if(norse(p))norseIncome(s,p,inc)
- govern(s,p,inc,credit,spawn)
+ const stats=govern(s,p,inc,credit,spawn)
  // Fixed outputs from civic buildings. A town's merchants have a separate
  // treasury, so only a player's own completed buildings appear in counts.
  inc.gold+=.3*has(B[66].title)
@@ -932,9 +936,11 @@ function economy(s,p,credit=true){
  if(credit)for(let k in inc)p.stock[k]+=inc[k]
  // Directed fishing is credited when the catch is removed. Show its rate once.
  if(!s.w.winter)for(const v of s.things)if(v.hp>0&&v.team===p.id&&v.action==='work'&&v.task==='gather'&&items[v.def].role==='fishing')inc.food+=fishRate(p)
- // The village clock pays exactly one gold after each full second.
+ // Settlement has its own clock. Show both rates without paying twice.
  inc.gold+=villageIncome(s,p)
+ inc.food+=villageIncome(s,p,'food')
  p.inc=inc
+ foodBudget(s,p,inc.food,stats,credit,destroy,message)
 }
 function finish(s,p,cause){if(!s.result&&(!s.endless||s.players[0].dead))s.result={win:!p?.id&&!!p,cause,winner:p?.nation}}
 function experience(s,u,n){
@@ -969,6 +975,7 @@ function destroy(s,v,byUnit){
  const gem=rnd(s)<.18?['Fire','Ice','Power'][Math.floor(rnd(s)*3)]:null
  v.gem=v.gem||gem
  makeLoot(s,v)
+ defensiveKill(s,v,byUnit)
  }
  else {s.nav=null;v.kind='ruin';v.at=s.time;if(!p.id)message(s,(v.nickname||i.title)+' was destroyed')}
  if(p.stronghold){
@@ -976,7 +983,7 @@ function destroy(s,v,byUnit){
    const credit=byUnit||(v.creditedUntil>=s.time?v.credited:null)
    fallStronghold(s,p,v,credit,message)
    recount(s)
-  }
+  }else if(v.kind==='corpse')guardLost(s,p,message)
   return
  }
  if(p.id<=VIKINGS){
@@ -988,9 +995,12 @@ function destroy(s,v,byUnit){
   return
  }
  if(p.id<0){
+  if(p.borough&&v.kind==='corpse'&&!v.hired&&!i.civ&&!v.occupation)
+   p.borough.vacancies=(p.borough.vacancies||0)+1
   if(v.id===p.keepId&&!p.dead){
    p.dead=true;p.contract=null;s.nav=null
-   message(s,p.name+' has fallen · Trade closed')
+   const bag=releaseDefenderLoot(s,p,v)
+   message(s,p.name+' has fallen · Trade closed'+(bag?' · '+bag.spoils.length+' treasures in the ruins':''))
   }
   return
  }
@@ -1069,7 +1079,7 @@ function impact(s,u,v,n,shot){
  }
  strike(s,u,v,n,shot)
  if(shot?.splash)for(const t of s.things){
-  if(t!==v&&t.hp>0&&t.kind==='u'&&t.team===v.team&&dist(v,t)<2.8)strike(s,u,t,n*.46,shot)
+  if(t!==v&&t.hp>0&&t.kind==='u'&&t.team===v.team&&(!shot.battery||!t.hidden&&!t.embarked)&&dist(v,t)<2.8)strike(s,u,t,n*.46,shot)
  }
 }
 function resolveShots(s){
@@ -1078,7 +1088,7 @@ function resolveShots(s){
   const u=s.index.get(a.source),v=s.index.get(a.end)
   // Never transfer a shot to a new owner or hit a disembarked replacement.
   // An arrow already released by a fallen archer can still reach its target.
-  if(!u||!(v?.hp>0)||u.team!==a.team||v.team!==a.victimTeam||!canFight(s,u,v)){
+  if(!u||!(v?.hp>0)||a.battery&&(v.hidden||v.embarked)||u.team!==a.team||v.team!==a.victimTeam||!canFight(s,u,v)){
    a.pending=false;continue
   }
   a.tx=v.x;a.tz=v.z
@@ -1262,7 +1272,9 @@ function strike(s,u,v,n,shot){
   v.creditedUntil=s.time+25
  }
  hurt(s,v,damage);v.hurt=s.time+.35
- applyInfusion(s,u,v,shot,dealt)
+ // Siege ammunition shares the trail palette. Its burn and slow use the
+ // timed effects below, without adding the full frost-rune stun.
+ if(!shot?.battery)applyInfusion(s,u,v,shot,dealt)
  omenHit(s,u,v,shot)
  if(v.kind==='u'&&v.hp>0){
   if(shot?.slow)v.pinnedUntil=Math.max(v.pinnedUntil||0,s.time+shot.slow)
@@ -1315,6 +1327,7 @@ function unitTick(s,u,p,i,dt){
  let v=s.index.get(u.target)
  u.cd-=dt;u.action='idle'
  if(u.fall){u.lift=Math.max(0,u.fall-5*(s.time-u.fallAt)**2);if(!u.lift)u.fall=0;return}
+ if(u.lootRun&&defenderTrip(s,p,u,dt,walk))return
  if(p.stronghold){
   if(u.stronghold&&u.burn>0){burnTick(s,u,dt);if(u.hp<=0)return}
   return strongholdTick(s,p,u,dt,canFight,attack,launch,walk,teamWarcry)
@@ -1328,6 +1341,7 @@ function unitTick(s,u,p,i,dt){
  if(u.kind==='b'){
  if(u.site)return
  if(u.burn>0){burnTick(s,u,dt);if(u.hp<=0)return}
+ if(u.emplacement)batteryTick(s,u,canFight,launch)
  if(isGate(i))gateTick(s,u,dt)
  let q=u.queue[0]
  const district=q&&isUnit(items[q.def])&&(u.def!==B[28].id||items[q.def].horse||q.viking==='knight')?trainingRate(s,p,u):1
@@ -1521,10 +1535,14 @@ function rival(s,p){
  // Add civilian amenities while the long monument project is under way.
  const civic=[9,34,27,11,15,31,32,12,28,69,65,68,70,66,67,58,59,61,60,62,63,5]
  const secondary=civic.find(k=>B[k].req<=p.era&&!count(k))
- if(!fundGun&&spare.length&&workers.length-spare.length<(workers.length>=9?2:1)){
+ // A declining reserve takes priority over expansions and optional recruits.
+ const shortage=p.stock.food<120&&p.food.net<0
+ const relief=s.w.winter?B[16]:B[7]
+ if((!fundGun||shortage)&&spare.length&&workers.length-spare.length<(workers.length>=9?2:1)){
   const outdated=buildings.find(b=>!b.up&&!b.site&&b.era<p.era&&items[b.def].s!=='monuments'&&
     ([main,B[26],B[27],B[29],B[31]].includes(items[b.def])||b.era+1<p.era))
-  if(free<4&&p.cap<80&&military.length+workers.length<62&&!buildings.some(b=>b.site&&items[b.def]===B[1]))place(B[1])
+  if(shortage&&!buildings.some(b=>b.site&&items[b.def]===relief))place(relief,built(B[8]))
+  else if(free<4&&p.cap<80&&military.length+workers.length<62&&!buildings.some(b=>b.site&&items[b.def]===B[1]))place(B[1])
   else if(outdated)modern(s,outdated)
   else if(priority)place(B[priority[0]],priority[0]===3?built(B[7]):home)
   else if(planning&&!missing(p,bank))place(next)
@@ -1538,7 +1556,7 @@ function rival(s,p){
  }
  // Split workers between separate veins. Two workers on the same deposit
  // compete for a single capped extraction rate.
- const scarce=(s.w.winter||s.w.kind==='Drought'||s.w.next.startsWith('Winter')&&s.w.until<32)&&p.stock.food<340
+ const scarce=shortage||(s.w.winter||s.w.kind==='Drought'||s.w.next.startsWith('Winter')&&s.w.until<32)&&p.stock.food<340
  const jobs=['wood','stone','food','iron','gold','wood','wood','stone',scarce?'food':'iron','wood','stone','gold','wood','stone','iron','food','stone','wood']
  const used=new Set(workers.map(v=>v.task==='drop'?v.harvest:v.target))
  for(const [k,u] of workers.entries())if(!u.task||u.task==='idle'){
@@ -1555,7 +1573,7 @@ function rival(s,p){
  }
  const ward=built(B[63])||built(B[34])
  marshal(s,p,{troops,foe,home,target,ward,order,cry:teamWarcry,message})
- recruit(s,p,{troops,foeArmy:fighters(s,foe),buildings,choices,produce,fee,bank,gate:isReady(s.index.get(foe.frontGate))})
+ if(!shortage||c.phase==='Defend')recruit(s,p,{troops,foeArmy:fighters(s,foe),buildings,choices,produce,fee,bank,gate:isReady(s.index.get(foe.frontGate))})
 }
 function upkeep(s){
  recount(s)
@@ -1564,6 +1582,8 @@ function upkeep(s){
  if(norse(p))norseTick(s,p,1,spawn)
  supplyTick(s,p,1)
  economy(s,p)
+ if(s.result)return
+ if(p.dead)continue
  if(p.id&&s.tick%20===0){if(s.tick%40===0)advisor(s,p);rival(s,p)}
  }
  for(const clan of tribes(s))if(norse(clan)&&!clan.dead)norseTick(s,clan,1,spawn)
@@ -1573,7 +1593,7 @@ function upkeep(s){
  const lights=s.things.filter(v=>v.hp>0&&!v.site&&v.kind==='b'&&v.def===B[55].id)
  const fountains=s.things.filter(v=>v.hp>0&&!v.site&&v.kind==='b'&&v.def===B[70].id)
  let hazards=s.things.filter(v=>v.kind==='corpse'&&!v.gone&&!v.sanitized&&s.time>v.diseaseAt&&s.time-v.at<92)
- let auras=s.things.filter(v=>v.hp>0&&(!v.site)&&(['Medic','Priest / Imam / Monk','Infirmary','Temple','Burial ground','Stepwell','Burning pit','Cathedral','Apothecary'].includes(items[v.def].title)||rank(v)>1||items[v.def].role==='musician'))
+ let auras=s.things.filter(v=>v.hp>0&&!v.cityMedic&&(!v.site)&&(['Medic','Priest / Imam / Monk','Infirmary','Temple','Burial ground','Stepwell','Burning pit','Cathedral','Apothecary'].includes(items[v.def].title)||rank(v)>1||items[v.def].role==='musician'))
  for(let u of hazards)if(auras.some(b=>[B[36],B[37]].includes(items[b.def])&&dist(u,b)<11)){if(u.spoils?.length){u.sanitized=true;u.diseaseAt=u.at+166}else u.gone=true}
  for(let u of s.things){
  if(u.kind!=='u'||u.hp<=0)continue
@@ -1600,10 +1620,11 @@ function upkeep(s){
  exposureTick(s,message)
  vikingTick(s,spawn,order,message)
  for(let u of s.things)if(u.team<=VIKINGS&&s.players[u.team]?.dead&&!u.stronghold||u.dead&&(u.gone||s.time-u.at>(u.kind==='ruin'?(u.team===0?180:38):165))){
+  if(awaitingPatrol(s,u))continue
   if(u.kind==='ruin'&&!u.gone&&s.time-u.at>38)uncoverSite(s,u)
   s.index.delete(u.id)
  }
- s.things=s.things.filter(v=>s.index.has(v.id)&&(!s.players[v.team].dead||v.stronghold&&v.kind==='ruin'))
+ s.things=s.things.filter(v=>s.index.has(v.id)&&(!s.players[v.team].dead||v.stronghold&&v.kind==='ruin'||awaitingPatrol(s,v)))
  for(let p of s.players)if(!p.dead){
  let vacant=owned(s,p,(u,i)=>i.civ&&!i.ship&&!u.up&&!u.stoodDown&&(!u.task||u.task==='idle'))
  for(let t of owned(s,p,t=>t.kind==='b'&&!t.chosenCrew&&(t.site||t.up)))if(vacant.length&&!s.things.some(v=>v.hp>0&&v.target===t.id)){order(s,[vacant.pop()],t)}
@@ -1628,11 +1649,13 @@ export function step(s){
  musterTick(s,.1,spawnViking,spawn)
  if(s.raid&&s.tick%10===0&&!s.raid.some(id=>s.index.get(id)?.hp>0)){s.raid=null;message(s,'Siege repelled · The battle continues')}
  if(!(s.tick%10))upkeep(s)
+ if(s.result)return
  if(s.map.volcano)volcanicActivity(s)
  advanceParties(s,task,message)
  updateWalls(s)
  cityWatch(s,order)
  watchStrongholds(s,canFight,message)
+ patrolLoot(s)
  for(let u of s.things)if(u.hp>0&&!s.players[u.team].dead){
   unitTick(s,u,s.players[u.team],items[u.def],.1)
   if(u.kind==='u'&&u.hp>0)advanceSite(s,u,destroy,message)
@@ -1650,5 +1673,6 @@ export function step(s){
   delete s.counterOrders
  }
  settleExtraction(s)
+ if(s.players.some(p=>p.food?.starving))for(const u of s.things)limitHealth(u)
  s.fx=s.fx.filter(v=>s.time-v.t<=v.duration)
 }

@@ -204,15 +204,30 @@ export function burnHoard(s,clan,v){
  add(choose(['ruby','frost','crystal']))
  return bag
 }
+export function vaultDropIssue(s,p,u,id){
+ if(!activeCarrier(s,p,u)||!Number.isFinite(u.x)||!Number.isFinite(u.z))return inactive
+ if(!Number.isSafeInteger(id)||id<=0||!p.vault?.some(t=>t.id===id))return 'Item no longer in the vault.'
+ // A different unit may already be carrying out the shared vault's sale.
+ if(s.things.some(v=>v.team===p.id&&v.hp>0&&v.tradeOrder?.mode==='sell'&&v.tradeOrder.id===id))return reserved
+ return ''
+}
+function leaveItem(s,p,u,list,index){
+ const drop=s.drops?.find(v=>v.team===p.id&&!v.gone&&!v.hoard&&dist(v,u)<=.35)||groundBag(s,p.id,u)
+ drop.spoils.push(list.splice(index,1)[0])
+ return ''
+}
+export function dropVaultItem(s,p,u,id){
+ const issue=vaultDropIssue(s,p,u,id)
+ if(issue)return issue
+ // Transfer directly, even with no free bag slots. Never mint a copy.
+ return leaveItem(s,p,u,p.vault,p.vault.findIndex(t=>t.id===id))
+}
 export function dropItem(s,p,u,id){
  if(!activeCarrier(s,p,u)||!Number.isFinite(u.x)||!Number.isFinite(u.z))return inactive
  const from=bagItem(u,id)
  if(from.error)return from.error
- const drop=s.drops?.find(v=>v.team===p.id&&!v.gone&&!v.hoard&&dist(v,u)<=.35)||groundBag(s,p.id,u)
  releaseStone(u,id)
- u.bag.splice(from.index,1)
- drop.spoils.push(from.item)
- return ''
+ return leaveItem(s,p,u,u.bag,from.index)
 }
 
 // Loot uses its own deterministic rolls so picking it up never changes map RNG.
@@ -298,10 +313,11 @@ export function recoverLoot(s,p,u,v,automatic=false){
  const drop=isGroundDrop(v)
  if(!canPack(u)||!v||v.gone||!drop&&v.kind!=='corpse')return ''
  if(drop){
+  if(automatic&&!v.hoard)return ''
   if(!activeCarrier(s,p,u)||v.team!==p.id||s.index.get(v.id)!==v||
-    !s.drops?.includes(v)||!(dist(u,v)<=(automatic&&v.hoard?collectRange+1e-8:pickupRange)))return ''
+    !s.drops?.includes(v)||!(dist(u,v)<=(automatic?collectRange+1e-8:pickupRange)))return ''
  }else if(!v.spoils&&v.loot)makeLoot(s,v)
- const gold=drop?0:v.loot||0,share=p.court?Math.floor(gold/4):0
+ const gold=drop&&!v.reclaimed?0:v.loot||0,share=p.court?Math.floor(gold/4):0
  if(gold){p.stock.gold+=gold-share;if(share)p.court.purse+=share;v.loot=0}
  const bag=u.bag??=[],pile=v.spoils||[]
  if(u.autoEquip&&bag.length>=bagSize(u))autoFit(u)
@@ -316,7 +332,7 @@ export function recoverLoot(s,p,u,v,automatic=false){
  const up=!drop&&gainXP(u,(gold?8:0)+n*3)
  if(u.autoEquip&&n&&!up)autoFit(u)
  const msg=[]
- if(!drop&&v.reagents){
+ if((!drop||v.reclaimed)&&v.reagents){
    supply(p,v.reagents)
    msg.push(v.reagents.flame?'Vital Flame + materials':'Forge materials')
    delete v.reagents
@@ -349,6 +365,7 @@ export function locate(p,u,id){
 // before capacity, slot, level and material checks have succeeded.
 export function transact(s,p,u,verb,id){
  if(verb==='drop')return dropItem(s,p,u,id)
+ if(verb==='dropVault')return dropVaultItem(s,p,u,id)
  if(!canPack(u)||u.hp<=0||u.team!==p.id||s.index.get(u.id)!==u)return 'Choose a living soldier or worker.'
  const bag=u.bag??=[],worn=u.worn??={},vault=p.vault
  const full=bag.length>=bagSize(u),noRoom='Bag full · Store an item in the vault.'

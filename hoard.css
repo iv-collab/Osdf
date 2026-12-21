@@ -67,7 +67,7 @@ html #drawer.armory.hoard .ar-ring{bottom:calc(2.45em + 2%);width:92%;opacity:.7
 .ho-cell:is(:hover,[aria-pressed=true]){border-color:#f9dd94}
 .ho-cell[aria-pressed=true]{box-shadow:inset 0 0 0 2px #fae3aa,0 0 .63em #f2ad405e}
 .ho-cell[aria-pressed=true]:after{content:'';position:absolute;inset:auto 0 0;margin:auto;background:#ffe8b0;width:.59em;height:.59em;transform:translateY(38%) rotate(45deg)}
-.ho-detail{padding-top:.95em;border-top:1px solid var(--edge);flex:none}
+.ho-detail{padding-top:.95em;border-top:1px solid var(--edge);flex:none;scroll-margin-bottom:.75em}
 .ho-intro{gap:1em;line-height:1.3}
 .ho-sigil{width:4.7em;flex:none}
 .ho-intro h3{font-size:1.34em;letter-spacing:.025em;margin:.1em 0}
@@ -240,6 +240,11 @@ html #drawer.armory.hoard .ar-ring{bottom:calc(2.45em + 2%);width:92%;opacity:.7
 .ho-carry .ho-op{flex:1;background:linear-gradient(125deg,#20393f,#172930);color:#bfebe1;border-color:#587f7d}
 .ho-carry [data-loot=drop]{background:linear-gradient(125deg,#34241e,#211a19);color:#efc39f;border-color:#805644}
 .ho-carry p{width:100%;font-size:.92em;color:#ffca9d}
+.ho-vault-drop{flex-wrap:nowrap;gap:.85em}
+.ho-vault-drop .ho-op{flex:0 0 auto;min-width:7em}
+.ho-vault-drop span{font-size:.93em;line-height:1.28;color:#cfbaa0;overflow-wrap:anywhere}
+.ho-vault-drop b{color:#f3d9ae}
+.ho-vault-drop .ho-op:disabled+span{color:#ffca9d}
 .ho-carry .ico,.hp-buttons .ico{width:1.26em;height:1.26em}
 .ho-pass{
  --hp-line:#a8895559;--hp-inset:1.25em;--hp-light:#ffda92;

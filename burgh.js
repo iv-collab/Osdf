@@ -2,6 +2,7 @@
 // and reload. The same geometry is rasterized by the compatibility renderer.
 const trades=new Set(['House','Market','Tavern','Brewery','Granary','Farm','Lumber camp','Woodcutter','Forge','Barracks','Temple','Storehouse','Hitching post','Woodcutter’s lodge'])
 export function districtStyle(u,item){
+ if(u.cityMedic)return u.timber?'burgh-w0':'burgh-s0'
  if(u.townKeep)return u.timber?'timber':'stone'
  if(!u.town||item.civic||!trades.has(item.title))return ''
  const plot=Number.isInteger(u.plot)?u.plot:Math.abs(Math.floor(u.x*7+u.z*3))
@@ -483,7 +484,61 @@ export function burgh(item,code,k){
   cypress(-2.77,.035,-2.034,3.98,.478)
   if(!smith&&!logs)linden(2.663,-2.171,3.655,wood)
  }
- if(trade==='House')house()
+ // White ceramic inlay follows both pitched, slightly swept copper roof
+ // planes so the clinic reads from either approach, even at strategy zoom.
+ function infirmary(){
+  const sea='#15766f',jade='#0d594f',linen='#fff9de',W=1.84,D=1.88,H=3.596,P=2.39
+  slab(0,0,4.954,4.897,'#bdae8a')
+  slab(0,1.96,1.57,1.252,'#d7c3a2')
+  local(0,0,-.389,0,()=>{
+   box(0,.026,0,2*W+.1,.305,2*D+.11,flagstone,RU)
+   timberRoom(2*W,2*D,.22,1.824,stone,0,true)
+   timberRoom(2*W,2*D,2.042,1.554,linen,1,false)
+   ridge(0,H,0,2*W+.215,2*D+.212,P,sea,linen)
+   for(const s of sides){
+    const Q=(u,z,dy=.04)=>[s*u*(W+.2955),H+peak(u,P)+dy,z*s]
+    for(let i=1;i<12;i++){
+     const a=i/12
+     line(Q(a,-2.16,.007),Q(a,2.16,.007),.023,jade)
+    }
+    function inlay(u,v,z,w,c,h){
+     const n=Math.ceil((v-u)*10)
+     for(let i=0;i<n;i++){
+      const a=u+(v-u)*i/n,b=u+(v-u)*(i+1)/n
+      face(c,Q(b,w,h),Q(b,z,h),Q(a,z,h),Q(a,w,h),PL,1,1.16)
+     }
+    }
+    for(const rim of [true,false]){
+     const e=rim?.042:0,c=rim?brass:linen,h=rim?.039:.053
+     inlay(.16-e,.86+e,-.35-3*e,.35+3*e,c,h)
+     inlay(.398-e,.622+e,-1.13-3*e,1.13+3*e,c,h+.003)
+    }
+    local(0,0,0,s===1?0:PI,()=>{
+     disc(0,4.44,2.1,.574,brass,18)
+     disc(0,4.44,2.12,.496,jade,18)
+     box(0,4.04,2.142,.254,.8,.049,linen)
+     box(0,4.308,2.143,.8,.264,.05,linen)
+    })
+   }
+   chimney(-.651,-1.706,H+.41,1.928)
+   pennant(0,5.914,-1.565,1.681)
+  })
+  // Tiled treatment porch, paired medicine chests and tiered herb beds.
+  for(const s of sides){
+   box(s*.818,.057,2.253,.134,1.99,.138,timber,WO)
+   box(s*.818,.031,2.253,.214,.31,.215,stone,ST)
+   box(s*1.912,.023,1.993,1.284,.384,.83,timber,WO)
+   for(let j=0;j<3;j++)flowers(s*1.912,.365+.055*j,2.278-j*.247,1.161,['#d89b2f','#ddd1ff','#965bb5'][j])
+   wall(s*2.412,-2.077,s*2.412,1.45,true,.524)
+  }
+  hip(0,1.987,1.971,2.233,1.208,.538,sea,.484)
+  cypress(2.209,.057,-1.685,3.966,.49)
+  cypress(-2.217,.057,-1.914,3.482,.393)
+  barrel(-2.181,.937,.62)
+  crate(2.212,.749,.596)
+ }
+ if(trade==='Infirmary')infirmary()
+ else if(trade==='House')house()
  else if(trade==='Market')square()
  else if(trade==='Temple')church()
  else if(trade==='Farm')field()

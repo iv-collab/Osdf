@@ -47,6 +47,7 @@ import {building} from './buildings.js'
 import {norseBuildings} from './vikingMuster.js'
 import {castNet,isNorthShip,vikingShip} from './vikingShip.js'
 import {fortModel} from './fortmodel.js'
+import {engineModel} from './engine-model.js'
 import {isFort,isGate,deckHeight} from './walls.js'
 import {fireField} from './flames.js'
 import {breachField} from './breach.js'
@@ -291,15 +292,19 @@ export function view(s,prefs,f){
  const b=u.kind==='b'||u.kind==='ruin',wall=fort(u)
  const style=u.norse?'viking-'+u.norse:b&&['hall','tower','grove','konungr'].includes(u.viking)?'viking-'+u.viking:districtStyle(u,i)||byzantineKey(prefs,p,i,u)
  const detailed=ultra||inPhoto
- const m=folkRole(u)?folkModel(u,p,detailed?0:low?2:1):u.kind==='ruin'?ruinModel(u,i,low):u.village?villageModel(p.color,u.villageScale):u.stronghold?strongholdModel(u.style,p.color):wall?fortModel(i,u.era,p.nation,p.color,u.span||5.6):b?building(i,u.era,p.nation,p.color,i===main?p.court?.crown?2:1:0,style,u.attachment,u.stones):isNorthShip(u.viking)?vikingShip(u.livery||p.color,u.onboard,u.viking,u.gunners,u.spears):!u.viking&&bespoke(i)?modelFor(i,u.livery||p.color,detailed):character(royalModel(i,u),u.era,p.nation,u.livery||p.color,u.gear,u.gem,u.female,undefined,u.viking)
+ const m=folkRole(u)?folkModel(u,p,detailed?0:low?2:1):u.kind==='ruin'?ruinModel(u,i,low):u.village?villageModel(p.color,u.villageScale):u.stronghold?strongholdModel(u.style,p.color):wall?fortModel(i,u.era,p.nation,p.color,u.span||5.6,!!u.bastion,!!u.emplacement):b?building(i,u.era,p.nation,p.color,i===main?p.court?.crown?2:1:0,style,u.attachment,u.stones):isNorthShip(u.viking)?vikingShip(u.livery||p.color,u.onboard,u.viking,u.gunners,u.spears):!u.viking&&bespoke(i)?modelFor(i,u.livery||p.color,detailed):character(royalModel(i,u),u.era,p.nation,u.livery||p.color,u.gear,u.gem,u.female,undefined,u.viking)
  if(b&&!wall&&!u.stronghold&&!u.village&&u.kind!=='ruin')m.scale.multiplyScalar(u.keep?6.55:u.viking||u.norse||u.town||s.cfg.layout===2?i.radius*buildingScale(i)*(u.townScale||1):u.r)
  if(u.kind==='u'){dress(m,u);if(u.wallPose)readyWall(m,u,u.livery||p.color,unitScale(i,u))}
  if(!b)m.scale.multiplyScalar(unitScale(i,u))
  else if(!wall&&!u.stronghold&&!u.village&&u.kind!=='ruin')m.scale.y*=storeyHeightFactor(i,u)
  let o=new T.Group();o.add(m);scene.add(o)
- return {o,m,height:wall?deckHeight(i)+1:b?new T.Box3().setFromObject(m).max.y:2}
+ // The host can have a normalized or stretched mesh. Mount in world metres
+ // as a sibling so turning the mechanism never distorts its proportions.
+ const battery=u.kind==='b'&&u.emplacement?engineModel(u,p.color):null
+ if(battery)o.add(battery)
+ return {o,m,battery,height:wall?deckHeight(i)+1:b?new T.Box3().setFromObject(m).max.y:2}
  }
- function disposeModel(obj){scene.remove(obj.o);obj.char?.dispose();obj.m.userData.dispose?.()}
+ function disposeModel(obj){scene.remove(obj.o);obj.char?.dispose();obj.battery?.userData.dispose();obj.m.userData.dispose?.()}
  function three(t,ui){
  const {wind,rain,snow,kind,season}=s.w,half=w/scale/2,sz=Math.max(15,half*1.22,Math.hypot(half,h/scale*.5/Math.max(.32,st))+3)
  const frame=inPhoto?inspect.camera:camera
@@ -332,7 +337,7 @@ export function view(s,prefs,f){
  continue
  }
  const p=pose(u),pos=project(p.x,p.z,p.lift)
- const sig=[u.kind,u.def,folkRole(u)?folkKey(u,s.players[u.team]):'',!ultra&&inPhoto&&(folkRole(u)||bespoke(items[u.def])),outfitKey(u),u.viking,u.norse,u.attachment,u.stones,u.onboard,u.gunners,u.spears,u.riding,u.era,u.gear,u.gem,u.female,u.royalStyle,u.livery,u.wallPose,u.wallStyle,u.wallPose&&u.supplyKit,u.span,u.townKeep,u.timber,u.townScale,u.plot,u.vineyard,u.def===main.id&&s.players[u.team].court?.crown,prefs.architecture,s.players[u.team].nation].join('-')
+ const sig=[u.kind,u.def,folkRole(u)?folkKey(u,s.players[u.team]):'',!ultra&&inPhoto&&(folkRole(u)||bespoke(items[u.def])),outfitKey(u),u.viking,u.norse,u.attachment,u.stones,u.onboard,u.gunners,u.spears,u.riding,u.era,u.gear,u.gem,u.female,u.royalStyle,u.livery,u.wallPose,u.wallStyle,u.wallPose&&u.supplyKit,u.span,u.bastion,u.emplacement,u.emplacement&&u.ammo,u.townKeep,u.timber,u.townScale,u.plot,u.vineyard,u.def===main.id&&s.players[u.team].court?.crown,prefs.architecture,s.players[u.team].nation].join('-')
  if(inPhoto?!inspect.visible(p.x,ground(p.x,p.z)+p.lift,p.z,u.kind==='b'||u.kind==='ruin'?Math.max(7,u.r*1.6):4):(pos.x< -scale*7||pos.x>w+scale*7||pos.y< -scale*7||pos.y>h+scale*13)){if(obj)obj.o.visible=false;continue}
  if(obj&&obj.sig!==sig){sunKey='';disposeModel(obj);objects.delete(u.id);obj=null}
  if(!obj){obj=makeModel(u);obj.sig=sig;objects.set(u.id,obj)}
@@ -343,6 +348,10 @@ export function view(s,prefs,f){
  }else if(obj.net)obj.net.visible=false
  o.position.set(p.x,ground(p.x,p.z)+p.lift-(u.kind==='b'&&!fort(u)?.02:0),p.z);o.rotation.y=u.angle
  m.userData.scaffold?.(u.site||0)
+ if(obj.battery){
+  obj.battery.visible=!u.site
+  if(!u.site)obj.battery.userData.tick(t,wind,snowCover,rain,u)
+ }
  if(u.kind==='ruin'){o.scale.y=1;m.userData.tick?.(Math.max(0,t-u.at))}
  else if(u.site)o.scale.y=progress(u)
  else if(u.kind==='corpse'){
@@ -761,6 +770,22 @@ export function view(s,prefs,f){
   ctx.beginPath();ctx.ellipse(a.x,a.y,w,h,0,0,Math.PI*2)
   ctx.fillStyle='#ffdf6418';ctx.fill()
   ctx.strokeStyle='#ffdc78';ctx.lineWidth=1.5;ctx.globalAlpha=.73+.18*Math.sin(t*7+v.id);ctx.stroke()
+  ctx.restore()
+ }
+ if(hover&&v.cityMedic&&!ui.cinema&&!ui.plan){
+  const pos=anchor(v,heightOf(v)+.15),hint=v.site?'Rebuilding':v.burn>0?'On fire':'Heals the watch once per season'
+  const text='Infirmary · '+hint
+  ctx.save();ctx.font='bold 12px sans-serif';ctx.textAlign='center'
+  const width=ctx.measureText(text).width+18,x=clamp(pos.x,width*.5+4,w-width*.5-4),y=Math.max(16,pos.y-22)
+  ctx.fillStyle='#10231eed';ctx.fillRect(x-width/2,y-14,width,21)
+  ctx.fillStyle='#ccffe6';ctx.fillText(text,x,y);ctx.restore()
+ }
+ if(prefs.effects&&v.treatedUntil>t){
+  const progress=1-(v.treatedUntil-t)/3
+  const a=anchor(v,heightOf(v)+.23+progress*.95),r=clamp(scale*.24,3,8)*(v.cityMedic?1.7:1)
+  ctx.save();ctx.translate(a.x,a.y-7);ctx.globalAlpha=Math.min(1,4*(1-progress))
+  ctx.fillStyle='#135841';ctx.beginPath();ctx.arc(0,0,r*1.21,0,Math.PI*2);ctx.fill()
+  ctx.fillStyle='#aeffcd';ctx.fillRect(-r,-.32*r,2*r,.64*r);ctx.fillRect(-.32*r,-r,.64*r,2*r)
   ctx.restore()
  }
  if(v.lionUntil>t){

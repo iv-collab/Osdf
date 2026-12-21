@@ -12,7 +12,7 @@ const {outputFiles}=require('esbuild').buildSync({
 })
 const mod={exports:{}}
 Function('module','require',outputFiles[0].text)(mod,require)
-const {start,saveData,attach,spawn,destroy,warrior,dist,initStrongholds,fallStronghold,wares,mint,
+const {start,saveData,attach,spawn,destroy,warrior,dist,initStrongholds,fallStronghold,recruitGuards,wares,mint,
  autoCollect,bagSize}=mod.exports
 const cfg={mapScale:2,seed:669,defences:'none',realm:'city',front:0,nation:'France',rival:'Egypt',
  foes:1,era:1,biome:'valley',level:1,mode:'conquest',volcanoCount:0,vikingCount:0,strongholdCount:1}
@@ -44,7 +44,13 @@ test('A full army inherits the surviving garrison in place, retaining gear, tale
  Object.assign(attacker,{task:'attack',enemy:hero.id,windTarget:hero.id,target:keep.id,volleyTargets:[hero.id,keep.id,1234567]})
  s.fx.push({source:attacker.id,end:hero.id,pending:true},{source:hero.id,end:attacker.id,pending:true},{source:999999,end:999998,pending:true})
  const out=fallStronghold(s,p,keep,attacker)
- assert.equal(out.count,guards.length-1)
+ assert.equal(out.count,0)
+ assert.ok(p.ruined&&!p.dead)
+ assert.ok(!recruitGuards(s,s.players[1],p).ok)
+ assert.ok(recruitGuards(s,s.players[0],p).ok)
+ assert.ok(!recruitGuards(s,s.players[0],p).ok)
+ assert.equal(p.recruited,guards.length-1)
+ assert.equal(s.villages[0].capture,undefined)
  assert.equal(p.dead,true)
  assert.equal(lost.team,p.id)
  assert.equal(lost.kind,'corpse')
@@ -90,7 +96,9 @@ test('A unique epic cache persists through reload and shares the existing Auto-l
  initStrongholds(restored,spawn)
  const drop=restored.index.get(hoard.id)
  assert.deepEqual(drop.spoils,hoard.spoils)
- assert.equal(restored.strongholds[0].dead,true)
+ assert.ok(restored.strongholds[0].ruined&&!restored.strongholds[0].dead)
+ assert.equal(restored.index.get(guards[0].id).team,p.id)
+ assert.ok(recruitGuards(restored,restored.players[0],restored.strongholds[0]).ok)
  assert.equal(restored.index.get(guards[0].id).team,0)
  const next=spawn(restored,restored.players[0],warrior(1,3),drop.x,drop.z)
  autoCollect(restored)
@@ -103,6 +111,8 @@ test('Only the credited realm receives survivors and a disaster cannot award the
   const {s,p,keep,guards}=fixture()
   const result=fallStronghold(s,p,keep,credit)
   if(credit?.team===1){
+   assert.ok(!recruitGuards(s,s.players[0],p).ok)
+   assert.ok(recruitGuards(s,s.players[1],p).ok)
    assert.ok(guards.every(u=>u.team===1))
    assert.equal(result.hoard.team,1)
   }else{
@@ -130,4 +140,12 @@ test('A destroyed, empty keep drops one cache even if no commander or guards sur
  assert.equal(s.drops.length,1)
  assert.equal(s.index.get(hoard.id),hoard)
  assert.equal(fallStronghold(s,p,keep,attacker),undefined)
+})
+
+test('A keep with no linked village still awards surviving troops directly',()=>{
+ const {s,p,keep,guards,attacker}=fixture()
+ s.villages=[]
+ const out=fallStronghold(s,p,keep,attacker)
+ assert.equal(out.count,guards.length)
+ assert.ok(p.dead&&guards.every(u=>u.team===0))
 })

@@ -30,13 +30,18 @@ export function due(s,p){
 
 export function advanceService(s,p,destroy){
  // Snapshot deaths before adding passengers back to the world as corpses.
- const expired=[],ships=new Set()
+ const expired=[]
  for(const [u,ship] of soldiers(s,p)){
   u.service=(u.service??0)+1
   if(u.service>=2&&!immortal(u))expired.push([u,ship])
  }
+ return expireUnits(s,p,expired,destroy)
+}
+
+// Resolve noncombat deaths through the same cleanup for service and hunger.
+export function expireUnits(s,p,expired,destroy){
  if(!expired.length)return 0
- const ids=new Set()
+ const ids=new Set(),ships=new Set()
  for(const [u,ship] of expired){
   ids.add(u.id)
   if(ship){

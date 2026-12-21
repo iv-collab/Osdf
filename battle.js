@@ -28,7 +28,7 @@ import {musterOptions,musterViking,norseBuildings} from './vikingMuster.js'
 import {capacity,isLongship,isVessel,embark,disembark,manSails,detonate} from './longships.js'
 import {convert,shopper,openShop} from './sim.js'
 import {mountExchange} from './exchange.js'
-import {discount,inReach as exchangeReach} from './smith.js'
+import {discount,inReach as exchangeReach,tradeShop,visitShop} from './smith.js'
 import {formations,spacing,facing,centre,arrange} from './formations.js'
 import {tactician,emblemFor} from './formation-board.js'
 import {north,traits,ravenMark,ravenButton,updateRaven,raiders,ravenGuide,drawRaven,tribes,clanInk,nextClan} from './raven.js'
@@ -40,8 +40,11 @@ import {fieldNotices} from './field-notices.js'
 import {onIce,thawIn} from './ice.js'
 import {chartWatch,chartWindow,chartPoint,chartGrid,chartLabels,chartPiece,chartTerrain} from './field-map.js'
 import {touchCommand} from './command.js'
-import {phone,makePhoneHUD,phonePrompt,updatePhone} from './phone.js'
-import {isFort,isReady,isGate,isLine,isWall,foot,garrison,manWall,slots,at,span,wallPlan,ends} from './walls.js'
+import {specialDock} from './special.js'
+import {phone,nextNavigation,makePhoneHUD,phonePrompt,updatePhone} from './phone.js'
+import {isFort,isReady,isGate,isLine,isWall,foot,garrison,manWall,wallCapacity,at,span,wallPlan,ends} from './walls.js'
+import {ramparts,batterySites,emplacementLabel} from './ramparts.js'
+import {isBatterySite,fitBattery} from './siege-works.js'
 import {centerIcon,galleryIcon,categoryIcon,researchPic,bill} from './insignia.js'
 import {stills as baseStills} from './stills.js'
 import {cityArt} from './city-stills.js'
@@ -60,7 +63,8 @@ import {armsShop,roster,elites,items,eras,ranks,rank,R,B,worker,main,all,by,maps
 import {courtPage,rulerSeal,portrait} from './court.js'
 import {alive,guard,region,title,proposals} from './realm.js'
 import {shelter,weatherIll} from './exposure.js'
-import {strongholdPanel,markStrongholds,strongholdColor,villageColor} from './stronghold-panel.js'
+import {strongholdPanel,markStrongholds,strongholdColor,villageColor,villageState} from './stronghold-panel.js'
+import {recruitGuards} from './sim.js'
 import {loyalty,pledge} from './stronghold.js'
 import {connectVillage} from './villages.js'
 import {freeCities,status} from './envoy.js'
@@ -69,6 +73,7 @@ import {hostile} from './alliance.js'
 import {sign,step,contract,choices,eligible,fee,missing,produce,unqueue,resultText,placeReason,build,modern,modernCost,order,equip,owned,message} from './sim.js'
 import {view} from './view.js'
 import {$,esc,button,round,ico,badge,timeStr,cap,costText} from './ui.js'
+import {refreshAccount} from './food-account.js'
 import {emblem,staff,council} from './council.js'
 import {sound,ambience} from './sound.js'
 
@@ -87,8 +92,8 @@ const artFor=(i,era=1)=>{
 const pic=(i,era=1)=>i&&isTech(i)?researchPic(i):stills[artFor(i,era)]?'<span class="pic renderPic '+artFor(i,era)+'"></span>':i&&(isBuild(i)||isUnit(i))?'<span class="pic"><i style="background-position:'+i.id%20*100/19+'% '+Math.floor(i.id/20)*100/29+'%"></i></span>':'<span class="pic">'+ico(i?.i||'banner')+'</span>'
 const cmd=(act,key,name,hint,on=false)=>{
  if(phone)name=({'Armoury':'Gear','Send boat':'Boat','Next food':'Next','Post troops':'Garrison','Defenders':'Guards','All options':'Options','Explorator':'Scout','Stand down':'Recall','Lock gate':'Lock','Hold patrol':'Hold'})[name]||name
- const gold={rebuild:19,fortify:12,wallcrew:21,latch:20,patrol:13,walls:19,court:23,kit:21,attack:12,trade:9,army:12,base:16}
- const hot={shopvisit:'F7',shoplist:'F7',court:'L',attack:'T',kit:'U',focusSkill:'F6',stop:'X',build:'B',move:'Y',form:'Z',army:'F',workers:'G'}
+ const gold={ramparts:19,rebuild:19,fortify:12,wallcrew:21,latch:20,patrol:13,walls:19,court:23,kit:21,attack:12,trade:9,army:12,base:16}
+ const hot={ramparts:'⇧C',shopvisit:'F7',shoplist:'F7',court:'L',attack:'T',kit:'U',focusSkill:'F6',stop:'X',build:'B',move:'Y',form:'Z',army:'F',workers:'G'}
  return button(act,(act==='form'?emblemFor(name):act==='road-earth'?pathIcon('earth'):act==='modern'?ico('advance'):act in gold?relief(gold[act]):typeof key==='string'?ico(key):pic(key))+'<span>'+esc(name)+'</span>'+(hot[act]?'<kbd>'+hot[act]+'</kbd>':''),'cmd'+(on?' on':''),hint)
 }
 function remains(u,details=false){
@@ -117,7 +122,8 @@ const categories={'Common':[1,7,10,13,14,26,71,27,29,31,34,49,35,3,8,30,64,65,68
 const benefits=['Train workers and scouts, collect taxes and receive supplies.','4 beds and 5 population spaces. Modernize for 1 bed and 2 spaces per era. Extend in court for 3 more of each.','Nearby workers deliver goods here.','+8% farm yield, +12% at level 2. Accepts deliveries.','+0.85 gold per second. Hire vendors.','+1.7 gold per second. Hire mercenaries.','+8% farm yield. Train oxen.','Each level adds 10% of base yield up to level 5. Build near water for +25%.','+30% yield for farms within 10 m. Overlap counts once.','+24% farm yield. Host banquets from the Settlement tab.','0.4 wood/s · Max 0.5/s. Accepts deliveries.','0.3 wood/s · Max 0.5/s.','0.3 wood/s · Max 0.5/s.','0.4 stone/s · Max 0.5/s. Accepts deliveries.','0.4 iron/s · Max 0.5/s. Accepts deliveries.','0.3 iron/s · Max 0.5/s.','+1.1 food per second.','+1.45 food per second.','+1 food per second.',...Array(7).fill('Local trade generates 0.7 gold per second.'),'Train infantry, archers and national units.','Train archers and research ranged equipment.','Train cavalry. Warriors within 8 m can mount for 60 food.','Construct siege machines and train engineers.','Build on a riverbank to launch ships.','Temper troop equipment and research weapons.','Research troop armour.','Set Fire, Ice or Power stones in your troops’ gear.','Heals nearby troops. Train medics.','Provides faith and blesses nearby troops.','Clears nearby remains. Train gravediggers.','Clears nearby remains.','Heals and cures nearby troops.','Research advanced and national technologies.','Recruit foreign troops.','+0.5 influence per second.','Defends the surrounding area.','Blocks passage.','Stone fortification.','Leave an opening through your walls.','Fires arrows at nearby enemies.','Fortified training centre.','Heavy defensive strongpoint.','Fires arrows at nearby enemies.','Reinforced timber defence.','Fires arrows at nearby enemies.','+8 population. Mobilize levies.','Train soldiers.','+0.7 food per second.','Watch the river approaches.','Open passage through a timber wall.','+0.25 influence and 0.7 gold per second.']
 function describe(i){
  if(i.civic)return i.t
- if(isFort(i))return (isLine(i)?'Click a start and end to build a line. ':isGate(i)?'Opens for friendly units. ':'A round defensive platform. ')+'Supports three foot soldiers. Right-click to post troops.'
+ if(i===B[29])return 'Trains siege crews and equips defensive positions. Open Ramparts with Shift + C.'
+ if(isFort(i))return (isLine(i)?'Click a start and end to build a line. ':isGate(i)?'Opens for friendly units. ':'A round defensive platform. ')+'Post troops by right-clicking. Fit weapons in Ramparts.'
  if(i.s==='buildings')return benefits[B.indexOf(i)]||i.t
  if(isTech(i)||i.s==='monuments')return resultText(i)
  if(i.s==='castles')return 'Defends the area, houses 6 and trains a garrison.'
@@ -131,6 +137,7 @@ const modelKey=u=>hallKey(u)||u?.viking
 function hint(i,p){const a=native(p,i);if(a)return '<b>'+esc(a.name)+'</b><br>'+esc(a.description)+'<br>'+costText(fee(p,i));return '<b>'+esc(i.title)+'</b> · '+i.seconds+' s<br>'+esc(describe(i))+'<br>'+costText(fee(p,i))+(i.req>p.era?'<br>Unlocks in Era '+roman[i.req]:'')}
 export function battle(s,prefs,api){
  const fullNav=()=>prefs.navigation!=='short'
+ const special=()=>phone&&prefs.navigation==='special'
  const {pause,notify,tipAt,hideTip,split,ending}=api
  const {size,mapScale:spanFactor,volcano}=s.map,ink=Math.sqrt(spanFactor)
  let p=s.players[0],home=s.map.bases[0],focus={...home,z:home.z+1.8,angle:-.185,tilt:.738,zoom:29.8}
@@ -190,7 +197,7 @@ export function battle(s,prefs,api){
  function foldPhone(){
   if(!phone)return
   $('.pPocket').hidden=true
-  $('.missions').classList.add('folded')
+  if(!special())$('.missions').classList.add('folded')
   closeChart()
  }
  let roads=null
@@ -228,15 +235,18 @@ export function battle(s,prefs,api){
  hud.classList.remove('layingRoad')
  hud.innerHTML=phone?makePhoneHUD(s,p):makeHUD(s,p,hint)
  if(phone)hud.querySelector('.pBook > nav').insertAdjacentHTML('afterbegin',button('people',ico('people')+'<span>People</span>','','Meet the townsfolk')+button('reports',ico('battle')+'<span>Report</span>','fullOnly','Battle statistics'))
+ const syncSpecial=phone?specialDock(hud,s,p,abort.signal):null
  const quickBuild=eraDeck(s,p,hud,realmPic)
  let buildEpoch=0,selectionPool=[]
  const relicHUD=mountRelicHUD({s,scene,hud,focus,ui,canvas,phone,home,reach,notify,refresh})
  // Keep simulation, view, map, and current units alive during a layout switch.
  function syncNavigation(initial=false){
-  const next=fullNav()?'Short':'Full'
+  const next=nextNavigation(prefs.navigation).replace(/^./,ch=>ch.toUpperCase())
   if(!initial){cancel();lastPause=''}
   hud.dataset.navigation=fullNav()?'full':'short'
   syncWorkforce(hud,fullNav())
+  syncSpecial?.(special())
+  if(special())quickBuild?.update(true)
   const eraButton=hud.querySelector('#eraNo').closest('button')
   eraButton.dataset.act=fullNav()?'progress':'age'
   eraButton.dataset.tip=fullNav()?'Era progression · View requirements and bonuses':'Advance the era'
@@ -300,7 +310,7 @@ export function battle(s,prefs,api){
   on(hud,'click',e=>{
    if(e.target.matches('.pPocket,.cartography'))foldPhone()
   })
-  on(canvas,'pointerdown',()=>$('.missions').classList.add('folded'),{capture:true})
+  on(canvas,'pointerdown',()=>!special()&&$('.missions').classList.add('folded'),{capture:true})
  }
  const navMap=()=>$('.cartography')
  const alarms=chartWatch(s,hud)
@@ -437,8 +447,9 @@ export function battle(s,prefs,api){
  if(resourceHover&&fullNav()&&!drawerMode&&!locked&&!$('#tip').hidden&&resourceHover.button.matches(':hover')){
   tipAt(resourceHover.button.dataset.tip,resourceHover.x,resourceHover.y)
  }
- if(!phone&&fullNav()){fieldUpdate(hud,s,p);quickBuild?.update()}
+ if((!phone||special())&&fullNav()){fieldUpdate(hud,s,p);quickBuild?.update()}
  production(s,p,$('.production'),pic)
+ if(drawerMode==='council')refreshAccount(s,p,drawer)
  if(drawerMode==='orders')refreshAttack(s,units(),drawer)
  squadBar(s,groups,units(),$('#teams'),pic)
  const sig=s.players.map(a=>[a.nation,a.era,a.dead,a.court.face,fieldReport(a)].join('')).join('')+s.w.kind+s.w.season+p.court.crown+clans.map(a=>+a.dead).join('')+s.towns.map(a=>a.dead?'x':mapInk[a.id]).join('')
@@ -536,7 +547,9 @@ export function battle(s,prefs,api){
  let sig=[stonesHere.map(t=>t.id+':'+!!stoneWait(s,u,t)).join(),u&&activeStone(u,s.time),drills.map(d=>d.key+d.wait).join(),u?.focusSkill,u?.skillUntilPack>s.time,Math.ceil(Math.max(0,(u?.skillReady||0)-s.time)),u?.bag?.length,u?.spoils?.length,u?.loot,
   u?.callAt>s.time,u?.dawnUntil>s.time,u?.aegisUntil>s.time,u?.lionUntil>s.time,u?.aegisReady>s.time,u?.lionReady>s.time,p.court.crown,casters.length,ready.length,recharge,canPack(u)&&packLevel(u),fullNav(),u?.attachment,u?.onboard,u?.nettedUntil>s.time,u?.sailsUntil>s.time,Math.max(0,Math.ceil((u?.sailsReady||0)-s.time)),Math.max(0,Math.ceil((u?.convertAt||0)-s.time)),u?.shieldUntil>s.time,u?.skillUntil>s.time,ridePlan?.cost,ridePlan?.count,ridePlan?.reason,mountSource,inReach,candidate?.id,q?.def,u?.era,u?.species==='fish'&&s.w.winter,u?.ward>s.time,u?.valor>s.time,u?.hero&&u.callAt>s.time,!!u?.burn,u?.dousing>s.time,u?.locked,staff.length,staff.some(v=>v.patrol),duty.length,duty.some(v=>v.patrol),u?.phase,info,ui.sel.map(v=>v.id+(v.riding?'R':v.horseHp?'H':'')).join('-'),u?.kind,u?.def,n,u?.task,u?.gear,u?.gem,!!u?.site,!!u?.up,p.era,s.formation,p.tech.length,u?.queue?.length,u?.kills,u?.nickname,mode,(u?.hp<u?.max)].join(':')
  if(selectionPool.length)sig+=':'+selectionPool.filter(own).length
- if(u?.village)sig+=':'+!!s.players[u.team]?.links?.[p.id]
+ if(f&&b)sig+=':'+u.bastion+':'+u.ammo+':'+u.emplacement
+ if(u?.village)sig+=':'+villageState(s,p,s.players[u.team])
+ if(s.players[u?.team]?.stronghold)sig+=':'+s.players[u.team].ruined+':'+s.players[u.team].garrison.length
  sig+=':'+!!u?.stoodDown+':'+u?.kills+':'+available.length+':'+inUse+':'+(available.length?0:nextShot)
  sig+=':'+injured+':'+spare+':'+s.w.kind+':'+wallMember?.wallOrder+':'+wallMember?.wallProtection
  if(sig!==lastDock){
@@ -586,12 +599,12 @@ export function battle(s,prefs,api){
  if(info)sub=info
  if(u.village){
   const v=s.players[u.team]
-  title=v.name;sub=v.links?.[p.id]?'Connected · +1 gold/s':'Village market · Trade available'
-  actions=cmd('strongholds-'+(-v.castleId),'coin','Village trade','Connect a free trade route · +1 gold/s')+cmd('base','keep','Home','Return to the manor')
+  title=v.name;sub=villageState(s,p,v)
+  actions=cmd('strongholds-'+(-v.castleId),'coin',v.capture?'Village':'Village trade',v.capture?sub:'Connect a free trade route · +1 gold/s')+cmd('base','keep','Home','Return to the manor')
  }else if(s.players[u.team]?.stronghold){
   const castle=s.players[u.team],term=loyalty(s,castle)
-  sub=term?'Loyal to '+(castle.patron===0?'you':s.players[castle.patron]?.nation):'Independent · 10 m watch'
-  actions=cmd('strongholds-'+(-u.team),'keep',castle.name,'Inspect the garrison and pay for loyalty')+cmd('army','battle','Army','Select your soldiers')
+  sub=castle.ruined?'Ruins · '+castle.garrison.length+' guards left':term?'Loyal to '+(castle.patron===0?'you':s.players[castle.patron]?.nation):'Independent · 10 m watch'
+  actions=cmd('strongholds-'+(-u.team),'keep',castle.name,castle.ruined?'Inspect the remaining guards':'Inspect the garrison and pay for loyalty')+cmd('army','battle','Army','Select your soldiers')
  }else if(clans.includes(s.players[u.team])){
   const clan=s.players[u.team]
   const role=modelKey(u),entry=north[role]
@@ -608,7 +621,7 @@ export function battle(s,prefs,api){
   sub=u.hired?[u.skill,u.superSkill].filter(Boolean).join(' · '):town.name+' · '+status(s,town)
   actions=(town.borough&&!town.dead?cmd('ledger-'+(-u.team),'grain','Economy','Inspect city accounts'):'')+cmd('envoy-'+(-u.team),'coin','Free cities','Trade or hire an allied army')+cmd('tour-'+(-u.team),'keep','Keep','Find the castle')+cmd('army','battle','Army','Select your soldiers')
  }else if(f&&isReady(u)){
- sub=staff.length+'/3 posted · '+(isGate(i)?u.locked?'Locked':'Auto gate':'Battlements')
+ sub=staff.length+'/'+wallCapacity(u)+' posted · '+(isGate(i)?u.locked?'Locked':'Auto gate':'Battlements')
  actions=cmd('fortify','battle','Post troops','Send nearby archers and infantry up the ladder')+cmd('wallcrew','shield','Defenders','Select the defenders of this section')
  if(isGate(i))actions+=cmd('latch','keep',u.locked?'Unlock':'Lock gate','Toggle friendly passage',!!u.locked)
  else actions+=cmd('catalog-Defence','hammer','Defences','Build walls, gates and towers')
@@ -715,7 +728,7 @@ export function battle(s,prefs,api){
  if(carriers.length){
   if(n===1&&!u.royal)sub='Lv '+packLevel(u)+' · '+sub
   const hint=n===1?'Bag · '+(u.bag?.length||0)+' / '+bagSize(u)+' items · '+pointsLeft(u)+(pointsLeft(u)===1?' skill point':' skill points'):'Open the selected units’ bags'
-  const visiting=n===1&&u.task==='visit'
+  const visiting=n===1&&(u.task==='visit'||u.post&&u.after?.shopVisit)
   if(n===1&&u.dawnUntil>s.time)sub='Dawn Guard · +30% attack'
   if(visiting)sub=u.tradeOrder?'Trading on arrival · X to cancel':'Going to the Arms Exchange'
   actions=cmd('pack','bag','Bag',hint+' · U')+cmd('shopvisit','coin',visiting?'En route':'Shop','Visit the Arms Exchange to buy, sell or craft · F7',visiting)+actions
@@ -774,10 +787,15 @@ export function battle(s,prefs,api){
   }else actions+=guide
  }
  if(wallMember)sub=wallMember.wallTier?wallNames[wallMember.wallTier]+' · +'+wallMember.wallProtection+'% guard · +'+wallMember.wallDamage+'% damage':'Forming Shield Wall'
+ if(f&&b&&(i===B[29]||isBatterySite(u))){
+  if(u.bastion)title='Round bastion'
+  if(u.emplacement)sub=(isReady(u)?staff.length+'/'+wallCapacity(u)+' posted · ':'')+emplacementLabel(u)
+  actions=cmd('ramparts','wall','Ramparts','Mount weapons, change ammunition or upgrade a tower · Shift + C')+actions
+ }
  if(!actions)actions='<div class="explain">'+esc(i?describe(i):'Select a structure or soldier.')+'</div>'
  if(b&&u.burn>0){
  sub=u.dousing>s.time?'Fighting fire':phone?'On fire':'On fire · Shift + F'
- if(f)actions=cmd('douse','river','Douse fire','Dispatch two workers to extinguish and repair · Shift + F')
+ if(f)actions=cmd('douse','river','Douse fire','Dispatch two workers to extinguish and repair · Shift + F')+(i===B[29]||isBatterySite(u)?cmd('ramparts','wall','Ramparts','Manage batteries · Shift + C'):'')
  }
  if(n===1&&u?.team===0&&(b||u.kind==='ruin')){
   const plan=repairPlan(s,u)
@@ -870,6 +888,7 @@ export function battle(s,prefs,api){
  if(!units().length){closeDrawer();return notify('Select a unit to open the armoury')}
  drawer.className='armory';drawer.scrollTop=0
  cleanupKit=mountArmory(drawer,s,p,units(),pic,prefs,tab,(visitor,shop,label)=>{
+  if(!shop)return shopOrder(visitor.id)
   sel([visitor])
   ui.marker={x:shop.x,z:shop.z,t:s.time,red:false}
   sound('order');notify(label+(paused?' · Resume to visit the shop':' · Trading on arrival'))
@@ -938,7 +957,7 @@ export function battle(s,prefs,api){
  $('.dlist').innerHTML=html||'<p>No matching entries.</p>';$('.dlist').scrollTop=0;hideTip()
  }
  const buyerName=u=>u.royal?titleName(p):u.nickname||(u.guard?'Household guard':items[u.def].title)
- const nearestShop=u=>owned(s,p,b=>openShop(s,p,b)).sort((a,b)=>dist(a,u)-dist(b,u))[0]
+ const nearestShop=u=>u.tradeOrder?s.index.get(u.tradeOrder.shop):tradeShop(s,p,u)
  function needShop(){
   const site=owned(s,p,b=>b.kind==='b'&&b.def===armsShop.id)[0]
   if(site){sel([site]);jump(site);notify('Finish the Arms Exchange before visiting');return}
@@ -970,11 +989,10 @@ export function battle(s,prefs,api){
  function sendBuyer(unit,shop){
   if(!shopper(s,p,unit))return notify('Select an available soldier, hero or worker')
   if(!openShop(s,p,shop))return needShop()
-  if(exchangeReach(s,p,unit,shop)){
-   order(s,[unit],null)
-   if(enterShop(unit,shop))return
-  }
-  sel([unit]);order(s,[unit],shop,false,true)
+  const trip=visitShop(s,p,unit,shop)
+  if(trip.error)return notify(trip.error)
+  if(trip.here)return enterShop(unit,shop)
+  sel([unit])
   ui.marker={x:shop.x,z:shop.z,t:s.time,red:false}
   sound('order');notify(buyerName(unit)+(paused?' · Resume to visit the Arms Exchange':' · Going to the Arms Exchange'))
  }
@@ -1008,7 +1026,7 @@ export function battle(s,prefs,api){
  }
  function rally(target,attack=false,source=units()){
  const castle=s.players[target?.team]
- if(target?.village)return attack?notify('Village markets are neutral · Select to trade'):act('strongholds-'+(-castle.castleId))
+ if(target?.village)return attack?notify(castle.capture?villageState(s,p,castle):'Village markets are neutral · Select to trade'):act('strongholds-'+(-castle.castleId))
  if(castle?.stronghold&&castle.patron===p.id&&loyalty(s,castle))return notify(castle.name+' is loyal to you · '+timeStr(Math.ceil(loyalty(s,castle))))
  if(clans.includes(castle)&&protectedRealm(s,castle,0))return notify('Seasonal peace · Open Vikings to check the remaining time')
  if(mode==='attack'&&(target?.team==null||target.team>=0||hostile(s,0,target.team)))return command('attack',target,source)
@@ -1058,7 +1076,57 @@ export function battle(s,prefs,api){
  if(shift){ui.start=isLine(i)?line.b:null;ui.point=null;refresh()}
  else sel([result[0]])
  }
- function wallAction(a,u){
+ let rampSites=[],rampSite=null,rampConfirm=''
+ function showRamparts(site,keep=false){
+  const scroll=keep?drawer.querySelector('.rpScroll')?.scrollTop||0:0
+  if(drawerMode!=='ramparts'){
+   cancel()
+   rampSites=batterySites(s,p,own(site)?site:focus)
+  }
+  rampSite=rampSites.includes(site)?site:rampSites[0]
+  drawerMode='ramparts';drawer.className='court ramparts';drawer.hidden=false
+  drawer.innerHTML=ramparts(s,p,rampSites,rampSite,fee,rampConfirm)
+  drawer.querySelector('.rpScroll').scrollTop=scroll
+  hideTip();refresh()
+ }
+ on(drawer,'change',e=>{
+  if(drawerMode==='ramparts'&&e.target.matches('.rpSelect')){
+   rampConfirm='';showRamparts(s.index.get(+e.target.value))
+   drawer.querySelector('.rpSelect')?.focus({preventScroll:true})
+  }
+ })
+ function wallAction(a,u,key){
+ if(a==='ramparts'){
+  rampConfirm=''
+  if(drawerMode==='ramparts')cancel()
+  else showRamparts(u)
+  return true
+ }
+ if(drawerMode==='ramparts'&&a.startsWith('ramp')){
+  const site=rampSite
+  if(!own(site)||!isBatterySite(site))return true
+  const i=rampSites.indexOf(site)
+  if(a==='rampNext'||a==='rampPrev'){
+   rampConfirm=''
+   showRamparts(rampSites[(i+(a==='rampPrev'?-1:1)+rampSites.length)%rampSites.length])
+  }else if(a==='rampFocus'){
+   riverView=null;sel([site]);jump(site);fitSelection()
+  }else if(a==='rampPost'||a==='rampRecall'){
+   wallAction(a==='rampPost'?'fortify':'standdown',site)
+   rampConfirm='';showRamparts(site,true)
+  }else if(a==='rampFit'){
+   const replace=site.emplacement&&['ballista','firepot','oil','dismantle'].includes(key)&&site.emplacement!==key
+   if(replace&&rampConfirm!==key)rampConfirm=key
+   else{
+    rampConfirm=''
+    const result=fitBattery(s,p,site,key)
+    if(result.ok)sound('build')
+    notify(result.note)
+   }
+   showRamparts(site,true)
+  }
+  return true
+ }
  if((a==='base'||a==='walls'||a==='rival'||a==='king')&&riverView){Object.assign(focus,riverView);riverView=null}
  if(a==='river'){
  if(!riverView)riverView={zoom:focus.zoom,angle:focus.angle,tilt:focus.tilt}
@@ -1089,7 +1157,7 @@ export function battle(s,prefs,api){
  if(!team.length){notify('No soldiers stationed here');return true}
  if(a==='wallcrew')sel(team)
  if(a==='standdown'){
- for(let v of team){let w=s.index.get(v.post);if(w)order(s,[v],at(w,(v.slot-1)*1.5,4.7))}
+ for(let v of team){let w=s.index.get(v.post);if(w)order(s,[v],at(w,(v.slot-(wallCapacity(w)-1)/2)*(wallCapacity(w)===3?1.5:.7),4.7))}
  sound('order');notify('Defenders returning to the field')
  }
  if(a==='patrol'){let enable=!team.some(v=>v.patrol);for(let v of team){delete v.stoodDown;v.patrol=enable;v.mark=0}notify(enable?'Patrol resumed':'Holding position')}
@@ -1098,8 +1166,8 @@ export function battle(s,prefs,api){
  if(a==='fortify'){
  if(!isReady(u)||!own(u))return true
  const ready=owned(s,p,v=>foot(v)&&!v.post&&!v.fall).sort((a,b)=>Number(b.range>4)-Number(a.range>4)||dist(a,u)-dist(b,u))
- let space=slots-posted(u).length
- if(space<1){notify('All three positions are taken');return true}
+ const space=wallCapacity(u)-posted(u).length
+ if(space<1){notify('All '+wallCapacity(u)+' positions are taken');return true}
  const n=manWall(s,ready.slice(0,space),u)
  if(n)sound('order')
  notify(n?n+' defenders ordered to the ladder':'Train foot soldiers or archers first');refresh();return true
@@ -1260,6 +1328,12 @@ export function battle(s,prefs,api){
   return
  }
  if(a==='stop')return stopSelection()
+ if(a==='quickPlans'&&special()){
+  const visible=hud.classList.toggle('showPlans')
+  hud.querySelector('[data-act=quickPlans]').setAttribute('aria-pressed',String(visible))
+  if(visible)quickBuild?.update(true)
+  return
+ }
  if(a==='deckEra'||a==='deckPage'){
   hideTip()
   if(a==='deckEra')quickBuild?.choose(+k)
@@ -1427,7 +1501,7 @@ export function battle(s,prefs,api){
   if(a==='goals'){
    const next=$('.missions').classList.contains('folded')
    foldPhone()
-   if(next)$('.missions').classList.remove('folded')
+   $('.missions').classList.toggle('folded',!next)
    return
   }
   if(a!=='record'&&a!=='droporder'&&!(chartOpen()&&(a==='zoomIn'||a==='zoomOut')))foldPhone()
@@ -1564,7 +1638,7 @@ export function battle(s,prefs,api){
    roads=roadTools({s,p,ui,hud,phone,type:k,redraw(){dirty=true},placed(){sound('build');refresh()}})
    return
  }
- if(wallAction(a,u))return
+ if(wallAction(a,u,k))return
  if(a==='center'){
  if(ui.sel.length>1)return fitSelection()
  if(!u)return
@@ -1662,7 +1736,7 @@ export function battle(s,prefs,api){
   Object.assign(focus,{x:t.x,z:t.z,angle:-.23,tilt:.82,zoom:clamp(Math.max(2*t.rx,1.9*t.rz),30,96)})
   notify(t.name+' · '+Math.round(t.rx*2)+' m across');return
  }
- if(['strongholds','shLocate','shPledge','shTrade','shVillage'].includes(a)){
+ if(['strongholds','shLocate','shPledge','shTrade','shVillage','shRecruit','shEnlist'].includes(a)){
   if(!holds.length)return notify('No strongholds on this map')
   if(!k&&drawerMode==='strongholds'){cancel();return}
   const id=k?-Number(k):u?.village?s.players[u.team]?.castleId:u?.team
@@ -1675,15 +1749,16 @@ export function battle(s,prefs,api){
    Object.assign(focus,{zoom:(innerWidth<innerHeight?27:23)*(a==='shVillage'?Math.max(.7,village.scale||1):1),angle:-.38,tilt:.72});return
   }
   let scroll=0
-  if(a==='shPledge'||a==='shTrade'){
+  if(a==='shEnlist'&&!drawer.querySelector('[data-act="shEnlist-'+(-c.id)+'"]'))return
+  if(a==='shPledge'||a==='shTrade'||a==='shEnlist'){
    scroll=drawer.querySelector('.shScroll')?.scrollTop||0
    if(a==='shTrade'&&village.links?.[p.id])return
-   const result=a==='shTrade'?connectVillage(s,p,village):pledge(s,p,c)
+   const result=a==='shEnlist'?recruitGuards(s,p,c):a==='shTrade'?connectVillage(s,p,village):pledge(s,p,c)
    if(result.ok)sound('exchange')
    notify(result.note)
   }
   cancel();drawerMode='strongholds';drawer.className='court shPanel'
-  drawer.innerHTML=strongholdPanel(s,p,c);drawer.hidden=false
+  drawer.innerHTML=strongholdPanel(s,p,c,a==='shRecruit');drawer.hidden=false
   drawer.querySelector('.shScroll').scrollTop=scroll
   return
  }
@@ -1905,7 +1980,7 @@ export function battle(s,prefs,api){
  if(a==='zoomIn'||a==='zoomOut')focus.zoom=clamp(focus.zoom*(a==='zoomIn'?.82:1.22),ui.cinema?2.9:8,ui.panorama?64:reach())
  refresh()
  }
- function escape(){if(document.getElementById('peopleDialog')?.open)return document.getElementById('peopleDialog').close();if(document.getElementById('relicJournal')?.open)return;if(ui.cinema){cinema();return}if(phone&&(!$('.pPocket').hidden||!$('.missions').classList.contains('folded'))){foldPhone();return}if(navMap().classList.contains('largeMap')){closeChart();return}if(drawerMode||mode||ui.plan||roads||down)cancel();else pause()}
+ function escape(){if(document.getElementById('peopleDialog')?.open)return document.getElementById('peopleDialog').close();if(document.getElementById('relicJournal')?.open)return;if(ui.cinema){cinema();return}if(phone&&(!$('.pPocket').hidden||!special()&&!$('.missions').classList.contains('folded'))){foldPhone();return}if(navMap().classList.contains('largeMap')){closeChart();return}if(drawerMode||mode||ui.plan||roads||down)cancel();else pause()}
  function key(e){
  if(document.getElementById('peopleDialog')?.open||document.getElementById('relicJournal')?.open)return
  if(e.target.matches?.('input,textarea,select,[contenteditable=true]')||e.altKey||e.metaKey)return
@@ -1913,7 +1988,11 @@ export function battle(s,prefs,api){
  if(drawerMode==='crew'||drawerMode==='ravens'&&q===' '&&e.target.matches?.('summary,button'))return
  if(q==='f7'&&!ui.cinema&&(!drawerMode||drawerMode==='kit'&&drawer.classList.contains('armory'))){
   e.preventDefault()
-  if(!e.repeat)shopOrder(drawer.querySelector('[data-act^="shopvisit-"]')?.dataset.act.split('-')[1])
+  if(!e.repeat){
+   const trade=drawerMode==='kit'&&drawer.querySelector('[data-hoard-tab="trade"]')
+   if(trade)trade.click()
+   else shopOrder()
+  }
   return
  }
  if(drawerMode==='kit')return
@@ -1921,6 +2000,8 @@ export function battle(s,prefs,api){
  if(e.repeat){if(q===' ')e.preventDefault();return}
  if(q==='f8'&&!drawerMode){e.preventDefault();cinema();return}
  if(ui.cinema&&!['w','a','s','d','arrowright','arrowleft','arrowup','arrowdown','e','q','p',' ','+','-'].includes(q))return
+ if(q==='c'&&e.shiftKey&&!e.ctrlKey&&!ui.cinema&&(!drawerMode||drawerMode==='ramparts')){e.preventDefault();act('ramparts');return}
+ if(drawerMode==='ramparts')return
  if(q==='u'&&e.shiftKey&&!e.ctrlKey&&!ui.cinema&&(!drawerMode||drawerMode==='strongholds')){e.preventDefault();act('strongholds');return}
  if(drawerMode==='strongholds')return
  if(q==='y'&&e.shiftKey&&!e.ctrlKey&&!ui.cinema){e.preventDefault();act('rangeGuide',e);return}
@@ -2087,7 +2168,7 @@ export function battle(s,prefs,api){
  }else if(t){
  if(t.village){
   const v=s.players[t.team]
-  tipAt('<b>'+esc(v.name)+'</b> · Village market<br>'+(v.links?.[p.id]?'Trading · +1 gold/s':'Select to connect trade · Free · +1 gold/s'),x,y)
+  tipAt('<b>'+esc(v.name)+'</b> · Village market<br>'+esc(villageState(s,p,v)),x,y)
   canvas.style.cursor=mode?'crosshair':'pointer';return
  }
  if(isGroundDrop(t)){
@@ -2109,8 +2190,9 @@ export function battle(s,prefs,api){
  else if(clans.includes(s.players[t.team])&&t.hp>0)text+='<br>'+esc(s.players[t.team].name)+' · Select for diplomacy'
  else if(t.team<0&&t.hp>0)text+='<br>'+esc(t.hired?[t.skill,t.superSkill].filter(Boolean).join(' · '):status(s,s.players[t.team])+' · Select for diplomacy')
  if(t.kind==='b'&&t.team===0&&!modelKey(t))text+='<br>'+esc(describe(i))
- if(isReady(t))text+='<br>'+garrison(s,t).length+' / 3 posted'+(isGate(i)?t.locked?' · Locked':' · Automatic':'')
+ if(isReady(t))text+='<br>'+garrison(s,t).length+' / '+wallCapacity(t)+' posted'+(isGate(i)?t.locked?' · Locked':' · Automatic':'')
  if(t.kind==='u'&&t.horseHp>0)text+='<br>Horse '+Math.ceil(t.horseHp)+' / '+HORSE_HP+' HP · '+(t.riding?'Mounted · +10% attack':'On foot')
+ if(t.kind==='b'&&own(t)&&(i===B[29]||isBatterySite(t)))text+='<br>'+(t.bastion?'Round bastion · ':'')+(t.emplacement?emplacementLabel(t)+' · ':'')+'Ramparts · Shift + C'
  if(t.post)text+='<br>Wall duty · 38% cover against arrows'
  if(fieldInfo(s,t))text+='<br>'+fieldInfo(s,t)
  if(exposed(s.map,t))text+='<br>Inside the ' + volcano.r + ' m lava zone'

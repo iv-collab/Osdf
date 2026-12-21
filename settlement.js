@@ -1,11 +1,11 @@
 import {returnGear} from './treasure.js'
+import {groupFood,rations} from './food.js'
 import {B,items,worker,elites,main} from './world.js'
 import {YEAR,crater} from './caldera.js'
 
 // Civilian policy runs on the one-second economy clock. All counters belong to
 // the court, so a save during a migration or a batch of cheese resumes in place.
 const ranks=[['Hamlet',0],['Village',18],['Town',55],['Borough',120]]
-const rations=[['Sparse',.6,-15],['Standard',1,0],['Generous',1.5,10]]
 const events=[
  ['Market day',4],['Broken cart',-2],['Travelling musicians',5],['Boundary dispute',-4],
  ['Quiet streets',0],['Guild fair',3],['Missing livestock',-3],['Wedding bells',4],
@@ -41,10 +41,13 @@ function migration(p,d,residents,beds,rankIndex,poor){
 }
 export function survey(s,p){
  const d=p.court,c=p.counts,{honor}=d,rankIndex=rankOf(honor)
- let residents=0,beds=0,expanded=0,turnips=0,apples=0,grain=0
+ let residents=0,beds=0,expanded=0,turnips=0,apples=0,grain=0,unitDemand=0
  for(const u of s.things){
   if(u.team!==p.id||u.hp<=0||u.site)continue
-  if(u.kind==='u'&&!u.royal&&civilian(items[u.def]))residents++
+  if(u.kind==='u'){
+   unitDemand+=groupFood(u,p)
+   if(!u.royal&&civilian(items[u.def]))residents++
+  }
   if(u.def===B[1].id){
    beds+=4+(u.era-1)+(u.extended?3:0)
    if(u.extended)expanded++
@@ -68,7 +71,8 @@ export function survey(s,p){
  if(cheese)foodTypes.push('Cheese')
  const [label,portion,rationMod]=rations[d.ration]
  // Open beds require a small standing reserve. Occupied beds are charged once.
- const demand=(residents*.09+Math.max(0,beds-residents)*.015)*portion
+ const bedDemand=Math.max(0,beds-residents)*.015*portion
+ const demand=unitDemand+bedDemand
  const poor=p.stock.food<60
  const clock=s.time+Number(s.cfg.front||0),dayLength=YEAR/events.length
  const day=Math.floor(clock/dayLength),nextEventIn=Math.ceil(dayLength-clock%dayLength)
@@ -82,7 +86,7 @@ export function survey(s,p){
  const progress=Math.max(0,d.move*Math.sign(period))
  return {residents,beds,fountain,honor,honorRate,rank:ranks[rankIndex][0],rankIndex,
   nextRank:ranks[rankIndex+1]?.[0]??null,nextHonor:ranks[rankIndex+1]?.[1]??null,
-  rations:label,foodTypes,demand,event,eventMod,nextEventIn,grain,migration:movement,
+  rations:label,foodTypes,demand,unitDemand,bedDemand,event,eventMod,nextEventIn,grain,migration:movement,
   migrationIn:period?Math.max(1,Math.ceil(Math.abs(period)-progress)):null,
   households,expanded,turnips,apples,cheese,poor,variety:poor?0:variety,modifier,period}
 }
@@ -146,7 +150,9 @@ export function feed(s,p,inc,credit,stats,spawn){
   if(d.milk>=20){d.milk=0;d.cheeseUntil=s.time+20}
  }
  const cheese=d.cheeseUntil>s.time?.25:0
- inc.food=Math.max(-p.stock.food,inc.food+cheese-stats.demand)
+ // Keep the real net rate even at zero stock. The economy settles any
+ // shortage after all production, including fixed civic output, is added.
+ inc.food+=cheese-stats.demand
  if(!credit)return
  if(stats.turnips&&p.counts.Granary&&!s.w.winter)d.fresh.turnip=s.time+YEAR/4+1
  if(!p.counts.Granary||p.stock.food+inc.food<=0)d.fresh.turnip=0

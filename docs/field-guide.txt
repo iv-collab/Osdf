@@ -1,5 +1,5 @@
-Empire Skirmish · Battle Ranks 2.11.0
-=====================================
+Empire Skirmish · Ramparts 2.11.1
+=================================
 
 Before a match
 --------------
@@ -9,6 +9,56 @@ and turn on Weather, particles and light. A 16:9 view renders at
 and tone-map it for SDR. Native · up to 4K uses the same detailed stone,
 wood, plaster and unit surfaces at your screen resolution up to 4K.
 Choose Automatic or Performance to reduce memory use.
+
+Arm the ramparts
+----------------
+Finish a Barracks, then a Siege Workshop under Build → Military.
+Choose your workshop, wall, gate, tower or castle and open Ramparts.
+On a keyboard, Shift + C opens the panel directly. Choose the site
+by name and coordinates. View site takes you there.
+
+Upgrade a stone wall or wall tower to a Round bastion. It gains
+1,400 HP and six guard posts. An ordinary section holds three.
+Post troops sends nearby soldiers, starting with archers. You can
+also select archers and right-click a wall, or tap it on a phone.
+Give them a new wall destination to cross connected battlements.
+Recall sends the garrison down the ladder.
+
+Each site has room for one mounted weapon in addition to its guards.
+The ballista hits siege engines twice as hard at up to 17 m.
+The mangonel lobs a shot up to 13 m and hits groups within 2.8 m.
+Hot oil burns and slows up to six enemies within 3 m of the wall.
+Choose iron, fire or frost for a ballista or mangonel. Fire burns
+for four seconds. Frost slows for three. Hot oil uses a fixed load.
+If the workshop falls, mounted weapons keep firing. Rebuild the
+workshop to change ammunition or install new weapons.
+
+Adjust the sound
+----------------
+Open Settings or pause the battle. Set Master volume, Music and
+Sound effects from 0 to 100%. Test effects plays a short chime.
+Master sound in Settings mutes everything and remembers your levels.
+The music pause button leaves combat and environmental sounds on.
+Your mixer settings apply to new and saved battles on this device.
+
+Food and starvation
+-------------------
+Open Council to see food production, consumption and net income.
+Expand Food use for a breakdown. Assign workers with + beside Food.
+Gatherers deliver in batches. Visit Court → Settlement for rations.
+
+At standard portions, each civilian eats 0.09 food per game second.
+A foot soldier eats 0.12, a siege crew 0.16, a ship crew 0.18 and a
+hero or ruler 0.19. Mounts add 0.07 before bonuses. Each level above
+one adds 5% of the base rate and each rank adds 10%. Passengers eat
+separately. Spare beds need 0.015 each. Sparse, Standard and Generous
+rations multiply these rates by 60%, 100% and 150% respectively.
+
+When stores cannot cover the next meal, units lose 0.5% of maximum
+health per second. An uninterrupted shortage kills a full-health unit
+in 200 seconds. Restoring food stops the damage. Before starting a
+match, set Hero and king starvation to Survive at 1 HP (default) or
+Can die of hunger. Protected leaders can still die in combat.
 
 Independent strongholds and village trade
 -----------------------------------------
@@ -21,20 +71,32 @@ Each castle has a peaceful village 20–30 m from its centre. Look for a
 church, windmill and striped stall. Tap the village, its diamond on the
 expanded map, or open Strongholds (Shift + U) and choose a castle.
 Select Connect trade. Each connected market pays 1 gold per game second.
-The link costs nothing, survives a siege and stays in your save. Visit
+Each route is free and pays until the village is captured. Visit
 centres the camera on the village. Find on map shows the castle.
 
 Keep everyone, including workers, more than 10 m from independent walls.
 Six archers guard the towers and walls. A hero and four wardens protect
 the gate. Beware of ballista bolts and boiling oil near the walls.
+Each castle has one medic who restores 1 HP per game second to one
+wounded defender at a time. The medic stays with the same soldier until
+full recovery or death and stops when the keep falls. Open Strongholds
+to check the current patient and the spoils stored in its war chest.
 
 After Epoch IV, open Strongholds and pay 1,000 treasury gold. For one
 game year (9 minutes), that garrison attacks only your enemies. Pay
 again on expiry to restore loyalty. Each castle decides separately.
 Trading with a village gives no protection from the castle.
 
-To lay siege, select troops and order them to attack the keep. Defeat
-it to recruit the survivors with their equipment, skills and ranks.
+Destroy the keep and kill all its defenders, including the hero, in any
+order. You automatically capture the nearby village. It produces 10 food
+and 1 gold per game second for you, replacing all existing trade routes.
+There is no need to visit the market or attack the village.
+
+If guards survive, they fight on around the ruins. Check Strongholds for
+the remaining count. To recruit them with their equipment, skills and
+ranks intact, choose Recruit survivors and confirm. This permanently
+gives up capture of that village. Ordinary trade remains available.
+
 Send a soldier or hero within 3 m of the hoard to collect random epic
 weapons, an artefact, an Immortal Stone and a crystal with Auto-loot.
 
@@ -45,6 +107,13 @@ timer to find your units still on the ice. Move them to a bank or a
 bridge before it reaches zero. The timer turns red in the last 30 s.
 Exposed units drown at thaw, even heroes and Immortal Stone bearers.
 Bridges and passengers aboard ships are safe. Ships resume in spring.
+
+On touch devices, use Settings → Game navigation → Special or cycle
+Full, Short and Special from the layout button. In landscape, select
+an era to browse available buildings. Tap a lock for requirements.
+Narrow screens have a Plans button to switch between the construction
+grid and orders. Tap the map to expand it or Box select to drag around
+a group. More opens the field orders in all layouts.
 
 Full navigation
 ---------------
@@ -183,8 +252,8 @@ how many soldiers will die. Heroes, guards and longship passengers age.
 Rulers, civilians, unarmed support units, ships and siege engines do not.
 Older saves start service from their current era.
 
-Open Bag with U. Select Trade → Supplies, choose an Immortal Stone and
-confirm. The unit walks to an Arms Exchange. Each stone costs exactly
+Open Bag with U. Select Shop → Supplies, choose an Immortal Stone and
+press Buy. The unit walks to an Arms Exchange. Each stone costs exactly
 1,000 gold and 1,000 food, payable on arrival. Scout relic sites to find
 a hidden stone for free. Scout within 12 m in clear weather and approach
 within 5 m to collect. Fog and blizzards shorten discovery range.
@@ -234,6 +303,15 @@ unit's bag. Auto-equip repeats the check on pickups, purchases and
 level-ups. It never spends resources. Use Trade to send the unit to a
 shop for a purchase or sale. F7 opens a shop visit. Only worn equipment
 slows a unit. Heavy weapons also extend the time between attacks.
+
+Trade sends the chosen unit to the nearest finished Arms Exchange.
+In Bag → Shop, choose an item and press Buy to send the unit there
+automatically. The visitor pays on arrival. Stop cancels the trip.
+
+In Bag → Vault, choose an item and press Drop. Confirm the named
+carrier to leave the item beside them, even when their bag is full.
+Select the cache and choose Pick up or send a unit to Loot it.
+Auto-loot skips deliberate drops.
 
 Five legendary weapons cost 1,650–3,600 gold before discounts. Their
 required levels range from 4 to 10. Look for hidden weapon coffers
@@ -286,6 +364,17 @@ guards cover each threatened side from within the walls. A breach lets
 them pursue intruders up to 20 m outside. When danger passes, guards
 regroup at the castle and the city spends its supplies to rebuild.
 Destroying the castle ends the city’s recovery.
+
+Once per season, a working city infirmary heals the wounded home
+guard and clears sickness when the streets are safe. At each change
+of season the city recruits 2–7 soldiers when safe and space permits.
+The city keeps streets open and supports up to 100 residents in total.
+
+After a defensive kill and 1.5 seconds of quiet, up to two available
+city or stronghold guards gather unclaimed spoils within the settlement
+and up to 15 m outside its walls. Destroying the keep releases the war
+chest and returning cargo, including gear, gold and forge materials.
+Guards leave claimed caches and deliberate player drops alone.
 
 Meet the villagers
 ------------------

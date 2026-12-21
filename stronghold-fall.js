@@ -5,22 +5,27 @@ import {leaveShieldWall} from './shield-wall.js'
 import {canPack,groundBag,mint,packXP} from './treasure.js'
 import {catalogue,sample} from './stock.js'
 import {stones} from './stones.js'
+import {captureVillage} from './villages.js'
+import {releaseDefenderLoot} from './defender-loot.js'
 
 // Use the original defenders, including the commander. No summons, revival,
 // population test or replacement of a hero already in the victor's roster.
-function release(s,u,team,keep,exit){
+function dismount(s,u,keep,exit){
  const raised=u.rampart||u.lift>0||u.post
  if(u.wallOrder)leaveShieldWall(u)
  unpost(u)
- if(raised){
+ if(raised&&exit){
   const q=exit(Math.atan2(u.x-keep.x,u.z-keep.z),u)
   u.x=q.x;u.z=q.z
  }
  for(const field of ['rampart','station','stronghold','patrolPoint','regroup','trail','detail','skipped',
   'tradeOrder','stoodDown','fall','fallAt','chargeTarget','attackAt','releaseAt'])delete u[field]
- Object.assign(u,{team,oldX:u.x,oldZ:u.z,oldLift:0,converted:s.time,
+ Object.assign(u,{oldX:u.x,oldZ:u.z,oldLift:0,
   windTarget:0,volleyTargets:null,charging:false,squad:null,pace:0,resume:null,progress:0})
  s.paths?.delete(u.id)
+}
+function release(s,u,team){
+ Object.assign(u,{team,converted:s.time})
  if(canPack(u)){u.bag??=[];u.worn??={};u.packXP??=packXP(u)}
 }
 
@@ -71,19 +76,10 @@ function spoils(s,p,keep,team,point){
  return bag
 }
 
-export function fallStronghold(s,p,keep,byUnit,message){
- if(!p?.stronghold||p.dead||s.players[p.id]!==p||!keep?.stronghold||keep.id!==p.keepId||keep.team!==p.id||
-    !(keep.hp<=0)||keep.looted||s.index.get(keep.id)!==keep)return
- const team=byUnit?.team,owner=Number.isInteger(team)&&team>=0&&s.players[team]
- const victor=owner&&!owner.dead&&owner.id===team
- const alive=s.things.filter(u=>u.kind==='u'&&u.team===p.id&&u.hp>0&&!u.dead&&!u.gone)
- const former=new Set([keep.id,...alive.map(u=>u.id)])
- p.dead=true;p.active=false;p.hostile=[];p.intruders=[];p.garrison=[];p.pop=0
- delete p.patron;delete p.until
- s.nav=null
+function endCombat(s,p,former,withdraw){
  // Remove old targeting both ways before changing teams, including shots
  // already in flight. A third party's unrelated orders must survive.
- for(const shot of s.fx||[])if(shot.team===p.id||shot.victimTeam===p.id||
+ for(const shot of s.fx||[])if(withdraw&&(shot.team===p.id||shot.victimTeam===p.id)||
   former.has(shot.source)||former.has(shot.end))shot.pending=false
  for(const u of s.things){
   if(!(u.hp>0)||former.has(u.id))continue
@@ -97,17 +93,76 @@ export function fallStronghold(s,p,keep,byUnit,message){
    s.paths?.delete(u.id)
   }
  }
+}
+
+const defenders=(s,p)=>s.things.filter(u=>u.kind==='u'&&u.team===p.id&&u.hp>0&&!u.dead&&!u.gone)
+function standDown(p){
+ Object.assign(p,{dead:true,active:false,garrison:[],pop:0,intruders:[]})
+}
+
+// The final kill may come before the keep falls, after the ruins have
+// faded, or from a third party. The keep's destroyer retains the claim.
+export function guardLost(s,p,message){
+ const alive=defenders(s,p)
+ p.garrison=alive.map(u=>u.id)
+ if(p.patient&&!p.garrison.includes(p.patient)){delete p.patient;delete p.treatAt}
+ if(!p.ruined||p.dead||alive.length)return
+ standDown(p)
+ captureVillage(s,p,message)
+}
+
+export function recruitSurvivors(s,player,p,recount){
+ const fail={ok:false,note:'No surviving guards to recruit'}
+ if(s.result||!p?.stronghold||s.players[p.id]!==p||!p.ruined||p.dead||!player||player.id<0||
+  player.dead||player.id!==p.victor||s.players[player.id]!==player)return fail
+ const alive=defenders(s,p)
+ if(!alive.length)return fail
+ endCombat(s,p,new Set(alive.map(u=>u.id)),true)
+ p.recruited=alive.length
+ standDown(p)
+ for(const u of alive){
+  dismount(s,u,p)
+  release(s,u,player.id)
+ }
+ recount(s)
+ return {ok:true,note:p.name+' · '+alive.length+' joined your army · Village stays independent'}
+}
+
+export function fallStronghold(s,p,keep,byUnit,message){
+ if(!p?.stronghold||p.dead||p.ruined||s.players[p.id]!==p||!keep?.stronghold||keep.id!==p.keepId||keep.team!==p.id||
+    !(keep.hp<=0)||keep.looted||s.index.get(keep.id)!==keep)return
+ const team=byUnit?.team,owner=Number.isInteger(team)&&team>=0&&s.players[team]
+ const victor=owner&&!owner.dead&&owner.id===team
+ const alive=defenders(s,p)
+ const linked=victor&&s.villages?.find(v=>v.castleId===p.id&&!v.dead&&s.index.get(v.marketId)?.hp>0)
+ const lastStand=linked&&alive.length>0
+ p.ruined=true;p.hostile=[];p.intruders=[]
+ if(victor)p.victor=team
+ delete p.patron;delete p.until;delete p.patient;delete p.treatAt
+ s.nav=null
+ // Clear only the fallen keep as a target while troops defend its ruins.
+ endCombat(s,p,new Set(lastStand?[keep.id]:[keep.id,...alive.map(u=>u.id)]),!lastStand)
  const exit=exits(s,keep)
- if(victor)for(const u of alive)release(s,u,team,keep,exit)
+ if(victor)for(const u of alive){
+  delete u.treatedUntil
+  const home=!u.rampart&&u.station
+  dismount(s,u,keep,exit)
+  if(lastStand)u.station=home||{x:u.x,z:u.z}
+  else release(s,u,team)
+ }
+ if(lastStand)p.garrison=alive.map(u=>u.id)
+ else standDown(p)
  const angle=Number.isFinite(byUnit?.x)&&Number.isFinite(byUnit?.z)?
   Math.atan2(byUnit.x-keep.x,byUnit.z-keep.z):keep.angle||0
  keep.looted=true
  // An unclaimed cache is still discoverable like other field treasures,
  // even when a neutral raid or natural hazard destroyed the keep.
  const hoard=spoils(s,p,keep,victor?team:0,exit(angle))
- const count=victor?alive.length:0
- const notice=victor&&team!==0?owner.nation+' took the garrison and treasure':
+ releaseDefenderLoot(s,p,keep,hoard)
+ const count=victor&&!lastStand?alive.length:0
+ const notice=lastStand?alive.length+' defending the ruins · '+(team===0?'Open Strongholds to recruit':owner.nation+' can capture '+linked.name):
   (count?count+(count===1?' defender joined · ':' defenders joined · '):'')+hoard.spoils.length+' treasures by the gate'
  message?.(s,p.name+' fell · '+notice)
+ if(linked&&!lastStand)captureVillage(s,p,message)
  return {count,hoard}
 }

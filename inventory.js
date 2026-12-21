@@ -1,9 +1,10 @@
+import {unitFood} from './food.js'
 import {fitSelection} from './group-training.js'
 import {isStone,stoneWait,stones,awaken,activeStone} from './stones.js'
 import {ages,immortal} from './lifespan.js'
 import {royalGlory} from './glory.js'
 import {elements} from './elements.js'
-import {collector,toggleCollection,canPack,packLevel,packXP,xpSteps,bagSize,vaultSize,grades,ink,slots,wares,stockList,boostNames,effects,locate,transact,temperCost,autoFit,crystals,salvageYield,activeCarrier,dropItem,transferItem} from './treasure.js'
+import {collector,toggleCollection,canPack,packLevel,packXP,xpSteps,bagSize,vaultSize,grades,ink,slots,wares,stockList,boostNames,effects,locate,transact,temperCost,autoFit,crystals,salvageYield,activeCarrier,vaultDropIssue,transferItem} from './treasure.js'
 import {catalogue,gearWeight} from './stock.js'
 import {orderTrade,offer,askPrice,sellPrice,tradeShop,inReach} from './smith.js'
 import {dist} from './world.js'
@@ -37,7 +38,7 @@ const dropIcon='<svg class="ico" viewBox="0 0 64 64" aria-hidden="true"><path st
 
 // Only a confirmed action moves an item. Keep the actual IDs across list
 // filters, and let the simulation validate both carriers and their bags.
-function passItem({drawer,s,p,u,units,pic,display,item,drop,done}){
+function passItem({drawer,s,p,u,units,pic,display,item,drop,vault,done}){
  const panel=document.createElement('dialog')
  panel.className='ho-pass'+(drop?' ho-drop':'')
  panel.setAttribute('aria-labelledby','hp-title')
@@ -60,10 +61,10 @@ function passItem({drawer,s,p,u,units,pic,display,item,drop,done}){
   return lost||danger?who(v)+(lost?' loses '+lost+(danger?' and':''):'')+(danger?' needs another stone to survive the next era':'')+'. ':''
  }
  function footer(){
-  const block=warning(u,item,back)+(back?warning(peer,back,item):'')
+  const block=vault?'':warning(u,item,back)+(back?warning(peer,back,item):'')
   let note='',actions=''
   if(drop){
-   note='Use Loot on the ground cache to recover this item.'
+   note='Select the cache and choose Pick up, or order Loot. Auto-loot skips dropped items.'
    actions=button('cancel','Cancel')+button('commit',dropIcon+'Drop item','main')
   }else if(swap){
    note=back?'Receive <b>'+esc(name(back))+'</b> from '+who(peer)+'.':'Choose one item to receive from '+who(peer)+'.'
@@ -90,9 +91,9 @@ function passItem({drawer,s,p,u,units,pic,display,item,drop,done}){
   footer()
  }
  function render(){
-  panel.innerHTML='<header><h2 id="hp-title">'+(drop?'Drop item':swap?'Swap items':'Transfer item')+'</h2><button type="button" class="ar-x" data-pass="cancel" aria-label="Cancel" autofocus>'+ico('close')+'</button></header>'+
-   '<div class="hp-goods">'+gem(item)+'<div><small>From '+who(u)+'</small><h3>'+esc(name(item))+'</h3><p>Lv '+item.level+' · '+esc(description(item))+'</p></div></div>'+
-   (drop?'<p class="hp-leave">Leave this item on the ground at '+who(u)+'’s feet?</p>':
+  panel.innerHTML='<header><h2 id="hp-title">'+(vault?'Drop from vault':drop?'Drop item':swap?'Swap items':'Transfer item')+'</h2><button type="button" class="ar-x" data-pass="cancel" aria-label="Cancel" autofocus>'+ico('close')+'</button></header>'+
+   '<div class="hp-goods">'+gem(item)+'<div><small>From '+(vault?'shared vault':who(u))+'</small><h3>'+esc(name(item))+'</h3><p>Lv '+item.level+' · '+esc(description(item))+'</p></div></div>'+
+   (drop?'<p class="hp-leave">Leave this item on the ground beside '+who(u)+'?</p>':
     (swap?'<div class="hp-from"><h3>'+who(peer)+' · Bag</h3></div>':
      '<div class="hp-search"><input type="search" aria-label="Find a recipient" placeholder="Name, type or ID" autocomplete="off" maxlength="60"><select aria-label="Recipient group"><option value="">All active · '+peers.length+'</option><option value="selected">Selected · '+peers.filter(v=>selected.has(v)).length+'</option><option value="fighters">Soldiers</option><option value="workers">Workers</option></select></div>')+
     '<div class="hp-list" role="group" aria-label="'+(swap?'Return item':'Recipient')+'"></div>')+
@@ -119,7 +120,7 @@ function passItem({drawer,s,p,u,units,pic,display,item,drop,done}){
   const key=b.dataset.pass
   if(key==='cancel'){panel.close();return}
   if(key==='commit'){
-   const problem=drop?dropItem(s,p,u,item.id):transferItem(s,p,u,item.id,peer,back?.id??null)
+   const problem=drop?transact(s,p,u,vault?'dropVault':'drop',item.id):transferItem(s,p,u,item.id,peer,back?.id??null)
    panel.close()
    done(problem,peer,back)
    return
@@ -166,7 +167,7 @@ export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,
     '<button class="ar-x" data-act="cancel" aria-label="Close armoury" data-tip="Return to battle · Esc">'+ico('close')+'</button></header>'
  }
  function nav(){
-  return '<nav class="ho-tabs" aria-label="Character">'+tabs.map(([k,label,icon])=>'<button type="button" data-hoard-tab="'+k+'" aria-pressed="'+(k===tab)+'">'+(k==='skills'||k==='gear'?ico(icon):art(icon))+label+(k==='skills'?'<b class="ho-points">'+pointsLeft(u)+'</b>':'')+'</button>').join('')+'</nav>'
+  return '<nav class="ho-tabs" aria-label="Character">'+tabs.map(([k,label,icon])=>'<button type="button" data-hoard-tab="'+k+'" '+(k==='trade'?'data-tip="Visit the nearest Arms Exchange · F7"':'aria-pressed="'+(k===tab)+'"')+'>'+(k==='skills'||k==='gear'?ico(icon):art(icon))+label+(k==='skills'?'<b class="ho-points">'+pointsLeft(u)+'</b>':'')+'</button>').join('')+'</nav>'
  }
  function refresh(){
   find('.ho-points').textContent=pointsLeft(u)
@@ -185,7 +186,7 @@ export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,
   const service=!ages(u)?'':immortal(u)?'Immortal Stone · Age protected':p.era===eras.length?'Final era':u.service?'Last era · Dies entering '+roman[p.era+1]:'Service · Era 1 of 2'
   const power=activeStone(u,s.time)
   const effects=[service,power?stones[power].name+' active':'',royalGlory(s,p)?'Glory · +'+p.court.glory+'% damage & protection':'',aura.attack?'+'+pct(aura.attack)+' damage':'',aura.guard?'−'+pct(aura.guard)+' damage taken':'',underBanner(s,u)?'Dorian · −15% taken':'',u.dawnUntil>s.time?'Dawn Guard · +30% attack':'',u.draught?.until>s.time?wares[u.draught.key].name+' · '+Math.ceil(u.draught.until-s.time)+' s':''].filter(Boolean)
-  find('.ho-load').innerHTML='<div><strong>'+load.kg+' kg</strong> worn &nbsp; · &nbsp; Move −'+pct(1-load.move)+' &nbsp; · &nbsp; Attack time +'+pct(load.cycle-1)+'</div>'+(effects.length?'<b>'+effects.join(' &nbsp; · &nbsp; ')+'</b>':'')
+  find('.ho-load').innerHTML='<div><strong>'+load.kg+' kg</strong> worn · '+unitFood(u,p).toFixed(2)+' food/s &nbsp; · &nbsp; Move −'+pct(1-load.move)+' &nbsp; · &nbsp; Attack time +'+pct(load.cycle-1)+'</div>'+(effects.length?'<b>'+effects.join(' &nbsp; · &nbsp; ')+'</b>':'')
   find('.ho-left').innerHTML=keys.slice(0,5).map(k=>cell(u.worn[k],k)).join('')
   find('.ho-right').innerHTML=keys.slice(5).map(k=>cell(u.worn[k],k)).join('')
   const attack=Math.round(attackPower(u)*(1+royalGlory(s,p))*(1+u.gear*.18+rank(u)*.05+(p.mods.power||0))*(1+a.attack))
@@ -201,7 +202,7 @@ export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,
   const drink=t.key==='tonic'||d.potion
   const cost=temperCost(p,t),prev=u.worn[slot],compare=prev&&!worn?'<p class="ho-compare">Wearing '+name(prev)+' · '+bonus(prev)+'</p>':''
   let buttons='',confirm='',carriage=''
-  if(!owned)buttons+=action('buy',(here?'Buy ':'Order ')+quote(u,t,p),'main')
+  if(!owned)buttons+=action('buy','Buy '+quote(u,t,p),'main')
   else {
    if(isStone(t)&&where==='bag'){
     const wait=stoneWait(s,u,t)
@@ -217,6 +218,10 @@ export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,
    if(where==='bag'&&!ask){
     const locked=saleLocked(u,t)?'Cancel the sale trip before moving this item.':!activeCarrier(s,p,u)?'Return to the field or finish upgrading to move items.':''
     carriage='<div class="ho-carry">'+(locked?'<p>'+locked+'</p>':'')+action('transfer',passIcon+'Transfer or swap','',!!locked)+action('drop',dropIcon+'Drop','',!!locked)+'</div>'
+   }else if(where==='vault'&&!ask){
+    const locked=vaultDropIssue(s,p,u,t.id)
+    carriage='<div class="ho-carry ho-vault-drop">'+action('drop',dropIcon+'Drop','',!!locked)+
+     '<span>'+(locked||'On the ground beside <b>'+esc(display(u,p))+' #'+u.id+'</b>')+'</span></div>'
    }
   }
   if(ask){
@@ -285,6 +290,7 @@ export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,
   const b=e.target.closest('button')
   if(!b||b.disabled||!drawer.contains(b))return
   const {hoardTab:k,do:op,item,slot,loot}=b.dataset
+  if(k==='trade'){depart(tab==='gear'?all[active()]||u:u);return}
   if(k){if(k!==tab)show(k);return}
   if(tab==='gear')return
   if(op==='previous'||op==='next'){
@@ -301,19 +307,21 @@ export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,
    clear();chosen=item?(Number(item)||item):undefined
    if(!item)emptySlot=slot
    paint()
-   if((slot||tab==='bag')&&(innerWidth<=680||innerHeight<=580))find('.ho-detail').scrollIntoView({block:'nearest'})
+   if((slot||tab==='bag'||tab==='vault')&&(innerWidth<=680||innerHeight<=580))find('.ho-detail').scrollIntoView({block:'nearest'})
    return
   }
   if(!loot)return
-  const a=list(),old=current()?.item,verb=loot==='confirm'?ask:loot
+  const a=list(),held=current(),old=held?.item,verb=loot==='confirm'?ask:loot
   clear()
-  if((verb==='transfer'||verb==='drop')&&old&&current()?.where==='bag'){
-   passItem({drawer,s,p,u,units,pic,display,item:old,drop:verb==='drop',done(problem,recipient,returned){
+  if(verb==='transfer'||verb==='drop'){
+   const vault=held?.where==='vault',position=a.indexOf(old)
+   if(position<0||!(held.where==='bag'||vault&&verb==='drop'))return
+   passItem({drawer,s,p,u,units,pic,display,item:old,drop:verb==='drop',vault,done(problem,recipient,returned){
     err=!!problem
-    notice=problem||(!recipient?name(old)+' dropped · Use Loot to recover it.':
+    notice=problem||(!recipient?name(old)+' dropped at '+display(u,p)+' #'+u.id+' · Pick up or Loot':
      (returned?'Swapped '+name(old)+' for '+name(returned)+' with ':'Gave '+name(old)+' to ')+display(recipient,p)+' #'+recipient.id)
     if(!err){
-     chosen=returned?.id??u.bag[0]?.id
+     chosen=returned?.id??a[Math.min(position,a.length-1)]?.id
      if(returned&&u.autoEquip)stage.set(u,p)
     }
     paint()
@@ -344,7 +352,7 @@ export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,
    err=!!msg;notice=msg||stones[old.key].name+' · '+stones[old.key].effect
   }
   else if(verb==='sort'){a.sort((x,y)=>y.quality-x.quality||y.plus-x.plus||x.key.localeCompare(y.key));find('.ho-grid').scrollTop=0}
-  else if(['temper','sell','buy','salvage'].includes(loot))ask=loot
+  else if(['temper','sell','salvage'].includes(loot)||loot==='buy'&&inReach(s,p,u,tradeShop(s,p,u)))ask=loot
   else if((verb==='buy'||verb==='sell')&&old){
    const r=orderTrade(s,p,u,{mode:verb,id:chosen})
    if(r.pending){depart(u,r.shop,name(old));return}

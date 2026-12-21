@@ -1,0 +1,29 @@
+#hud #r0.foodDanger,#hud .spSupplies #r0.foodDanger{color:#ffdcbb;background:linear-gradient(90deg,#af301e,#650e08a1);box-shadow:inset 0 0 0 1px #ff916b}
+.council .foodAccount{margin:.5em 0;border:1px solid #ac92586e;background:linear-gradient(120deg,#19334899,#10192be6);padding:.56em .7em;line-height:1.16}
+.council .foodAccount.hungry{background:linear-gradient(120deg,#722719bd,#291821);border-color:#d97c57}
+.foodTitle,.foodRates,.foodAccount footer,.foodDetail>div,.foodAccount footer button{display:flex;align-items:center;gap:.45em}
+.foodTitle{color:#ffdc95}
+.foodTitle strong,.foodDetail b,.foodAccount footer button{margin-left:auto}
+.foodTitle strong{font-size:.94em}
+.foodTitle .ico{width:1.32em;height:1.32em}
+.foodRates{gap:0;justify-content:space-between;margin:.52em 0 .36em}
+.foodRates span{flex:1}
+.foodRates span+span{border-left:1px solid #ac92587d;padding-left:.61em}
+.foodRates b{display:block;color:#ffebc1;font-size:1.12em}
+.foodRates .plus{color:#b4e692}
+.foodRates .minus,.foodAccount.hungry .foodTitle strong{color:#ffab87}
+.foodAccount p{margin:.4em 0 .25em;font-size:.95em;color:#e8d8c0}
+.foodAccount footer{align-items:flex-start;justify-content:space-between;border-top:1px solid #ac92586e;padding-top:.32em;flex-wrap:wrap}
+.foodAccount footer details{flex:1 1 auto}
+.foodAccount footer summary,.foodAccount footer button{cursor:pointer;padding:.38em .42em;color:#f6d79e}
+.foodAccount footer button{background:#263b57;border:1px solid #af9461a8}
+.foodAccount footer :is(summary,button):hover{color:white;background:#9a6936}
+.foodAccount footer .ico{width:1em;height:1em}
+.foodDetail>div{padding:.19em .43em;border-bottom:1px solid #c8b59621}
+.phone .foodAccount footer :is(button,summary){min-height:40px}
+.phone .foodAccount footer summary{line-height:1.66}
+@media(max-width:415px){
+ .council .foodAccount{font-size:14px;padding:.44em}
+ .foodTitle strong{font-size:.9em}
+ .foodTitle .ico{display:none}
+}

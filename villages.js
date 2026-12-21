@@ -2,7 +2,7 @@ import {B,clamp} from './world.js'
 import {villageSite} from './village-sites.js'
 
 const names=['Bellwick','Alderford','Millbrook','Rosehill']
-const radius=5.3
+const radius=5.3,tributeFood=10
 
 // Keep the church, cottages and square on one level, feathering the edge
 // into the original meadow. The same pads are applied on loading a save.
@@ -52,30 +52,56 @@ export function connectVillage(s,player,village){
  const fail=note=>({ok:false,note})
  if(s.result||!player||player.id<0||s.players[player.id]!==player||player.dead)return fail('Choose an active realm')
  if(!village?.village||s.players[village.id]!==village||!s.villages.includes(village)||!active(s,village))return fail('Choose a trading village')
+ if(village.capture)return fail(village.name+' is under the control of '+s.players[village.capture.team].nation)
  if(village.links[player.id])return fail(village.name+' is already connected')
  village.links[player.id]={since:s.tick,paid:0}
  if(player.inc)player.inc.gold+=1
  return {ok:true,note:village.name+' connected · +1 gold/s'}
 }
 
-// Timers belong to the village, not to the neighbouring garrison. Count
-// only completed seconds from the connection, even across a mid-tick save.
+// A village remains a noncombatant settlement. Mark control separately so
+// its market cannot train units, accrue realm bonuses or become a target.
+export function captureVillage(s,castle,message){
+ const v=s.villages?.find(v=>v.castleId===castle.id),p=s.players[castle.victor]
+ if(s.players[castle.id]!==castle||!castle.ruined||!castle.dead||castle.recruited||!v||v.capture||!active(s,v)||!p||p.id<0||p.dead)return
+ // Cancel every route, including the victor's. The production clock starts
+ // here, independently of any route's partial second and ordinary taxation.
+ for(const id in v.links){
+  const trader=s.players[id]
+  if(trader?.inc)trader.inc.gold-=1
+ }
+ v.links={}
+ v.capture={team:p.id,since:s.tick,paid:0}
+ v.color=s.index.get(v.marketId).livery=p.color
+ if(p.inc){p.inc.gold+=1;p.inc.food+=tributeFood}
+ if(p.food){p.food.gross+=tributeFood;p.food.net+=tributeFood}
+ message?.(s,v.name+' captured by '+p.nation+' · +10 food and +1 gold/s')
+}
+
+function pay(s,p,clock,food){
+ if(!p||p.dead||p.id<0)return
+ const due=Math.floor((s.tick-clock.since)/10)-clock.paid
+ if(due>0){
+  p.stock.gold+=due
+  if(food)p.stock.food+=food*due
+  clock.paid+=due
+ }
+}
+// Count only completed seconds, even across a mid-tick save.
 export function settleVillages(s){
  for(const v of s.villages||[]){
   if(!active(s,v))continue
-  for(const id in v.links){
-   const p=s.players[id],link=v.links[id]
-   if(!p||p.dead||p.id<0)continue
-   const due=Math.floor((s.tick-link.since)/10)-link.paid
-   if(due>0){
-    p.stock.gold+=due
-    link.paid+=due
-   }
-  }
+  if(v.capture)pay(s,s.players[v.capture.team],v.capture,tributeFood)
+  else for(const id in v.links)pay(s,s.players[id],v.links[id],0)
  }
 }
-export function villageIncome(s,p){
+export function villageIncome(s,p,resource='gold'){
  let rate=0
- for(const v of s.villages||[])if(v.links[p.id]&&active(s,v))rate++
+ for(const v of s.villages||[]){
+  if(!active(s,v))continue
+  if(v.capture){
+   if(v.capture.team===p.id)rate+=resource==='food'?tributeFood:resource==='gold'?1:0
+  }else if(resource==='gold'&&v.links[p.id])rate++
+ }
  return rate
 }

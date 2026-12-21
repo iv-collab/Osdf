@@ -1,0 +1,243 @@
+/* A compact field header for touch play. The space above the map is
+   reserved for warnings even while the objective list is expanded. */
+html.phone.special #hud[data-navigation=full]{
+ --sp-strip:clamp(42px,8.5dvh,56px);
+ --sp-control:clamp(38px,5vw,50px);
+ --sp-age:clamp(68px,10.5vw,126px);
+ --sp-rail:clamp(171px,26vw,310px);
+ --ceiling:var(--sp-strip);
+ --sp-top:calc(var(--t) + var(--ceiling) + 6px);
+ --sp-note-y:var(--sp-top);
+ --sp-pitch:clamp(37px,calc(6.9dvh + 3px),47px);
+ --sp-base:calc(var(--special-floor,31dvh) + var(--b));
+ --sp-stop:var(--special-map-top,calc(var(--sp-base) + 18px));
+ --sp-hazard:0px;
+}
+html.phone.special #hud[data-navigation=full] .pTop{
+ position:absolute;display:grid;grid-template-columns:minmax(0,1fr) var(--sp-age) minmax(0,1fr);
+ grid-template-rows:1fr;align-items:stretch;gap:0;max-width:none;height:var(--ceiling);
+ top:var(--t);left:var(--l);right:var(--r);overflow:visible;
+ color:#f5dcad;border:1px solid #d6b77c80;border-bottom-color:#b29458;
+ background:linear-gradient(180deg,#263953ed,#0a192bf5 66%,#101927f5);
+ box-shadow:inset 0 2px 0 #e7c18215,inset 0 -2px 0 #070e17,0 3px 7px #02071159
+}
+html.phone.special #hud[data-navigation=full] .pTop :is(.specialRealm,.pLeaders,.pTime,.pAge){min-width:0;min-height:0;grid-row:1}
+html.phone.special #hud[data-navigation=full] .pTop .specialRealm{grid-column:1;display:flex;align-items:stretch;overflow:hidden}
+html.phone.special #hud[data-navigation=full] .pTop .pSide{
+ display:flex;align-items:stretch;gap:0;position:static;inset:auto;flex:none
+}
+html.phone.special #hud[data-navigation=full] .pTop .pSide button{
+ flex:none;display:flex;align-items:center;justify-content:center;box-shadow:none;
+ border-radius:0;border:0;border-right:1px solid #c5aa6e60;
+ width:var(--sp-control);min-width:0;height:100%;padding:0;gap:3px
+}
+html.phone.special #hud[data-navigation=full] .pSide button[data-act=goals]{
+ width:calc(var(--sp-control) + 14px);background:linear-gradient(#75442c,#48241f);color:#ffeac3
+}
+html.phone.special #hud[data-navigation=full] .pSide button[aria-expanded=true]{box-shadow:inset 0 -2px #e6bf78}
+html.phone.special #hud[data-navigation=full] .pSide .ico{width:20px;height:20px}
+html.phone.special #hud[data-navigation=full] .pSide #tally{font-size:13px;font-weight:700;color:#fff4d5}
+html.phone.special #hud[data-navigation=full] .pTop .roster{
+ min-width:0;flex:1;display:flex;flex-flow:row nowrap;align-items:stretch;gap:0;margin:0;
+ overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior:contain;touch-action:pan-x;
+ mask-image:linear-gradient(to right,#000 calc(100% - 9px),#0007)
+}
+html.phone.special #hud[data-navigation=full] .pTop .roster button{
+ padding:0 7px;min-width:var(--sp-control);max-width:145px;flex:0 0 auto;gap:5px;
+ border-right:1px solid #be9d675c;background:linear-gradient(#19334bbd,#091421c9);white-space:nowrap;
+ font:600 14px/1.1 var(--body);touch-action:pan-x
+}
+html.phone.special #hud[data-navigation=full] .pTop .roster .badge{height:25px;width:22px;order:-1;flex:none}
+html.phone.special #hud[data-navigation=full] .pTop .roster :is(.ico,.ravenMark){height:21px;width:21px;flex:none}
+html.phone.special #hud[data-navigation=full] .pTop .roster em{display:block;text-overflow:ellipsis;overflow:hidden}
+html.phone.special #hud[data-navigation=full] .pTop .roster em small{display:none}
+html.phone.special #hud[data-navigation=full] .pTop .roster button.soon{background:linear-gradient(#903427,#491c18)}
+html.phone.special #hud[data-navigation=full] .pTop .roster .ravenOpen b{font-size:13px}
+html.phone.special #hud[data-navigation=full] .pTop .pAge{
+ grid-column:2;display:flex;align-items:flex-start;justify-content:center;position:relative;
+ margin:0;padding:0 1px;border:0;border-inline:1px solid #bd995dd4;width:100%;
+ background:radial-gradient(ellipse at 50% 0%,#9069426e,#36281955 77%),linear-gradient(110deg,#35231b,#271910);
+ box-shadow:inset 0 -2px #c0995c,0 1px 5px #0005
+}
+html.phone.special #hud[data-navigation=full] .pTop #eraNo b{
+ color:#ffe7ab;letter-spacing:0;text-indent:0;text-shadow:0 1px 2px #381807,0 0 10px #edac5555;
+ font:600 clamp(21px,4.7dvh,29px)/1.07 var(--display);gap:.19em
+}
+html.phone.special #hud[data-navigation=full] .pTop #eraNo b::before,html.phone.special #hud[data-navigation=full] .pTop #eraNo b::after{display:block;width:.64em}
+html.phone.special #hud[data-navigation=full] .pTop #clock{
+ grid-column:2;grid-row:1;justify-self:center;align-self:end;text-align:center;position:relative;
+ color:#fff4dd;font:700 clamp(14px,2.4dvh,18px)/1 var(--body);font-variant-numeric:tabular-nums;
+ letter-spacing:.045em;border:0;padding:0 0 4px;pointer-events:none
+}
+html.phone.special #hud[data-navigation=full] .pTop .pLeaders{
+ grid-column:3;display:flex;gap:0;align-items:stretch;justify-content:flex-end;overflow:hidden;
+ padding:0;margin-right:calc(4 * var(--sp-control) + 8px);min-width:0
+}
+html.phone.special #hud[data-navigation=full] .pTop .pLeaders button{
+ display:flex;align-items:center;padding:0 5px;gap:5px;min-width:0;
+ line-height:1.04;font-size:clamp(13px,1.42vw,17px);border-right:1px solid #bf9f646b
+}
+html.phone.special #hud[data-navigation=full] .pTop .pLeaders #weather{
+ order:-1;flex:1 1 43%;text-align:left;color:#f8dfaf;max-width:185px;line-height:1.12
+}
+html.phone.special #hud[data-navigation=full] .pTop #weather .ico{width:24px;height:24px;flex:none}
+html.phone.special #hud[data-navigation=full] .pTop #weather div{display:block;min-width:0;overflow:hidden}
+html.phone.special #hud[data-navigation=full] .pTop #weather span{
+ display:block;color:#ccdeef;white-space:nowrap;text-overflow:ellipsis;overflow:hidden
+}
+html.phone.special #hud[data-navigation=full] .pTop .lordSeal{flex:1 1 55%;width:auto;max-width:240px}
+html.phone.special #hud[data-navigation=full] .pTop .signet{width:calc(var(--sp-strip) - 13px)}
+html.phone.special #hud[data-navigation=full] .pTop .signet .diadem{width:52%;height:auto}
+html.phone.special #hud[data-navigation=full] .pTop .sealText{display:block;overflow:hidden}
+html.phone.special #hud[data-navigation=full] .pTop .sealText b{font-size:.98em}
+html.phone.special #hud[data-navigation=full] .pTop #sealInfo{display:block;text-overflow:ellipsis;overflow:hidden;margin-top:1px}
+html.phone.special #hud[data-navigation=full] .pTop .pTime{grid-column:3;justify-self:end;align-items:stretch;gap:0}
+html.phone.special #hud[data-navigation=full] .pTop .pTime button{
+ width:var(--sp-control);min-width:0;padding:0;
+ border-left:1px solid #b4996255;font-size:16px
+}
+html.phone.special #hud[data-navigation=full] .pTop .pTime .navSwitch{
+ width:calc(var(--sp-control) + 8px);font-size:13px;gap:1px
+}
+html.phone.special #hud[data-navigation=full] .pTop .pTime .ico{width:21px;height:21px}
+html.phone.special #hud[data-navigation=full] .pTop .pTime .pMenu{background:linear-gradient(#593d29,#2d2020)}
+
+html.phone.special #hud[data-navigation=full] .missions{
+ left:var(--l);right:auto;top:var(--sp-top);width:var(--sp-rail);padding:0 10px 4px;line-height:1.12;
+ max-height:min(42dvh,calc(100dvh - var(--sp-top) - var(--sp-base) - 8px));
+ background:linear-gradient(112deg,#061426e8,#14202bd9 76%,#1019249c);
+ border:0;border-left:2px solid #d5af6d;border-radius:0;text-shadow:0 1px 2px #050912;
+ font-size:clamp(13px,1.58vw,18px);overflow:auto;overscroll-behavior:contain;
+ touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#977446 #1324347a;z-index:1
+}
+html.phone.special #hud[data-navigation=full] .missions h3{
+ font:600 1.03em/1.1 var(--display);color:#ffdc94;min-height:31px;display:flex;align-items:center;
+ padding:5px 25px 3px 0;margin:0
+}
+html.phone.special #hud[data-navigation=full] .missions .pX{
+ height:35px;width:35px;display:grid;place-items:center
+}
+html.phone.special #hud[data-navigation=full] .missions .pX svg{width:18px;height:18px}
+html.phone.special #hud[data-navigation=full] .missions #objective{margin:0 0 .45em;color:#ffedd2;font-weight:600}
+html.phone.special #hud[data-navigation=full] .missions #steps{gap:0}
+html.phone.special #hud[data-navigation=full] .missions .stepMeter{
+ font-size:.86em;gap:.45em;line-height:1.06;letter-spacing:.04em;margin:0 0 .35em
+}
+html.phone.special #hud[data-navigation=full] .missions .stepMeter meter{flex:1;min-width:0;width:1em}
+html.phone.special #hud[data-navigation=full] .missions #steps button{
+ min-height:clamp(34px,6.6dvh,44px);font-size:1em;line-height:1.1;border-color:#e4ba723d;touch-action:pan-y
+}
+html.phone.special #hud[data-navigation=full] #steps button i{flex:none}
+html.phone.special #hud[data-navigation=full] #steps button:not(.complete) i{transform:rotate(45deg) scale(.71);border-color:#e3c18d}
+html.phone.special #hud[data-navigation=full] #steps button[data-act=findfire]{color:#ffb287}
+html.phone.special #hud[data-navigation=full] #steps button.complete{color:#c3efab}
+html.phone.special #hud[data-navigation=full]:has(.largeMap,.pPocket:not([hidden]),.blueprint:not([hidden])) :is(.missions,.pSide){display:none}
+html.phone.special #hud[data-navigation=full] .fieldNotices{
+ top:var(--sp-note-y)!important;bottom:auto!important;right:var(--r)!important;
+ --sp-limit:min(36dvh,calc(100dvh - var(--sp-note-y) - var(--sp-stop) - 6px));
+ width:var(--sp-rail);overflow-x:hidden;max-height:var(--sp-limit);
+ max-height:calc(round(down,var(--sp-limit) + 3px,var(--sp-pitch)) - 3px);
+ font-size:clamp(13px,1.67vw,17px);gap:3px;scroll-padding:0;scrollbar-width:thin
+}
+html.phone.special #hud[data-navigation=full]:not(:has(.largeMap,.pPocket:not([hidden]),.blueprint:not([hidden]))) .fieldNotices:not([hidden]){display:flex}
+html.phone.special #hud[data-navigation=full] .fieldNotices .fieldNote{
+ min-height:calc(var(--sp-pitch) - 3px);padding:.25em .36em .25em 1.18em;gap:.35em;line-height:1.12;
+ background:linear-gradient(90deg,transparent 0%,#091424bd 8%,#091524ed 88%,#15202de6)
+}
+html.phone.special #hud[data-navigation=full] .fieldNote svg{width:1.48em;height:1.48em}
+html.phone.special #hud[data-navigation=full]:has(.lavaClock,.thawClock:not([hidden])){--sp-hazard:41px}
+html.phone.special #hud[data-navigation=full] .pTop .thawClock,
+html.phone.special #hud[data-navigation=full] .lavaClock{
+ position:absolute;display:flex;align-items:center;justify-content:center;left:50%;right:auto;transform:translateX(-50%);
+ padding:0 7px;gap:4px;min-height:0;height:36px;width:max-content;font-size:14px;line-height:1
+}
+html.phone.special #hud[data-navigation=full] .pTop .thawClock{top:calc(100% + 7px)}
+html.phone.special #hud[data-navigation=full] .lavaClock{top:var(--sp-top)}
+html.phone.special #hud[data-navigation=full] .lavaClock :is(svg,.ico){width:23px}
+html.phone.special #hud[data-navigation=full] .lavaClock #lavaState{display:block;font:600 .94em var(--body)}
+html.phone.special #hud[data-navigation=full] .lavaClock #lavaTime{font-size:1.12em}
+html.phone.special #hud[data-navigation=full] .lavaClock #lavaRange{display:none}
+html.phone.special #hud[data-navigation=full]:has(.lavaClock) .pTop .thawClock{left:calc(50% - 3px);transform:translateX(-100%)}
+html.phone.special #hud[data-navigation=full]:has(.thawClock:not([hidden])) .lavaClock{left:calc(50% + 3px);transform:none}
+html.phone.special #hud[data-navigation=full]:has(.largeMap,.pPocket:not([hidden])) :is(.lavaClock,.thawClock){display:none}
+html.phone.special #hud[data-navigation=full] .floating{
+ top:calc(var(--sp-top) + var(--sp-hazard));left:50%;right:auto;transform:translateX(-50%);
+ width:max-content;max-width:calc(100vw - var(--l) - var(--r) - 2 * var(--sp-rail) - 14px);
+ margin:0;padding:0 0 0 8px;font-size:14px;line-height:1.1
+}
+html.phone.special #hud[data-navigation=full] .floating button{min-width:38px;height:38px;margin-left:4px;flex-shrink:0}
+
+@media(max-width:1020px){
+ html.phone.special #hud[data-navigation=full] .pTop .roster :is(.ravenOpen,[data-act^=rival]) em{display:none}
+ html.phone.special #hud[data-navigation=full] .pTop .roster .eOpen{padding-inline:6px;gap:3px}
+ html.phone.special #hud[data-navigation=full] .pTop .roster button{font-size:13px}
+}
+@media(min-width:740px) and (max-width:945px){
+ html.phone.special #hud[data-navigation=full] .pTop .pLeaders .lordSeal{flex:0 0 auto}
+ html.phone.special #hud[data-navigation=full] .pTop .pLeaders .sealText{display:none}
+}
+@media(max-width:739px){
+ html.phone.special #hud[data-navigation=full]{--sp-age:64px;--sp-rail:clamp(150px,27vw,195px)}
+ html.phone.special #hud[data-navigation=full] .pTop .specialRealm{justify-self:start}
+ html.phone.special #hud[data-navigation=full] .pTop .pLeaders{
+  grid-column:1;justify-self:end;width:calc(100% - var(--sp-control) - 14px);margin:0
+ }
+ html.phone.special #hud[data-navigation=full]:has(.pClear:not([hidden]),.pRescue:not([hidden])) .pTop .pLeaders{
+  width:calc(100% - 2 * var(--sp-control) - 14px)
+ }
+ html.phone.special #hud[data-navigation=full]:has(.pClear:not([hidden])):has(.pRescue:not([hidden])) .pTop .pLeaders{
+  width:calc(100% - 3 * var(--sp-control) - 14px)
+ }
+ html.phone.special #hud[data-navigation=full] .pTop .lordSeal{flex:0 0 auto}
+ html.phone.special #hud[data-navigation=full] .pTop .sealText{display:none}
+ html.phone.special #hud[data-navigation=full] .pTop #eraNo b{font-size:20px}
+ html.phone.special #hud[data-navigation=full] .pTop #clock{font-size:14px}
+ html.phone.special #hud[data-navigation=full] .missions{padding-inline:7px}
+ html.phone.special #hud[data-navigation=full] .missions h3{min-height:27px}
+ html.phone.special #hud[data-navigation=full] .missions .stepMeter span{display:none}
+ html.phone.special #hud[data-navigation=full] .missions #steps button{min-height:33px}
+ html.phone.special #hud[data-navigation=full] .pTop .thawClock{font-size:13px;padding:0 4px}
+ html.phone.special #hud[data-navigation=full] .lavaClock #lavaState{display:none}
+}
+@media(max-width:739px),(orientation:portrait){
+ html.phone.special #hud[data-navigation=full] .pTop #eraNo b::before,html.phone.special #hud[data-navigation=full] .pTop #eraNo b::after{display:none}
+}
+@media(min-width:541px) and (max-width:739px) and (orientation:landscape){
+ html.phone.special #hud[data-navigation=full]:has(.lavaClock) .pTop .thawClock{left:calc(50% + 24px)}
+ html.phone.special #hud[data-navigation=full]:has(.thawClock:not([hidden])) .lavaClock{left:calc(50% + 30px)}
+ html.phone.special #hud[data-navigation=full] .fieldNotices .fieldNote{padding-inline:.55em .25em}
+}
+@media(orientation:portrait),(max-width:540px){
+ html.phone.special #hud[data-navigation=full]{
+  --sp-strip:44px;--ceiling:calc(2 * var(--sp-strip) - 2px);--sp-age:62px;
+  --sp-rail:min(220px,58vw);--sp-note-y:calc(var(--sp-top) + var(--sp-hazard))
+ }
+ html.phone.special #hud[data-navigation=full] .pTop{
+  grid-template-columns:minmax(0,1fr) var(--sp-age) minmax(calc(4 * var(--sp-control) + 8px),1fr);
+  grid-template-rows:var(--sp-strip) 1fr
+ }
+ html.phone.special #hud[data-navigation=full] .pTop #eraNo b{font-size:21px}
+ html.phone.special #hud[data-navigation=full] .pTop #clock{font-size:14px}
+ html.phone.special #hud[data-navigation=full] .pTop .pLeaders,
+ html.phone.special #hud[data-navigation=full]:has(.pSide button) .pTop .pLeaders{
+  grid-column:1/-1;grid-row:2;justify-self:stretch;width:100%!important;margin:0;
+  justify-content:space-between;border-top:1px solid #d6ba774f
+ }
+ html.phone.special #hud[data-navigation=full] .pTop .pLeaders :is(.lordSeal,#weather){flex:1 1 50%;max-width:none}
+ html.phone.special #hud[data-navigation=full] .pTop .pLeaders .sealText{display:block}
+ html.phone.special #hud[data-navigation=full] .missions{width:min(273px,100vw - var(--l) - var(--r));top:var(--sp-note-y)}
+ html.phone.special #hud[data-navigation=full] .floating{max-width:calc(100% - var(--l) - var(--r))}
+ html.phone.special #hud[data-navigation=full]:has(.floating:not([hidden])) .fieldNotices{margin-top:48px;max-height:calc(100dvh - var(--sp-note-y) - var(--sp-stop) - 55px)}
+ html.phone.special #hud[data-navigation=full]:has(.missions:not(.folded)) .fieldNotices:not([hidden]){display:none!important}
+ html.phone.special #hud[data-navigation=full]:has(.floating:not([hidden])) .missions{margin-top:48px}
+}
+@media(max-width:402px){
+ html.phone.special #hud[data-navigation=full]{--sp-control:36px;--sp-age:56px}
+ html.phone.special #hud[data-navigation=full] .pSide button[data-act=goals]{width:var(--sp-control);gap:0;flex-direction:column}
+ html.phone.special #hud[data-navigation=full] .pTop .pTime .navSwitch{font-size:12px}
+}
+@media(max-width:350px){
+ html.phone.special #hud[data-navigation=full]{--sp-control:34px;--sp-age:54px}
+ html.phone.special #hud[data-navigation=full] .pTop .pTime .navSwitch{width:calc(var(--sp-control) + 4px);font-size:11px}
+ html.phone.special #hud[data-navigation=full] .pTop{grid-template-columns:minmax(0,1fr) var(--sp-age) minmax(140px,1fr)}
+}

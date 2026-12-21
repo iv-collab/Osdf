@@ -81,7 +81,7 @@ function surface(hurt){
    vLamp=0.;
    if(sail<0.){
     float t=uAir.x*9.6+vBlock.x*1.6;
-    vLamp=(1.+.17*sin(t)+.15*cos(1.73*t));
+    vLamp=(1.+.17*sin(t)+.15*cos(1.73*t))*(sail< -1.5?-1.:1.);
    }
    #include <project_vertex>
   `)
@@ -118,7 +118,7 @@ function surface(hurt){
    }
   `).replace('#include <emissivemap_fragment>',`
    #include <emissivemap_fragment>
-   totalEmissiveRadiance+=vec3(1.6,.50,.056)*vLamp*(1.-uHurt);
+   totalEmissiveRadiance+=(vec3(1.6,.50,.056)*max(0.,vLamp)+vec3(.11,.87,1.9)*max(0.,-vLamp))*(1.-uHurt);
   `).replace('#include <roughnessmap_fragment>',`
    #include <roughnessmap_fragment>
    float forged=step(vMapUv.y,.5)*step(vMapUv.x,.5);
@@ -130,7 +130,7 @@ function surface(hurt){
 }
 
 const batches=new Map()
-function make(item,era,nation,team,L){
+function make(item,era,nation,team,L,bastion,armed,draw){
  const name=item.n||item.title
  const gate=/gate/i.test(name),drum=name==='Wall tower',timber=/palisade/i.test(name),heavy=timber&&name!=='Palisade'
  const east=/Egypt|Persia|Caliphate|India/.test(nation),northern=/Vikings|Rus|Ukraine/.test(nation)
@@ -368,11 +368,14 @@ function make(item,era,nation,team,L){
   const w=b-a,x=(a+b)/2
   if(w<.07)return
   const n=max(1,Math.round(w/1.055))
-  box(x,deck,.86*k,w,.275,.37,limestone,STONE)
-  box(x,deck+.221,.86*k,w,.058,.391,cap,STONE)
+  const narrow=armed&&!drum&&k===1
+  const edge=narrow?.942:.86*k
+  box(x,deck,edge,w,.275,narrow?.232:.37,limestone,STONE)
+  box(x,deck+.221,edge,w,.058,narrow?.253:.391,cap,STONE)
   for(let i=0;i<n;i++){
+   if(armed&&!drum&&k<0&&Math.abs(a+(i+.5)*w/n)<1.07)continue
    const h=k<0?.85:.678
-   frame(a+(i+.5)*w/n,deck,.835*k,0,()=>merlon(min(.69,w/n*.594),.383,h))
+   frame(a+(i+.5)*w/n,deck,narrow?edge:.835*k,0,()=>merlon(min(.69,w/n*.594),narrow?.245:.383,h))
   }
  }
  function arch(){
@@ -537,7 +540,7 @@ function make(item,era,nation,team,L){
     })
    }
   }
-  const radius=min(2.05,R)
+  const radius=bastion?2.05:min(2.05,R)
   const p=(a,r,y)=>[sin(a)*r,y,cos(a)*r]
   function ring(n,y,h,r,inner,c,offset=0,joints=false,walk=false){
    for(let i=0;i<n;i++){
@@ -562,7 +565,48 @@ function make(item,era,nation,team,L){
   ring(28,2.72,.16,radius-.081,0,team)
   ring(28,2.879,.052,radius-.054,0,cap)
   ring(32,2.994,.087,radius+.049,0,brown)
-  ring(32,3.075,.175,radius+.103,0,cap,0,false,true)
+  if(bastion){
+   // Cantilevered gallery extending over the corbelled masonry drum. Its
+   // walking surface shares the exact wall datum, even on a short span.
+   ring(32,3.075,.085,2.185,0,dark)
+   for(let j=-12;j<=12;j++){
+    const z=j*.178,w=2*Math.sqrt(2.27**2-z*z)
+    box(0,3.16,z,w,.09,.177,j%3?elm:oak,OAK)
+    for(const side of sides)tube(side*(w*.5-.109),3.25,z,.019,.012,.017,iron,IRON,5)
+   }
+   for(let i=0;i<24;i++){
+    const a=TAU*i/24
+    if(Math.abs(Math.cos(a))<.5||i===21||i===22)continue
+    frame(...p(a,2.096,deck),a,()=>{
+     box(0,0,0,.555,.284,.307,limestone,STONE)
+     box(0,.044,.151,.539,.106,.039,team)
+     bolt(0,.096,.173,.038,gold)
+     if(i%2===0)merlon(.482,.345,.873)
+     box(0,-.353,-.051,.235,.251,.372,brown,STONE)
+     box(0,-.219,0,.288,.102,.456,cap,STONE)
+    })
+   }
+   for(const side of sides){
+    standard(side*1.614,deck,-1.28,2.38,1.13,true)
+    // Open arrow tubs flank the crenels, leaving the central socket free.
+    frame(side*.542,deck,1.858,side*.312,()=>{
+     tube(0,0,0,.119,.404,.141,elm,OAK)
+     for(const y of [.04,.338])tube(0,y,0,.149,.04,.147,iron)
+     tube(0,.399,0,.121,.011,.121,black)
+     for(let j=-1;j<3;j++){
+      const x=j*.046-.017,z=(j%2)*.049,h=.782-.061*(j%3)
+      beam([x,.403,z],[x*1.48,h,z*1.6],.021,end)
+      face(j<1?bone:team,[x*1.48-.044,h,z*1.6],[x*1.48+.044,h,z*1.6],[x*1.48,h-.145,z*1.6],null)
+     }
+    })
+   }
+   for(const a of [-2.45,2.45])frame(...p(a,1.982,1.507),a,()=>{
+    box(0,-.781,0,.595,1.575,.073,team)
+    for(const k of sides)box(k*.247,-.781,.04,.035,1.537,.022,gold)
+    box(0,.753,0,.751,.079,.114,brass)
+    arms(0,.006,.053,.425)
+   })
+  }else ring(32,3.075,.175,radius+.103,0,cap,0,false,true)
   for(let i=0;i<24;i++){
    const a=TAU*i/24
    if(Math.abs(cos(a))<.51)continue
@@ -572,7 +616,7 @@ function make(item,era,nation,team,L){
     box(0,.514,.041,.271,.104,.275,cap,STONE)
    })
   }
-  for(let i=0;i<20;i++){
+  if(!bastion)for(let i=0;i<20;i++){
    const a=i*TAU/20
    if(Math.abs(cos(a))<.555)continue
    frame(...p(a,radius-.216,deck),a,()=>{
@@ -588,8 +632,8 @@ function make(item,era,nation,team,L){
   for(const s of sides){
    frame(0,1.77,s*(radius-.072),s<0?Math.PI:0,()=>arms(0,0,0,.824))
   }
-  ladder(-1.26,1.81,-.608)
-  standard(.515,3.39,-1.778,2.45,1.38)
+  ladder(-1.26,bastion?1.91:1.81,-.608)
+  if(!bastion)standard(.515,3.39,-1.778,2.45,1.38)
   for(const i of [2,8,12]){
    const a=i*TAU/20
    frame(...p(a,radius-.094,1.93),a,()=>lantern(0,0,0))
@@ -600,7 +644,7 @@ function make(item,era,nation,team,L){
    const W=b-a,n=max(2,Math.round(W/(heavy?.271:.234))),step=W/n,x=(a+b)*.5
    box(x,-1,-.885,W,2.967,.164,dark,OAK)
    for(let i=0;i<n;i++){
-    const u=a+(i+.5)*step,h=deck+(i%4<2?.692:.345)+.141*rand(),base=step*.499
+    const u=a+(i+.5)*step,h=deck+(armed&&Math.abs(u)<.9?.125:(i%4<2?.692:.345)+.141*rand()),base=step*.499
     tube(u,-1,-.902,base,h+1,base*.974,rand()<.52?elm:oak,OAK,7)
     tube(u,h,-.902,base,.256+.086*rand(),0,rand()<.5?oak:end,OAK,7)
     if(heavy){
@@ -686,6 +730,10 @@ function make(item,era,nation,team,L){
   else frame(0,1.78,-1.153,Math.PI,()=>arms(0,0,0,.565))
   ladder(X,1.2,0)
  }
+ if(draw){
+  draw({box,tube,frame,face,bolt,beam,finish,arms,STONE,IRON,OAK,oak,elm,dark,end,iron,black,brass,gold,bone,team})
+  return {parts,users:0}
+ }
  if(timber)timberWall()
  else if(drum)tower()
  else stoneWall()
@@ -694,10 +742,18 @@ function make(item,era,nation,team,L){
  return {parts,users:0,lift:timber?2.034:2.735}
 }
 
-export function fortModel(item,era=1,nation='France',color='#2a6dab',length=5.6){
+export function fortModel(item,era=1,nation='France',color='#2a6dab',length=5.6,bastion=false,armed=false){
+ return assemble(item,era,nation,color,length,bastion,armed)
+}
+// Small mechanical assemblies share the same weather, texture atlas and
+// lifetime as rampart geometry. A separate cache key isolates each loadout.
+export function fortAssembly(key,color,draw){
+ return assemble({n:'Engine '+key},1,'France',color,5.6,false,false,draw)
+}
+function assemble(item,era,nation,color,length,bastion,armed,draw){
  const L=Number.isFinite(length)?max(4,length):5.6
- const id=[item.n||item.title,era,nation,color,L].join('|')
- if(!batches.has(id))batches.set(id,make(item,era,nation,color,L))
+ const id=[item.n||item.title,era,nation,color,L,bastion,armed].join('|')
+ if(!batches.has(id))batches.set(id,make(item,era,nation,color,L,bastion,armed,draw))
  const batch=batches.get(id),model=new T.Group(),hurt={value:0}
  if(!users)atlas=grain()
  users++;batch.users++

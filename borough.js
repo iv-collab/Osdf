@@ -4,6 +4,7 @@
 import {B,items,worker,by,cityTroops,dist,clamp} from './world.js'
 import {isWall,clearance} from './walls.js'
 import {hostile} from './alliance.js'
+import {seasonalWatch,watchReport} from './city-season.js'
 import {cityCatapult,garrisonVacancy,quiet} from './city-rebuild.js'
 
 const keys=['food','wood','stone','iron','gold']
@@ -18,10 +19,11 @@ const civilian=key=>key==='gold'?by('civilians','Market vendor'):key==='stone'?b
  key==='iron'?by('civilians','Engineer'):key==='food'?by('newunits','Herder')||worker:worker
 const zero=()=>({food:0,wood:0,stone:0,iron:0,gold:0})
 const slots=u=>u?.hp>0&&!u.site
-const number=(group,id)=>group.buildings.reduce((n,u)=>n+(u.def===B[id]?.id),0)
+const serves=(u,id)=>u.def===B[id]?.id||id===1&&!!u.cityMedic
+const number=(group,id)=>group.buildings.reduce((n,u)=>n+serves(u,id),0)
 const first=(group,ids,except)=>{
  for(const id of ids){
-  const b=group.buildings.find(u=>u.def===B[id]?.id&&u!==except)
+  const b=group.buildings.find(u=>serves(u,id)&&u!==except)
   if(b)return b
  }
 }
@@ -41,10 +43,12 @@ function census(s,t){
  }
  const g={citizens,jobs,buildings,guards,threat}
  const b=t.borough
- const homes=number(g,1),posts=number(g,26)+number(g,27)+number(g,69)
+ const homes=number(g,1)
  const capacity=Math.min(b.big?22:14,6+homes*4+number(g,25)*2+number(g,66)*2)
- const limit=Math.max(2,b.initialGuard+(b.big?5:2)+Math.min(b.big?3:2,2*posts+number(g,31))-
-  Math.max(0,b.posts-posts)*2)
+ // Reserve homes and moving space for the civilian workforce. A large
+ // borough can accommodate one hundred residents including its watch.
+ const room=Math.min(100,Math.floor((b.pool?.length||0)*.8))
+ const limit=Math.max(b.initialGuard,room-(b.big?22:14))
  const demand=citizens.length*.062+guards.length*.028
  const tax=citizens.length*(t.wood?.064:.078)*(.7+b.loyalty*.003)
  return {...g,capacity,limit,demand,tax}
@@ -138,6 +142,7 @@ export function initBorough(s,t,spawn){
  Object.assign(b,squares(s,t,g))
  arrive(s,t,g,spawn,null,{unit:cityCatapult(t)})
  b.initialGuard=g.guards.length
+ g.limit=census(s,t).limit
  for(let i=g.citizens.length;i<Math.min(g.capacity-2,b.big?10:7);i++){
   if(!arrive(s,t,g,spawn,chooseWork(t,g)))break
  }
@@ -265,15 +270,16 @@ function households(s,t,g,spawn,production){
   if(b.growth>=100&&arrive(s,t,g,spawn,chooseWork(t,g))){v.food-=24;b.growth=0}
  }else if(people>=g.capacity)b.growth=0
  else b.growth=Math.max(0,b.growth-.25)
- if(g.guards.length<g.limit&&!g.threat&&quiet(s,t)){
+ const peaceful=!g.threat&&quiet(s,t)
+ if(peaceful)seasonalWatch(s,t,g,spawn,arrive)
+ if(b.vacancies>0&&g.guards.length<g.limit&&peaceful){
   const bonus=number(g,26)?1.5:1
   const vacancy=garrisonVacancy(t,g.guards)
   const cost=vacancy?.unit.fee||{gold:62,iron:18,food:34}
-  const seconds=vacancy||g.guards.length<b.initialGuard?12:42
-  b.recruit=Math.min(1,b.recruit+bonus/seconds)
+  b.recruit=Math.min(1,b.recruit+bonus/12)
   if(b.recruit>=1&&Object.keys(cost).every(k=>v[k]>=cost[k])&&arrive(s,t,g,spawn,null,vacancy)){
    for(const k in cost)v[k]-=cost[k]
-   b.recruit=0
+   b.recruit=0;b.vacancies--
   }
  }else if(g.guards.length>=g.limit)b.recruit=0
  t.pop=g.guards.length+g.citizens.length
@@ -307,7 +313,7 @@ export function boroughPanel(s,t){
  const b=t?.borough
  if(!b||t.dead)return null
  const g=census(s,t),population=g.citizens.length,merchants=g.jobs.gold
- return {population,capacity:g.capacity,workers:population-merchants,merchants,guards:g.guards.length,limit:g.limit,
+ return {...watchReport(s,t),population,capacity:g.capacity,workers:population-merchants,merchants,guards:g.guards.length,limit:g.limit,
   loyalty:Math.round(b.loyalty),tax:g.tax*(g.threat?.25:1),growth:Math.floor(b.growth),demand:g.demand*(s.w.winter?1.2:1),
   production:{...b.production},net:{...b.net},goods:b.goods,trade:b.trade,
   jobs:keys.map(k=>({name:work[k].name,workers:g.jobs[k],yield:k,goods:b.production[k]}))}

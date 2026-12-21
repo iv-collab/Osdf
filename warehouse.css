@@ -132,3 +132,14 @@ body.musicDragging::after{content:"Drop one MP3 to set the soundtrack";display:g
  .fieldFilm{height:calc(100dvh - 105px)}
 }
 @media(max-width:425px){html.phone .utilities{gap:4px}html.phone .utilities .round{width:39px;height:39px}}
+
+/* The same mixer is available before a match and in the pause menu. */
+.mixLevels{padding:.32em 0;border-bottom:1px solid #dfbf7438}
+.mixLine{display:grid;grid-template-columns:7em minmax(0,1fr) 3.2em;align-items:center;gap:.55em;min-height:2em}
+.mixLine input[type=range]{width:100%;height:1.75em;margin:0;padding:0;border:0;background:transparent;accent-color:#e4bb70;cursor:pointer;touch-action:pan-y}
+.mixLine output{text-align:right;font-size:.95em;font-variant-numeric:tabular-nums;color:#ffefcd}
+.trackMix #testEffects{margin-right:auto}
+html.phone .mixLine input[type=range]{height:36px}
+@media(max-width:440px){
+ .mixLine{grid-template-columns:6.7em minmax(0,1fr) 2.8em;gap:.35em}
+}
