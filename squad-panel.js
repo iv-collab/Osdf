@@ -1,3 +1,5 @@
+import {armySelection} from './group-training.js'
+import {pointsLeft} from './talents.js'
 import {items} from './world.js'
 import {canPack,bagSize} from './treasure.js'
 import {ico,button,esc} from './ui.js'
@@ -75,7 +77,7 @@ export function refreshAttack(s,group,drawer){
  if(!previous)guide.scrollIntoView({block:'start',inline:'nearest'})
  attackViews.set(guide,{time:s.time,html})
 }
-export function squadPanel(s,group,pic){
+export function squadPanel(s,group,pic,feedback=''){
  const names=new Set(group.map(u=>u.def)),packs=group.filter(canPack)
  const free=packs.reduce((tot,u)=>tot+Math.max(0,bagSize(u)-(u.bag?.length||0)),0)
  const injured=group.filter(u=>u.hp<u.max||u.sick>s.time||u.exposure).length
@@ -91,13 +93,22 @@ export function squadPanel(s,group,pic){
   return `<button type="button" class="sqAction" data-act="${kind}" ${n?'':'disabled'}>
     ${ico(icon)}<span><b>${name}</b><small>${n?hint:missingRole[kind]}</small></span><i aria-label="${n} eligible">${n||'–'}</i></button>`
  }).join('')
+ const army=armySelection(s,s.players[0]),everyone=new Set(group)
+ const full=army.length===everyone.size&&army.every(u=>everyone.has(u))
+ const enabled=packs.filter(u=>u.autoEquip).length,points=packs.reduce((n,u)=>n+pointsLeft(u),0)
+ const training=packs.length?`<div class="sqPrep">
+   <button type="button" data-act="trainGroup">${ico('star')}<span>Upgrade skills<small>${points} points available</small></span></button>
+   <button type="button" data-act="fitGroup">${ico('shield')}<span>Auto-fit all<small>${packs.length} field bag${packs.length===1?'':'s'}</small></span></button>
+   <button type="button" data-act="lootGroup" aria-pressed="${enabled===packs.length?true:enabled?'mixed':false}"><i></i><span>Auto on loot<small>${enabled} of ${packs.length} on</small></span></button>
+  </div><div class="sqFeedback" role="status">${feedback?esc(feedback):'Each unit uses its own skill points and gear.'}</div>`:''
  const title=half?'Unit orders':'Group orders'
  return `<section class="sqContent">
  <header><span>${ico('banner')}</span><div><h2>${title}</h2><p>${group.length} selected &nbsp; · &nbsp; ${injured} wounded &nbsp; · &nbsp; ${free} free bag slots</p></div>
  ${button('cancel',ico('close'),'sqExit','Close orders')}</header>
  <main>
- <div class="sqHeading"><b>Company</b>${names.size>1?'<span>Choose a type to narrow your selection</span>':''}</div>
+ <div class="sqHeading"><b>Company</b><button type="button" class="sqAll" data-act="allArmy" title="Include wall defenders · Ctrl + A" ${full||!army.length?'disabled':''}>${ico('battle')}${full?'Entire army':'Select entire army'} · ${army.length}</button></div>
  <nav>${groupChips}</nav>
+ ${training}
  <div class="sqHeading"><b>Commands</b><span>Count shows eligible units</span></div>
  <div class="sqGrid">${orders}</div>
  ${attackGuide(s,group)}

@@ -1,3 +1,4 @@
+import {royalModel} from './glory.js'
 import {vents} from './caldera.js'
 import {relicLayer,relicLight,omenLight} from './relic-canvas.js'
 import {dress,outfitKey} from './worn.js'
@@ -567,13 +568,13 @@ function sprite(s,v,cam,time,prefs){
  const gatePhase=gate?round((v.open||0)*6):0,damage=fort?floor(3*(1-v.hp/v.max)):0;
  const pose=imperial?imperial+(floor(time*3.3)%5)+s.w.winter:raider||hull?[action,frame,guard,fury].join(':'):north?'camp'+s.w.winter:fort?['fort',span,gatePhase,damage,s.w.winter].join(':'):
   mill?'mill'+frame:works?'steam'+frame:trot?'trot'+frame:moving&&howitzer?'wheel'+frame:moving&&frame%2&&!item.ship?'leg'+frame:working||climb||watch?action+frame:'rest';
- const key=bridge?['bridge',s.map.biome,s.map.seed,s.map.size,v.id,angle,tilt].join('/'): [v.def,v.viking,v.norse,v.attachment,v.stones,v.onboard,v.gunners,v.spears,!!v.keep,v.townKeep,v.timber,v.townScale,v.plot,v.vineyard,v.era,p.nation,p.color,v.gear,outfitKey(v),v.gem||'',v.female,v.livery,item===main&&p.court?.crown,v.riding,angle,tilt,pose,!unit&&s.w.winter,round(cam.angle*sectors/tau)].join('/');
+ const key=bridge?['bridge',s.map.biome,s.map.seed,s.map.size,v.id,angle,tilt].join('/'): [v.def,v.viking,v.norse,v.attachment,v.stones,v.onboard,v.gunners,v.spears,!!v.keep,v.townKeep,v.timber,v.townScale,v.plot,v.vineyard,v.era,p.nation,p.color,v.gear,outfitKey(v),v.gem||'',v.female,v.royalStyle,v.livery,item===main&&p.court?.crown,v.riding,angle,tilt,pose,!unit&&s.w.winter,round(cam.angle*sectors/tau)].join('/');
  let pic=assets.get(key);
  if(pic){
   if(assets.size>150||memory>11000000){assets.delete(key);assets.set(key,pic)}
   return pic;
  }
- const root=bridge?v.model:hull?vikingShip(v.livery||p.color,v.onboard,v.viking,v.gunners,v.spears):custom?modelFor(item,v.livery||p.color,false):unit?character(item,v.era,p.nation,v.livery||p.color,v.gear,v.gem,v.female,trot||raider?0:undefined,raider?v.viking:undefined):
+ const root=bridge?v.model:hull?vikingShip(v.livery||p.color,v.onboard,v.viking,v.gunners,v.spears):custom?modelFor(item,v.livery||p.color,false):unit?character(royalModel(item,v),v.era,p.nation,v.livery||p.color,v.gear,v.gem,v.female,trot||raider?0:undefined,raider?v.viking:undefined):
   fort?fortAsset(item,v.era,p.nation,p.color,span):building(item,v.era,p.nation,p.color,item===main?p.court?.crown?2:1:0,style?'viking-'+style:districtStyle(v,item)||imperial,v.attachment,v.stones);
  if(unit)dress(root,v)
  if(!unit&&!bridge&&!fort){

@@ -1,6 +1,8 @@
 import {badge,esc} from './ui.js'
 import {portrait} from './court.js'
-import {faces,faceOf,title,defaultFace} from './realm.js'
+import {faces,faceOf,title,defaultFace,isLady} from './realm.js'
+import {royalStills} from './royal-stills.js'
+import {obsidianStills} from './obsidian-stills.js'
 import {nations} from './world.js'
 
 // The editor stores only values from these tables, numbers and six-digit colours.
@@ -115,6 +117,18 @@ const engravings={
  pen:'M3 21l5-1L21 7l-4-4L4 16ZM13 7l4 4'
 }
 const lineIcon=k=>'<svg aria-hidden="true" class="hrIcon" viewBox="0 0 24 24"><path d="'+engravings[k]+'"/></svg>'
+const styles=[
+ ['random','Random','Choose a royal style when the battle begins'],
+ ['crown','Crown','Wear a jeweled crown and bright armour'],
+ ['obsidian','Obsidian','Wear a crested helmet and dark armour']
+]
+const royalStyle=value=>styles.some(([key])=>key===value)?value:'random'
+function stylePicker(){
+ return '<div class="hrRegalia" role="group" aria-labelledby="hrStyleTitle"><h3 id="hrStyleTitle">Royal style</h3><div>'+
+  styles.map(([key,label,description])=>'<button type="button" class="hrStyle" data-hr="style-'+key+'" title="'+description+'"><i>'+
+   (key==='random'?lineIcon('random'):'<img alt="" data-part="'+key+'">')+'</i><span>'+label+'</span></button>').join('')+
+  '</div></div>'
+}
 const btn=(action,body,label='',cls='')=>'<button type="button" class="'+cls+'" data-hr="'+action+'"'+(label?' aria-label="'+esc(label)+'" title="'+esc(label)+'"':'')+'>'+body+'</button>'
 function mini(i){
  const path=shapes[0][1],id='hr'+(++serial)
@@ -128,7 +142,7 @@ export function openHeraldry(veil,cfg,confirm,cancel){
  const nation=nations.includes(cfg.nation)?cfg.nation:nations[0],royal=cfg.realm==='kingdom'
  let f=faceOf(cfg)
  if(!Number.isInteger(f)||!faces[f])f=defaultFace(nation)
- const draft={face:f,ruler:safeName(cfg.ruler)||faces[f],arms:normalize(cfg.arms,nation)}
+ const draft={face:f,ruler:safeName(cfg.ruler)||faces[f],arms:normalize(cfg.arms,nation),royalStyle:royalStyle(cfg.royalStyle)}
  const a=draft.arms,oldFocus=document.activeElement
  const el=document.createElement('section')
  el.className='hrStudio';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true')
@@ -141,7 +155,7 @@ export function openHeraldry(veil,cfg,confirm,cancel){
  '<header class="hrHead"><span></span><h1>Create your ruler</h1><span></span></header>'+
  '<div class="hrMain">'+
  '<section class="hrBio"><label class="hrLabel" for="lordName">Ruler name</label><div class="hrName"><input id="lordName" type="text" autocomplete="off" spellcheck="false" maxlength="20" value="'+esc(draft.ruler)+'">'+lineIcon('pen')+'</div>'+
- '<div class="hrHero"><div data-part="face"></div>'+frame+'</div>'+
+ stylePicker()+'<div class="hrHero"><div data-part="face"></div>'+frame+'</div>'+
  '<div class="hrRow"><h3>Portrait</h3><span data-part="number"></span></div>'+
  '<div class="hrGallery">'+faces.map((n,i)=>btn('face-'+i,portrait(i),n,'hrPick')).join('')+'</div></section>'+
  '<section class="hrCenter"><div class="hrCore">'+regalia+'<h2 data-part="identity"></h2><div class="hrCountry">'+esc(nation)+'</div></div>'+
@@ -168,9 +182,16 @@ export function openHeraldry(veil,cfg,confirm,cancel){
   part('size').value=a.scale+'%'
   find('#hrSize').style.setProperty('--hr-progress',((a.scale-50)/90*100)+'%')
  }
+ let previewFace
  function sync(){
   rename()
   part('face').innerHTML=portrait(draft.face)
+  const lady=isLady(draft.face)
+  if(lady!==previewFace){
+   previewFace=lady
+   part('crown').src=lady?royalStills.queen:royalStills.king
+   part('obsidian').src=lady?obsidianStills.obsidianQueen:obsidianStills.obsidianKing
+  }
   part('number').textContent=(draft.face+1)+' / '+faces.length
   shape.textContent=shapes[a.shape][0]+' shield'
   part('division').textContent=fields[a.division]
@@ -183,7 +204,7 @@ export function openHeraldry(veil,cfg,confirm,cancel){
    const [key,v,i]=b.dataset.hr.split('-')
    if(key==='more'||key==='less'){b.disabled=key==='more'?a.repeat>=6:a.repeat<=1;continue}
    if(v==null)continue
-   const on=key==='face'?draft.face===+v:key==='dye'?a[v]===swatches[i][1]:a[key]===+v
+   const on=key==='style'?draft.royalStyle===v:key==='face'?draft.face===+v:key==='dye'?a[v]===swatches[i][1]:a[key]===+v
    b.setAttribute('aria-pressed',String(on))
   }
   for(const c of colors){
@@ -207,7 +228,7 @@ export function openHeraldry(veil,cfg,confirm,cancel){
   el.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)
  }
  function done(){
-  confirm({face:draft.face,ruler:safeName(draft.ruler)||faces[draft.face],arms:normalize(a,nation)})
+  confirm({face:draft.face,ruler:safeName(draft.ruler)||faces[draft.face],arms:normalize(a,nation),royalStyle:draft.royalStyle})
  }
  el.addEventListener('input',e=>{
   let t=e.target
@@ -222,6 +243,7 @@ export function openHeraldry(veil,cfg,confirm,cancel){
   if(key==='cancel')return cancel()
   if(key==='confirm')return done()
   if(key==='export')return save()
+  if(key==='style')draft.royalStyle=royalStyle(n)
   if(key==='face'){
    if(!draft.ruler.trim()||draft.ruler.trim()===faces[draft.face])draft.ruler=faces[+n]
    draft.face=+n

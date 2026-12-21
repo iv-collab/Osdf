@@ -1,3 +1,5 @@
+import {obsidianStills} from './obsidian-stills.js'
+import {royalModel,royalPlateId} from './glory.js'
 import {royalStills} from './royal-stills.js'
 import {sovereign} from './realm.js'
 import * as T from 'three'
@@ -12,7 +14,7 @@ import {vikingShip,isNorthShip} from './vikingShip.js'
 import {north,traits,galleryOrder} from './raven.js'
 import {cityArt} from './city-stills.js'
 import {byzantineArt} from './byzantine-stills.js'
-const stills={...baseArt,...royalStills,...ravenArt,...cityArt,...byzantineArt}
+const stills={...baseArt,...royalStills,...obsidianStills,...ravenArt,...cityArt,...byzantineArt}
 import {animal} from './wildlife.js'
 import {fish} from './shoals.js'
 import {ico} from './ui.js'
@@ -45,9 +47,9 @@ export const plates=[
  ['hall','Hall of Glory',B[65],2,'Military landmark','Recruit Dorian for 4,500 gold, recall fallen heroes or train elite troops. The hall also earns 0.5 influence per second.'],
  ['port','Harbour',B[30],2,'River trade','Place a dock beside the river to launch your fleet. Look for the galley’s moving oars and wind-filled sail.']
 ].map(([key,title,def,era,role,copy,levels=1],index)=>({key,title,def,era,role,copy,levels,index,unit:isUnit(def)}))
-for(const female of [false,true])plates.push({
- key:female?'queen':'king',female,royal:true,def:sovereign,era:4,levels:1,index:plates.length,unit:true,
- title:female?'Queen':'King',role:'Sovereign',facts:[['10–30%','Glory'],['12 m','Lion’s Call'],['6 s','Sun Aegis']],
+for(const royalStyle of ['crown','obsidian'])for(const female of [false,true])plates.push({
+ key:royalPlateId({royalStyle,female}),female,royal:true,def:royalModel(sovereign,{royal:true,royalStyle}),era:4,levels:1,index:plates.length,unit:true,
+ title:(royalStyle==='obsidian'?'Obsidian ':'')+(female?'Queen':'King'),role:'Sovereign',facts:[['10–30%','Glory'],['12 m','Lion’s Call'],['6 s','Sun Aegis']],
  copy:'A living monarch strengthens the whole realm. Lion’s Call heals nearby soldiers and quickens their march. Sun Aegis shields all your units from strikes.'
 })
 for(const entry of wildlifePlates)plates.push({...entry,def:entry.key,wild:true,index:plates.length,levels:1,unit:false})
@@ -98,7 +100,7 @@ export function studio(canvas,capture=false){
  let graze=0,previous=0
  let m,p,az,el,zoom=1,aim=new T.Vector3(),size=1,span=1,pan=0,w=1,h=1
  function reset(){
-  az=({sheep:-.87,deer:-1.06,fish:-1.235,veteran:-.28,ranger:-.38,spartan:-.28,dorian:-.36,king:-.32,queen:-.32,guardelite:.17,riderelite:-.87,knight:.86})[p.key]??(p.viking&&p.unit?(p.viking==='bow'?-.53:-.29):p.unit?-.16:.72)
+  az=({sheep:-.87,deer:-1.06,fish:-1.235,veteran:-.28,ranger:-.38,spartan:-.28,dorian:-.36,king:-.32,queen:-.32,obsidianKing:-.315,obsidianQueen:.277,guardelite:.17,riderelite:-.87,knight:.86})[p.key]??(p.viking&&p.unit?(p.viking==='bow'?-.53:-.29):p.unit?-.16:.72)
   if(p.ship)az=-.898
   if(p.imperial)az=p.key==='barracks'?.41:.52
   if(p.civic)az=p.unit?(p.civic==='arbalist'?-.603:-.49):.532

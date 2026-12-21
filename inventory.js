@@ -1,3 +1,4 @@
+import {fitSelection} from './group-training.js'
 import {isStone,stoneWait,stones,awaken,activeStone} from './stones.js'
 import {ages,immortal} from './lifespan.js'
 import {royalGlory} from './glory.js'
@@ -125,7 +126,7 @@ export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,
   const pending=u.tradeOrder
   const pendingItem=pending?.mode==='buy'?wares[pending.id]:wares[locate(p,u,pending?.id)?.item?.key]
   find('.ho-tools').innerHTML=(pending?'<div class="ho-route">En route · '+(pending.mode==='sell'?'Sell ':'Buy ')+(pendingItem?.name||'item')+action('stopTrade','Cancel trip')+'</div>':'')+
-    (tab==='bag'?'<div class="ho-fit">'+action('autoFit',ico('shield')+'Auto-equip now','main')+'<button type="button" class="ho-op" aria-pressed="'+!!u.autoEquip+'" data-loot="autoLoot"><i></i>Auto on loot</button>'+action('offers','Shop')+'</div>':
+    (tab==='bag'?fitTools()+action('autoFit',(units.length>1?'Fit this unit':ico('shield')+'Auto-equip now'),units.length>1?'':'main')+'<button type="button" class="ho-op" aria-pressed="'+!!u.autoEquip+'" data-loot="autoLoot"><i></i>'+(units.length>1?'Auto for this unit':'Auto on loot')+'</button>'+action('offers','Shop')+'</div>':
     tab==='trade'?'<div class="ho-shelves">'+categories.map((k,i)=>'<button type="button" data-category="'+i+'" aria-pressed="'+(i===category)+'">'+k+'</button>').join('')+'</div>':'')
   find('.ho-title').innerHTML=art(tab==='trade'?'scales':tab)+'<h2>'+head+'</h2><span>'+a.length+(tab==='trade'?' offers':' / '+size)+'</span>'+(tab!=='trade'?action('sort','Sort'):'')+'<div class="ho-purse">'+find('.ho-banner .ho-purse').innerHTML+'</div>'
   const grid=find('.ho-grid'),y=grid.scrollTop
@@ -133,6 +134,12 @@ export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,
   grid.scrollTop=y
   find('.ho-detail').innerHTML=details()
   find('.ho-note').innerHTML=notice?'<strong class="'+(err?'warn':'')+'">'+esc(notice)+'</strong>':tab==='trade'&&wares[current()?.item?.key]?.permanent?'Treasury · '+Math.floor(p.stock.food)+' food · Payment at the shop':note
+ }
+ function fitTools(){
+  if(units.length===1)return '<div class="ho-fit">'
+  const enabled=units.filter(v=>v.autoEquip).length
+  return '<div class="ho-fit ho-team">'+action('fitGroup',ico('shield')+'Auto-fit all · '+units.length,'main')+
+    '<button type="button" class="ho-op" aria-pressed="'+(enabled===units.length?true:enabled?'mixed':false)+'" data-loot="lootGroup"><i></i>Auto on loot · '+enabled+'/'+units.length+'</button></div><div class="ho-fit ho-unit">'
  }
  function clear(){ask='';notice='';emptySlot='';err=false}
  function show(k){
@@ -149,7 +156,7 @@ export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,
   drawer.innerHTML=header()+nav()+'<section class="ho-content"></section>'
   const area=find('.ho-content')
   refresh()
-  if(tab==='skills'){dispose=mountTalents(area,s,p,u,refresh);return}
+  if(tab==='skills'){dispose=mountTalents(area,s,p,u,refresh,units);return}
   chosen=list()[0]?.id
   area.innerHTML='<div class="ho-layout"><div class="ho-person"><div class="ho-cap">Equipment</div><div class="ho-frame"><div class="ho-rack ho-left"></div>'+
     '<section class="ar-stage"><div class="ar-mist"></div><div class="ar-sparks">'+Array.from({length:19},(_,i)=>'<i style="left:'+(i*37%100)+'%;bottom:'+(i*19%89)+'%;animation-delay:-'+i*.67+'s"></i>').join('')+'</div><div class="ar-ring"></div><div class="ar-model" aria-label="Drag to turn the model"></div>'+
@@ -187,6 +194,11 @@ export function mountPacks(drawer,s,p,selection,pic,prefs,start,{workshop,stand,
   if(verb==='offers'){show('trade');return}
   if(verb==='stopTrade'){
    order(s,[u],null);notice='Trip cancelled · No payment made'
+  }
+  else if(verb==='fitGroup'||verb==='lootGroup'){
+   const result=fitSelection(s,p,units,verb==='lootGroup'?!units.every(v=>v.autoEquip):undefined)
+   notice=result.note
+   if(result.slots)stage.set(u,p)
   }
   else if(verb==='autoLoot'||verb==='autoFit'){
    if(verb==='autoLoot')u.autoEquip=!u.autoEquip

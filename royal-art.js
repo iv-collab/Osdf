@@ -5,7 +5,7 @@ const gilt=0xe0a44c,light=0xffd675,bronze=0xad743c,deep=0x61351b,ivory=0xfff6dc
 const navy=0x162745,wine=0x730d24,slate=0x384459,dark=0x1d1b25,steel=0x8797a6
 const sides=[-1,1],pi=Math.PI
 const shade=(c,f)=>new Color(c).multiplyScalar(f)
-const stone=k=>({Fire:0xe32b20,Ice:0x50cbee,Power:0xac64fc})[k.gem]||(k.north?0x159da7:k.east?0x239675:0xb51b3d)
+const stone=k=>({Fire:0xe32b20,Ice:0x50cbee,Power:0xac64fc})[k.gem]||(k.obsidian&&k.female?0xb070ed:k.north?0x159da7:k.east?0x239675:0xb51b3d)
 const rich=k=>k.east?0x144449:k.north?0x183853:k.female?0x4c193d:navy
 const stud=(b,c,x,y,z,r,d=1)=>b.egg(c,x,y,z,r,r,r*d,null,5)
 function gem(b,x,y,z,r,c){
@@ -76,6 +76,7 @@ export function royalHead(b,k){
   egg(0x643a2d,...pt(.015,1.457,.175),.012,.006,.007,null,7)
   rod(f?0x9f3a30:0x813b30,pt(0,1.431,.148),pt(.035,1.426,.143),.007,.003,7)
   rod(0x57251e,pt(0,1.425,.152),pt(.036,1.426,.143),.0015,.001,4)
+  if(k.obsidian)continue
   for(let i=0;i<5;i++){
    const a=.009*i
    const c=!f&&i===2?shade(tint,.54):i%2?shade(hair,1.53):hair
@@ -117,9 +118,10 @@ export function royalHead(b,k){
  }
  shell(skin,[[1.455,.01,.012,0,.166],[1.465,.022,.023,0,.166],[1.477,.016,.025,0,.161],[1.518,.012,.017,0,.147],[1.537,.012,.012,0,.141]],16)
  egg(f?0xb54841:0xc57959,0,1.42,.146,.057,.011,.014,null,11)
- if(!f)shell(hair,[[1.32,.031,.042,0,.113],[1.361,.087,.081,0,.087],[1.402,.121,.121,0,.034],[1.443,.121,.084,0,.02]],22,9,.04)
+ if(!f&&!k.obsidian)shell(hair,[[1.32,.031,.042,0,.113],[1.361,.087,.081,0,.087],[1.402,.121,.121,0,.034],[1.443,.121,.084,0,.02]],22,9,.04)
  b.finishAs(-1)
- coronet(b,k)
+ if(k.obsidian)corinthian(b,k)
+ else coronet(b,k)
 }
 function lion(b,x,y,z,r){
  const {egg,rod}=b
@@ -140,6 +142,7 @@ function lion(b,x,y,z,r){
  rod(gilt,p(0,-.4,.51),p(0,-.8,.29),r*.28,.004,7)
 }
 export function royalShoulder(b,k,s){
+ if(k.obsidian)return darkShoulder(b,k,s)
  const x=s*(k.mount?.349:.312)
  b.finishAs(1)
  for(let j=0;j<3;j++){
@@ -154,6 +157,14 @@ export function royalShoulder(b,k,s){
 export function royalCuff(b,k,s,elbow,hand){
  const v=t=>elbow.map((n,j)=>n+(hand[j]-n)*t)
  b.finishAs(1)
+ if(k.obsidian){
+  for(let i=0;i<4;i++){
+   const a=.12+.18*i,r=.109-.007*i
+   b.rod(i%2?graphite:k.metal,v(a),v(a+.21),r,r-.009,16)
+   b.rod(i===3?gilt:brass,v(a+.181),v(a+.209),r-.005,r-.007,16)
+  }
+  b.finishAs(-1);return
+ }
  b.rod(gilt,v(.24),v(.81),.103,.084,12)
  b.rod(slate,v(.34),v(.74),.101,.092,12)
  for(const t of [.27,.77])b.rod(light,v(t),v(t+.04),.11-t*.02,.112-t*.02,12)
@@ -163,6 +174,7 @@ export function royalCuff(b,k,s,elbow,hand){
  b.finishAs(-1)
 }
 export function royalPlate(b,k){
+ if(k.obsidian)return obsidianPlate(b,k)
  const {shell,rod,egg,panel,tube}=b
  const base=rich(k),ruby=stone(k)
  b.finishAs(1)
@@ -245,6 +257,7 @@ export function royalPlate(b,k){
  b.finishAs(-1)
 }
 export function royalBlade(b,k,x,y,z){
+ if(k.obsidian)return gladius(b,k,x,y,z)
  const {rod,panel}=b
  const at=(w,t,v=0)=>[x+w-.293*t,y+t,z+.198*t+v]
  rod(dark,at(0,-.17),at(0,.14),.031,.028,9)
@@ -265,5 +278,260 @@ export function royalBlade(b,k,x,y,z){
  gem(b,...at(0,.134,.034),.082,stone(k))
  stud(b,gilt,...at(0,-.174),.093)
  gem(b,...at(0,-.174,.043),.047,stone(k))
+ b.finishAs(-1)
+}
+
+// Obsidian regalia. Forged ridges use the same metal atlas as the other
+// armour. The cheek-guards are open around the actual face and eyes.
+const graphite=0x20232b,jet=0x101118,brass=0xb48245,silver=0x91a0b2
+function corinthian(b,k){
+ const {rod,egg,panel,shell}=b
+ b.finishAs(1)
+ shell(k.metal,[[1.54,.157,.169,0,.009],[1.574,.168,.184,0,.009],[1.626,.166,.182,0,.01],[1.674,.143,.163,0,.002],[1.71,.104,.128,0,.002],[1.737,.046,.069,0,.003],[1.74,.005,.005,0,.003]],40)
+ for(const s of sides){
+  // Arched brows and a rolled return that protects the nape.
+  const at=(a,h,r)=>[s*r*Math.sin(a),h,.009+r*1.092*Math.cos(a)]
+  for(let i=0;i<24;i++){
+   const a=i*pi/24,d=(i+1)*pi/24
+   const brow=t=>at(t,1.52+.033*Math.sin(t*2.7),.165)
+   const high=t=>at(t,1.562+.028*Math.sin(t*2.7),.172)
+   panel(graphite,[brow(a),brow(d),high(d),high(a)])
+   rod(i<6?gilt:brass,brow(a),brow(d),.004,.004,5)
+   rod(i<6?silver:0x565969,high(a),high(d),.003,.003,4)
+   if(i>=6){
+    const hem=t=>at(t,1.375+.028*Math.sin(t*1.4),.178)
+    panel(k.metal,[brow(a),brow(d),hem(d),hem(a)])
+    rod(brass,hem(a),hem(d),.004,.004,4)
+   }
+  }
+  const temple=[.116*s,1.549,.136]
+  const top=[.032*s,1.488,.187],chin=[.046*s,1.34,.174]
+  const outside=[.147*s,1.485,.09],rear=[.129*s,1.397,.127]
+  const mid=[.089*s,1.439,.173],fold=[.058*s,1.492,.176]
+  panel(graphite,[top,fold,mid,chin])
+  panel(0x3c404a,[fold,temple,mid])
+  panel(graphite,[temple,outside,rear,mid])
+  panel(k.metal,[rear,mid,chin])
+  panel(k.metal,[temple,outside,at(pi/4,1.395,.178)])
+  for(const [a,d] of [[temple,fold],[fold,top],[top,chin],[chin,rear]])rod(gilt,a,d,.004,.004,6)
+  rod(0x767c86,temple,mid,.004,.002,5)
+  rod(0x858591,mid,chin,.002,.003,5)
+  egg(brass,.164*s,1.519,.045,.02,.067,.067,[0,0,.3*s],12)
+  egg(graphite,.176*s,1.519,.045,.015,.05,.05,null,10)
+  stud(b,gilt,.184*s,1.519,.045,.021)
+  const foot=[.019*s,1.459,.205],bridge=[.014*s,1.534,.192]
+  panel(k.metal,[bridge,foot,[0,1.446,.215],[0,1.572,.201]])
+  rod(gilt,bridge,foot,.0035,.0035,6)
+  rod(silver,foot,[0,1.446,.215],.0025,.0025,5)
+  // Chevrons catch the light along the brow line.
+  rod(brass,[0,1.555,.203],[s*.093,1.61,.175],.006,.002,6)
+  rod(0x717887,[0,1.58,.2],[s*.077,1.63,.179],.004,.0015,5)
+ }
+ rod(silver,[0,1.448,.216],[0,1.582,.204],.002,.003,5)
+ if(k.female)for(const s of sides){
+  const pt=(h,t)=>[s*(.035+.05*t),1.607+.021*t+h,.197-.019*t]
+  for(let i=0;i<3;i++){
+   const t=i*.36
+   panel(gilt,[pt(0,t),pt(.026,t+.26),pt(.011,t+.32)])
+   stud(b,light,...pt(0,t+.21),.007)
+  }
+ }
+ gem(b,0,1.591,.198,k.female?.043:.026,stone(k))
+ // A crest rail follows the helmet. Horsehair flows up, fans across the
+ // rail, then drops to the shoulder blades in several overlapping layers.
+ const rail=(t,x,r)=>[x,1.56+r*Math.cos(t),-.015-r*Math.sin(t)]
+ for(let i=0;i<26;i++){
+  const a=-1.05+i*.1,d=a+.1
+  rod(jet,rail(a,0,.193),rail(d,0,.193),.046,.046,9)
+  for(const s of sides){
+   rod(brass,rail(a,s*.046,.19),rail(d,s*.046,.19),.006,.006,5)
+   if(i%4===0)stud(b,gilt,...rail(a,s*.047,.19),.018)
+  }
+ }
+ b.finishAs(0)
+ for(let i=0;i<61;i++){
+  const q=i/60,a=-1.13+q*2.72
+  const spread=.055+.012*Math.sin(i*1.76)
+  const lock=(u,s)=>[s*(.026+spread*u)*(.81+.19*Math.cos(a)),
+   1.56+(.208+(.274+.014*Math.sin(i*2.24))*u)*Math.cos(a+.215*u)-.122*u*u*q*q,
+   -.01-(.213+.244*u)*Math.sin(a+.215*u)-.108*u*u]
+  for(const s of sides){
+   const tone=[jet,0x15161e,0x1b1e29,0x090b0f,0x292c36][i%5]
+   const root=lock(0,s),mid=lock(.64,s),tip=lock(1,s)
+   rod(tone,root,mid,.021,.022,5)
+   rod(tone,mid,tip,.023,.004,5)
+   if(i%3===0)rod(0x424652,lock(.37,1.37*s),lock(.88,s*1.16),.004,.001,4)
+  }
+  if(i<60){
+   const m=lock(.79,0)
+   rod(jet,lock(0,0),m,.029,.052,6)
+   for(let j=-1;j<2;j++){
+    const u=j*.365+.063*Math.sin((3*j+1)*i)
+    rod(j%2?jet:0x151721,lock(.68,u),lock(1.015+.025*Math.cos(i*5+j*7.123),u),.024,.008,5)
+   }
+  }
+ }
+ if(k.female)for(const s of sides){
+  // Plaits drape over the cuirass, anchored below the neck joint.
+  b.use('body')
+  for(let i=0;i<8;i++){
+   const h=i/7,x=s*(.157+.027*Math.sin(h*pi)-.059*h*h)
+   const z=.032+.231*Math.sin(1.58*h)
+   egg(i%2?0x362623:0x231e21,x,1.43-h*.219,z,.057,.086,.061,[.14,0,.32*s*(i%2?1:-1)],8)
+   if(i===7){
+    b.tube(gilt,x,1.185,z,.023,.024,.021,12)
+    egg(jet,x,1.155,z,.042,.054,.047,null,7)
+   }
+  }
+  b.use('head')
+ }
+ if(!k.female){
+  b.finishAs(3)
+  shell(0x513a32,[[1.361,.02,.031,0,.096],[1.381,.068,.071,0,.069],[1.404,.091,.087,0,.05],[1.414,.08,.096,0,.037]],20)
+ }
+ b.finishAs(-1)
+}
+function darkShoulder(b,k,s){
+ b.finishAs(1)
+ for(let j=0;j<4;j++){
+  const y=1.118+.066*j,x=(.341-.018*j+(k.mount?.034:0))*s
+  const r=.124+.008*j
+  b.shell(j%2?k.metal:graphite,[[y,r,.152,x,.014],[y+.033,r,.152,x,.014],[y+.08,r*.82,.137,x-.017*s,.012],[y+.108,r*.48,.082,x-.033*s,.01],[y+.118,.006,.005,x-.039*s,.012]],24,9,.021)
+  b.shell(j===3?gilt:brass,[[y-.001,r+.004,.154,x,.014],[y+.007,r+.005,.159,x,.014]],24)
+  for(let n=0;n<3;n++)stud(b,brass,x+s*r*Math.sin(n*.56),y+.025,.016+.155*Math.cos(n*.56),.013)
+ }
+ b.finishAs(-1)
+}
+function obsidianPlate(b,k){
+ const {panel,shell,rod,egg,tube}=b
+ b.finishAs(1)
+ shell(graphite,[[.961,.211,.17],[1.029,.227,.162],[1.114,.242,.183],[1.188,.268,.209],[1.259,.293,.206],[1.309,.27,.198],[1.361,.206,.164]],36)
+ for(const s of sides){
+  // Relief on a continuous dark cuirass. Elliptical sections taper
+  // independently towards the sternum, ribs and the arm openings.
+  shell(k.metal,[[1.165,.043,.028,s*.091,.188],[1.178,.106,.049,s*.113,.175],[1.212,.139,.073,s*.129,.161],[1.259,.136,.075,s*.13,.159],[1.310,.113,.057,s*.127,.163],[1.333,.035,.021,s*.085,.15]],24)
+  for(let j=0;j<3;j++){
+   const y=1.144-.054*j,z=.181-j*.01,r=.078-.005*j
+   egg(j===1?0x2a2e36:k.metal,s*(r-.004),y,z,r*1.9,.069,.089,[.06,0,s*.081],14)
+   egg(graphite,s*(.168-j*.004),y-.014,z*.59,.1,.066,.094,[0,.2*s,.43*s],11)
+  }
+  rod(brass,[s*.203,1.006,.094],[s*.106,.977,.174],.006,.005,6)
+  rod(brass,[s*.106,.977,.174],[0,.971,.198],.005,.005,6)
+ }
+ tube(jet,0,.951,.003,.232,.228,.078,24,null,.798)
+ for(const y of [.916,.984])tube(brass,0,y,.003,.231,.233,.009,24,null,.8)
+ for(let i=-6;i<=6;i++){
+  const a=i*.243
+  stud(b,gilt,.232*Math.sin(a),.949,.01+.183*Math.cos(a),.024)
+ }
+ gem(b,0,.949,.205,.064,stone(k))
+ b.use('waist')
+ b.finishAs(0)
+ // The leather tabs split at the hips and follow the two thighs.
+ for(let i=0;i<22;i++){
+  const a=(i+.5)*pi/11,s=Math.sin(a)>0?1:-1
+  const rem=k.mount?.19:.336+.041*Math.cos(a)
+  const strip=(u,t)=>[(.213+.103*t)*Math.sin(a+u),.919-t*rem+.024*Math.abs(u/.14)*t,
+   (.17+.077*t)*Math.cos(a+u)+.007*t,t>.58?'leg'+s:null]
+  for(const d of sides){
+   const A=t=>strip(d*.13,t),B=t=>strip(d*.008,t)
+   panel(d<0?0x24212a:jet,[A(0),B(0),B(.91),A(.91)])
+   panel(brass,[A(.91),B(.91),B(.939),A(.939)])
+   panel(0x18161d,[A(.939),B(.939),B(1),A(1)])
+  }
+  stud(b,brass,.232*Math.sin(a),.89,.187*Math.cos(a),.019)
+ }
+ if(!k.mount)for(const s of sides){
+  b.use('shin'+s);b.finishAs(1)
+  const z=s<0?.052:-.052,x=s*.156
+  shell(graphite,[[.151,.074,.084,x,z],[.191,.086,.092,x,z],[.292,.093,.108,x,z],[.379,.105,.112,x,z]],16)
+  for(const t of sides){
+   panel(k.metal,[[x,.16,z+.09],[x+.062*t,.193,z+.058],[x+.085*t,.374,z+.079],[x,.413,z+.136]])
+   rod(brass,[x+.085*t,.374,z+.079],[x,.413,z+.136],.005,.005,5)
+  }
+  rod(0x5f6470,[x,.161,z+.091],[x,.411,z+.137],.005,.007,5)
+  tube(brass,x,.177,z,.089,.086,.009,16,null,1.06)
+ }
+ b.use('body')
+ b.finishAs(0)
+ egg(jet,0,1.344,-.065,.651,.194,.424,null,20)
+ for(const s of sides){
+  for(let j=0;j<4;j++){
+   const path=t=>[s*(.234-.169*t),1.324+j*.014+.026*t,.166-.016*j+.015*Math.sin(t*pi)]
+   for(let i=0;i<6;i++)rod(j%2?jet:graphite,path(i/6),path((i+1)/6),.023,.022,7)
+  }
+  b.finishAs(1)
+  lion(b,.216*s,1.319,.2,.08)
+  b.finishAs(0)
+ }
+ b.pivot('cape','body',0,1.322,-.14)
+ const h=k.mount?.568:1.198
+ b.pivot('train','cape',0,1.34-h*.78,-.391)
+ b.use('cape')
+ const drape=(x,t)=>[x*(.296+.19*t),1.37-h*t+.033*Math.cos(pi*x*3)*t*t+.14*x*x*t,
+  -.224-.32*h*t+.07*x*x+(.023+.027*t)*Math.cos(5*pi*x),t>=.74?'train':'cape']
+ for(let i=0;i<40;i++){
+  const a=i/20-1,e=a+.05
+  const strip=(u,v,c)=>panel(c,[drape(a,u),drape(e,u),drape(e,v),drape(a,v)])
+  const c=[0,39].includes(i)?k.color:shade(0x171922,.89+.36*Math.cos(i*.743))
+  strip(0,.36,c);strip(.36,.74,c);strip(.74,.933,c)
+  strip(.933,.965,k.color);strip(.965,.978,brass);strip(.978,1,jet)
+ }
+ b.finishAs(-1)
+}
+export function obsidianShield(b,k,x,y,z){
+ const {panel,rod}=b
+ b.finishAs(1)
+ const point=(u,v,h)=>[x+.092+.918*u+.396*h,y-.076+v,z+.918*h-.396*u]
+ const p=(a,r,h)=>point(r*Math.sin(a),r*Math.cos(a),h)
+ const rings=[[0,.166],[.051,.15],[.086,.118],[.094,.088],[.103,.088],[.109,.078],[.172,.068],[.271,.045],[.291,.042],[.298,.048],[.307,.049],[.317,.033],[.321,.01],[.318,-.011],[.301,-.023],[0,.008]]
+ const colors=[k.metal,0x353c47,graphite,gilt,brass,jet,graphite,jet,brass,k.metal,graphite,brass,jet,0x423629,0x292126]
+ for(let i=0;i<48;i++){
+  const a=i*pi/24,d=(i+1)*pi/24
+  for(let j=0;j<rings.length-1;j++){
+   const r=rings[j],f=rings[j+1]
+   panel(colors[j],[p(a,...r),p(a,...f),p(d,...f),p(d,...r)])
+  }
+  if(i%2===0)stud(b,gilt,...p(a,.303,.05),.014)
+  if(i%4===0)stud(b,brass,...p(a,.134,.076),.014)
+ }
+ for(const s of sides){
+  const at=(a,r,t=0)=>p(pi+s*a,r,.073-(r-.18)*.12+t)
+  for(let i=0;i<14;i++){
+   const a=.063+i*.192
+   rod(brass,at(a,.214),at(a+.194,.214),.004,.004,4)
+   for(const d of sides){
+    const base=at(a,.214),tip=at(a+.174,.214+d*.051)
+    const mid=at(a+.101,.214+d*.021,.009)
+    panel(d>0?gilt:brass,[base,at(a+.039,.214+d*.034),tip,mid])
+    panel(d>0?brass:light,[base,mid,tip,at(a+.119,.214+d*.011)])
+   }
+  }
+  rod(gilt,at(0,.224),at(.126,.193),.006,.005,5)
+  rod(0x392c22,point(.144*s,.116,-.024),point(.144*s,-.131,-.029),.025,.025,7)
+ }
+ b.finishAs(-1)
+}
+function gladius(b,k,x,y,z){
+ const {panel,rod,egg}=b
+ const at=(u,t,v=0)=>[x+u-.29*t,y+t,z+.193*t+v]
+ b.finishAs(1)
+ rod(jet,at(0,-.17),at(0,.127),.035,.035,11)
+ for(let j=0;j<9;j++)rod(brass,at(0,j*.029-.141),at(0,j*.029-.136),.036,.036,10)
+ egg(graphite,...at(0,-.151),.097,.099,.096,null,12)
+ egg(k.metal,...at(0,.113),.231,.085,.118,[0,0,.26],16)
+ rod(gilt,at(-.108,.104),at(.108,.151),.015,.015,8)
+ for(const s of sides)for(const d of sides){
+  const cut=(u,t)=>at(u*s*(t===.878?0:.064-.012*Math.sin(5.3*t)),t,.022*d*(1-u)*(t===.878?0:1))
+  const steps=[.131,.406,.696,.878]
+  for(let i=0;i<steps.length-1;i++){
+   const a=steps[i],e=steps[i+1]
+   panel(s===d?0x3e4655:graphite,[cut(0,a),cut(.813,a),cut(.813,e),cut(0,e)])
+   panel(s===d?0xb6c1d0:0x78818e,[cut(.813,a),cut(1,a),cut(1,e),cut(.813,e)])
+  }
+  panel(brass,[cut(.025,.182),cut(.314,.21),cut(.025,.343)])
+ }
+ gem(b,...at(0,.126,.055),.043,stone(k))
+ stud(b,gilt,...at(0,-.152,.046),.037)
  b.finishAs(-1)
 }

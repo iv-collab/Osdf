@@ -5,7 +5,7 @@ const assert=require('node:assert/strict')
 const path=require('node:path')
 const {outputFiles}=require('esbuild').buildSync({
  stdin:{resolveDir:path.resolve(__dirname,'..'),contents:[
-  'sim','world','glory','gear-bonus','smith','stock','treasure','combat','nav'
+  'sim','world','glory','gear-bonus','smith','stock','treasure','combat','nav','group-training','talents'
  ].map(name=>'export * from "./'+name+'.js"').join('\n')},
  bundle:true,platform:'node',format:'cjs',write:false
 })
@@ -607,4 +607,109 @@ test('Glory modifies hits across the map. Sun Aegis expires after 6 seconds and 
  close(hit(25,20,0),0)
  close(hit(25,20,6),raw)
  close(hit(25,20,150),0)
+})
+
+const {armySelection,trainSelection,fitSelection,pointsLeft,royalPlateId,royalModel}=mod.exports
+test('Whole army includes wall defenders and excludes civilians, hidden troops, rulers and enemies',()=>{
+ const {s,p,u}=fixture(reign)
+ const field=armySelection(s,p,false)
+ assert.ok(field.includes(u)&&field.some(v=>v.hero))
+ assert.ok(!field.some(v=>v.royal||items[v.def].civ||v.team!==p.id))
+ u.post=17
+ assert.ok(!armySelection(s,p,false).includes(u))
+ assert.ok(armySelection(s,p).includes(u))
+ for(const flag of ['embarked','hidden','dead']){
+  u[flag]=true
+  assert.ok(!armySelection(s,p).includes(u))
+  delete u[flag]
+ }
+ u.hp=0
+ assert.ok(!armySelection(s,p).includes(u))
+})
+test('Train all uses individual eligibility even when the first soldier has no points',()=>{
+ const {s,p}=fixture(reign)
+ const [a,b,c,dead,traitor]=armySelection(s,p).filter(canPack)
+ const stale={...b}
+ const group=[a,b,c,dead,traitor,stale,b]
+ dead.hp=0;traitor.team=1
+ a.packXP=b.packXP=c.packXP=0
+ a.talents={wall:2};b.talents={};c.talents={trail:1}
+ assert.deepEqual(trainSelection(s,p,group,'edge'),{total:3,eligible:2,upgraded:0})
+ assert.equal(pointsLeft(b),2)
+ assert.equal(trainSelection(s,p,group,'fury',true).upgraded,0)
+ assert.equal(trainSelection(s,p,group,'edge',true).upgraded,2)
+ assert.equal(trainSelection(s,p,group,'fury',true).upgraded,1)
+ assert.equal(b.focusSkill,'fury')
+ assert.equal(trainSelection(s,p,group,'edge',true).upgraded,0)
+ assert.equal(trainSelection(s,p,group,'invalid',true).upgraded,0)
+ for(const u of [a,dead,traitor,stale])assert.equal(u.talents?.edge,undefined)
+ const restored=fixture(saveData(s)).s.index.get(b.id)
+ assert.equal(restored.talents.edge,1)
+ assert.equal(restored.focusSkill,'fury')
+ assert.equal(pointsLeft(restored),0)
+})
+test('Auto-fit all respects each bag, reserved sales, stones, orders, stock and loot preferences',()=>{
+ const {s,p}=fixture(reign)
+ const [a,b,c,d]=armySelection(s,p).filter(canPack)
+ const vault=structuredClone(p.vault),stock=structuredClone(p.stock)
+ a.bag=[piece(s,'gladius'),mint(s,'helm'),mint(s,'immortal')]
+ b.bag=[mint(s,'shield'),piece(s,'pugio')]
+ a.worn={};b.worn={}
+ const reserved=b.bag[1]
+ b.tradeOrder={mode:'sell',sellId:reserved.id}
+ const possessions=[a,b,c,d].map(ids)
+ a.task='walk';b.task='visit';d.team=1
+ const group=[a,a,b,d]
+ const fitted=fitSelection(s,p,group)
+ assert.equal(fitted.total,2)
+ assert.equal(fitted.improved,2)
+ assert.equal(fitted.slots,3)
+ assert.equal(a.bag[0].key,'immortal')
+ assert.equal(b.bag[0],reserved)
+ assert.equal(a.task,'walk')
+ assert.equal(b.task,'visit')
+ assert.equal(fitSelection(s,p,group,true).slots,0)
+ assert.ok(a.autoEquip&&b.autoEquip&&!c.autoEquip&&!d.autoEquip)
+ assert.deepEqual([a,b,c,d].map(ids),possessions)
+ assert.deepEqual(p.stock,stock)
+ assert.deepEqual(p.vault,vault)
+ const saved=fixture(saveData(s)).s.index.get(a.id)
+ assert.equal(saved.autoEquip,true)
+ assert.equal(saved.worn.weapon.key,'gladius')
+ fitSelection(s,p,group,false)
+ assert.ok(!a.autoEquip&&!b.autoEquip)
+ assert.equal(a.worn.weapon.key,'gladius')
+})
+test('Royal armour is stable per reign, supports manual styles and never changes Glory or simulation rolls',()=>{
+ const {s,p}=fixture(reign)
+ const ruler=s.index.get(p.court.lord),glory=p.court.glory,seed=s.seed
+ const styles=new Set()
+ for(let n=0;n<100;n++){
+  s.cfg.seed=n
+  delete ruler.royalStyle
+  invest(s,p)
+  styles.add(ruler.royalStyle)
+ }
+ assert.deepEqual(styles,new Set(['obsidian','crown']))
+ for(const choice of styles){
+  s.cfg.royalStyle=choice
+  delete ruler.royalStyle
+  invest(s,p)
+  assert.equal(ruler.royalStyle,choice)
+  assert.equal(p.court.glory,glory)
+  assert.equal(s.seed,seed)
+  const def=items[ruler.def],model=royalModel(def,ruler)
+  assert.equal(model.royalStyle==='obsidian',choice==='obsidian')
+  assert.equal(def.royalStyle,undefined)
+  ruler.female=false
+  assert.equal(royalPlateId(ruler),choice==='obsidian'?'obsidianKing':'king')
+  ruler.female=true
+  assert.equal(royalPlateId(ruler),choice==='obsidian'?'obsidianQueen':'queen')
+  s.cfg.royalStyle='random'
+  assert.equal(fixture(saveData(s)).s.index.get(ruler.id).royalStyle,choice)
+ }
+ s.cfg.royalStyle='obsidian'
+ ruler.hp=0
+ assert.ok(!sign(s,p,'heir'))
+ assert.equal(s.index.get(p.court.lord).royalStyle,'obsidian')
 })

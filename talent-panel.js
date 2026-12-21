@@ -1,6 +1,7 @@
 import {paths,skills,pointsLeft,pointsSpent,skillRank,learnReason,learn,refundReason,refund,resetTalents,assignSkill,equippedSkill} from './talents.js'
 import {packLevel} from './treasure.js'
 import {art} from './treasure-art.js'
+import {trainSelection} from './group-training.js'
 
 const labels={
  attack:'attack',speed:'speed',gather:'gathering',armor:'armour',
@@ -55,7 +56,7 @@ function branch(u,path,selected){
 function action(key,text,disabled=false,tip=''){
  return '<button type="button" data-train="'+key+'"'+(disabled?' disabled':'')+(tip?' title="'+tip+'"':'')+'>'+text+'</button>'
 }
-function details(u,n,s){
+function details(u,n,s,group,trained){
  const r=skillRank(u,n.id),path=paths[n.branch]
  const why=learnReason(u,n.id),blocked=refundReason(u,n.id),assigned=equippedSkill(u)===n.id
  const ready=Math.max(0,Math.ceil((u.skillReady||0)-s.time))
@@ -64,15 +65,21 @@ function details(u,n,s){
  const hint=active?(r?(assigned?'Press F6 or tap '+n.name+' in battle.':'Assign to replace your current skill.'):'Assign one active skill at a time.'):
   n.type==='Mastery'?'Choose one mastery across all three paths.':n.type==='Upgrade'?'Only while '+skills[path.active].name+' is active.':'Always applies once learned.'
  const note=why&&r<n.max?why:r&&blocked?blocked:hint
- const first=active&&r?action('assign',assigned?'Assigned':'Assign skill',assigned):
-   action('learn',r===n.max?'Fully learned':r?'Rank up · 1 pt':'Learn · 1 pt',!!why,why)
+ const first=active&&r?action('assign',assigned?'Assigned':group?'Assign':'Assign skill',assigned):
+   action('learn',r===n.max?(group?'Max rank':'Fully learned'):(r?'Rank up':'Learn')+(group?'':' · 1 pt'),!!why,why)
+ const roster=group?'<div class="tl-roster" role="status">'+
+   (trained===null?'1 pt each':'<strong>'+trained+' trained</strong>')+
+   ' · '+group.eligible+'/'+group.total+' eligible</div>':''
+ const trainAll=group?action('all','Train all',!group.eligible,
+   'Spend 1 point per eligible unit for one rank of '+n.name):''
  return '<div class="tl-tip" style="--path:'+path.color+'">'+
    '<div class="tl-emblem" aria-hidden="true">'+halo+art(n.icon)+'</div>'+
    '<div class="tl-id"><div class="tl-kind">'+top+' · '+r+'/'+n.max+'</div><h3>'+n.name+'</h3></div>'+
    '<div class="tl-facts"><p>'+effect(n,r||1)+'</p>'+
     (r&&r<n.max?'<span>Next rank &nbsp; '+effect(n,r+1)+'</span>':active?'<span>'+n.cooldown+'s cooldown'+(assigned&&ready?' · Ready in '+ready+'s':'')+'</span>':'')+
    '</div><div class="tl-reason" role="status">'+note+'</div>'+
-   '<div class="tl-act">'+first+action('refund','Refund',!!blocked,blocked||'Return one point')+'</div></div>'
+   '<div class="tl-act'+(group?' tl-party':'')+'">'+first+trainAll+
+    action('refund','Refund',!!blocked,blocked||'Return one point')+roster+'</div></div>'
 }
 function summary(u,confirm,selected){
  const assigned=skills[equippedSkill(u)]
@@ -86,15 +93,16 @@ function summary(u,confirm,selected){
       '<button class="tl-reset" data-train="confirm" type="button" aria-label="Reset skills" title="Refund all points"'+(!pointsSpent(u)?' disabled':'')+'>'+resetGlyph+'<span>Reset skills</span></button>')+
    '</div>'
 }
-export function mountTalents(container,s,p,u,changed){
+export function mountTalents(container,s,p,u,changed,units=[u]){
  const root=document.createElement('div')
  root.className='tl-tree'
  let selected=equippedSkill(u)||paths.find(path=>skillRank(u,path.id))?.id||'edge'
  let confirm=false
- function paint(){
+ function paint(trained=null){
    const scroll=root.querySelector('.tl-branches')?.scrollTop||0
+   const group=units.length>1?trainSelection(s,p,units,selected):null
    root.innerHTML=summary(u,confirm,selected)+'<div class="tl-body"><div class="tl-branches">'+
-     paths.map(path=>branch(u,path,selected)).join('')+'</div>'+details(u,skills[selected],s)+'</div>'
+     paths.map(path=>branch(u,path,selected)).join('')+'</div>'+details(u,skills[selected],s,group,trained)+'</div>'
    root.querySelector('.tl-branches').scrollTop=scroll
  }
  root.addEventListener('click',e=>{
@@ -103,15 +111,19 @@ export function mountTalents(container,s,p,u,changed){
    const {train,talent}=b.dataset
    const wasConfirm=confirm
    confirm=train==='confirm'
-   let update=false
+   let update=false,trained=null
    if(talent)selected=talent
    if(train==='learn')update=!learn(u,selected)
+   if(train==='all'){
+     trained=trainSelection(s,p,units,selected,true).upgraded
+     update=trained>0
+   }
    if(train==='refund')update=!refund(u,selected)
    if(train==='assign')update=!assignSkill(u,selected)
    if(wasConfirm&&train==='reset'){
      resetTalents(u);update=true
    }
-   paint()
+   paint(trained)
    if(!e.detail){
      const target=train==='confirm'?'[data-train=cancel]':'[aria-pressed=true]'
      root.querySelector(target)?.focus({preventScroll:true})

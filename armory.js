@@ -1,3 +1,4 @@
+import {royalModel} from './glory.js'
 import {royalGlory} from './glory.js'
 import {folkModel} from './folk-model.js'
 import {folkRole,folkKey} from './folk-profile.js'
@@ -114,7 +115,7 @@ function stand(host,options,pic,state){
  function release(){if(model){root?.remove(model);model.userData.dispose?.();model=null}}
  function set(u,p){
   release();unitDef=rideModel(items[u.def],u)
-  model=folkRole(u)?folkModel(u,p):!u.viking&&bespoke(unitDef)?modelFor(unitDef,u.livery||p.color,true):character(unitDef,u.era,p.nation,u.livery||p.color,u.gear,u.gem,u.female,undefined,u.viking)
+  model=folkRole(u)?folkModel(u,p):!u.viking&&bespoke(unitDef)?modelFor(unitDef,u.livery||p.color,true):character(royalModel(unitDef,u),u.era,p.nation,u.livery||p.color,u.gear,u.gem,u.female,undefined,u.viking)
   dress(model,u,true)
   model.userData.tick?.(frame,'idle',0)
   const box=new T.Box3().setFromObject(model),sz=box.getSize(new T.Vector3()),mid=box.getCenter(new T.Vector3())

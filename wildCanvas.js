@@ -1,3 +1,4 @@
+import {royalModel} from './glory.js'
 // Orthographic compatibility path. Poses are rasterised from the field models
 // once per view sector, then shared by all nearby animals of the same kind.
 import {animal} from './wildlife.js'
@@ -178,8 +179,8 @@ export function fishingSprite(s,v,f,time,draw){
  const p=s.players[v.team],yaw=sector(f.angle-v.angle,24),pitch=round(f.tilt*9)
  const {thrust,haul,hook}=castPose(catchPhase(v,time))
  const frame=round((haul+.67*hook-.36*thrust)*5)
- return cached(['angler',v.def,v.era,p.nation,v.livery||p.color,v.gear,v.gem,v.female,yaw,pitch,frame].join('/'),()=>{
-  const rig=character(items[v.def],v.era,p.nation,v.livery||p.color,v.gear,v.gem,v.female)
+ return cached(['angler',v.def,v.era,p.nation,v.livery||p.color,v.gear,v.gem,v.female,v.royalStyle,yaw,pitch,frame].join('/'),()=>{
+  const rig=character(royalModel(items[v.def],v),v.era,p.nation,v.livery||p.color,v.gear,v.gem,v.female)
   rig.userData.tick(.25,'idle',0)
   const hand=rig.getObjectByName('hand-1'),arm=rig.getObjectByName('arm-1')
   rig.getObjectByName('tool')?.scale.setScalar(.0001)

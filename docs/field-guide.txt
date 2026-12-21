@@ -31,6 +31,10 @@ The three powers share a 60-second cooldown. Choose one.
 
 Lead a kingdom
 --------------
+Open Ruler & arms before a match. Choose Crown for bright armour or
+Obsidian for a black crest, cloak and laurel shield. Random chooses a
+style for each ruler. The look persists in saves and leaves Glory unchanged.
+
 Choose Kingdom ruler in Match settings or claim the crown in Court.
 Each king or queen rolls 10–30% Glory once per reign. While the ruler
 lives, your troops and buildings deal that much more damage and take
@@ -95,6 +99,22 @@ Village watch     Armed villagers deal 15% more damage per rank.
 
 Give group orders
 -----------------
+Press F or tap Army for field troops. Press Ctrl + A or choose Orders →
+Select entire army to include wall defenders. On a phone you can also
+choose More → Entire army. Civilians, the ruler and
+embarked troops stay outside this selection. You can also pick a group.
+
+In Orders, choose Upgrade skills, select a skill and press Train all.
+Each eligible soldier gains one rank and spends one of their own points.
+Soldiers without the points, level or prerequisites stay as they are.
+Try Keen Edge, then Fury. Press F6 to use the group's assigned skills.
+
+Auto-fit all checks each selected unit's field bag for the best usable
+gear in every slot. It keeps previous equipment in the same bag and
+leaves potions, stones, pending sales and the shared vault untouched.
+Turn on Auto on loot for the group to repeat this after future pickups,
+purchases and level-ups. Use Bag to adjust a single unit.
+
 Drag a box around units. Hold Shift to add more. On a phone, tap the
 dashed square and drag a box. With a group selected, choose Orders or
 press Shift + X. The panel shows how many can follow each command.

@@ -232,3 +232,6 @@ html #drawer.armory.hoard .ar-ring{bottom:calc(2.45em + 2%);width:92%;opacity:.7
 @media(min-width:520px) and (max-width:680px) and (max-height:430px){
  .ho-shelves{grid-template-columns:repeat(6,1fr)}
 }
+.ho-team{margin-bottom:.32em}
+.ho-team [aria-pressed=mixed] i:before{left:.46em;background:#ffcd7d}
+.ho-unit .ho-op{font-size:.94em;min-height:2.1em}

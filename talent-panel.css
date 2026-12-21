@@ -198,3 +198,25 @@
  .tl-confirm button{padding:.47em}
  .tl-confirm strong{font-size:.91em}
 }
+/* Keep individual and group controls in the same row, even on a short screen. */
+.tl-act.tl-party{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:.45em;flex:none}
+.tl-party button{padding:.32em .1em;min-width:0;font-size:.95em}
+.tl-party button[data-train=all]{border-color:#a6b690;background:linear-gradient(#2c584d,#15342e);color:#e6f9dd}
+.tl-roster{grid-column:1/-1;grid-row:1;color:var(--gold);font-variant-numeric:tabular-nums}
+.tl-roster strong{color:#ade4be}
+@container skilltree (max-width:840px) or (max-height:430px){
+ .tl-act.tl-party{gap:.3em}
+ .tl-party button{font-size:.89em}
+}
+@container skilltree (max-height:355px){
+ .tl-tip:has(.tl-party){padding:.36em;gap:.27em}
+ .tl-tip:has(.tl-party) .tl-facts{padding:0;border:0}
+ .tl-tip:has(.tl-party) .tl-reason{min-height:1.2em}
+}
+@container skilltree (max-width:610px) and (min-height:354px) and (max-aspect-ratio:6/5) and (max-height:620px){
+ .tl-tree .tl-body:has(.tl-party){grid-template-rows:minmax(0,1fr) 191px}
+}
+@container skilltree (max-height:245px){
+ .tl-tip:has(.tl-party){padding:.2em;gap:.12em}
+ .tl-tip:has(.tl-party) .tl-facts,.tl-tip:has(.tl-party) .tl-reason{font-size:.92em}
+}

@@ -16,7 +16,7 @@ setMusicLevel(settings.music)
 import {openAtlas} from './atlas.js'
 import {rulerSetup} from './court.js'
 import {openHeraldry,shield} from './heraldry.js'
-let cfg={doctrine:'auto',vikingCount:'auto',volcanoCount:'auto',mapScale:1,defences:'citadel',realm:'city',front:'0',nation:'France',rival:'Random',foes:1,era:1,biome:'crag',level:1,mode:'conquest',seed:574,...JSON.parse(read('setup')||'{}')}
+let cfg={royalStyle:'random',doctrine:'auto',vikingCount:'auto',volcanoCount:'auto',mapScale:1,defences:'citadel',realm:'city',front:'0',nation:'France',rival:'Random',foes:1,era:1,biome:'crag',level:1,mode:'conquest',seed:574,...JSON.parse(read('setup')||'{}')}
 let screen=$('#screen'),veil=$('#veil'),toast=$('#toast'),tip=$('#tip'),sky=$('#sky'),position='home',overlay='',game=null,timer,cleanup=null,lastTip,save=read('save'),started=false
 let optionsBack=''
 const prefs=()=>write('prefs',JSON.stringify(settings))
@@ -121,6 +121,7 @@ function help(){
  ['The full panel','Choose Full to see objectives, resources and worker counts. Select the era seal to compare monuments and see their requirements. Open Battle statistics for the running totals.'],
  ['People and upgrades','Press <kbd>Shift + T</kbd> to customize your villagers and preview their work. Open Upgrades for eight trades. Their three ranks unlock in Eras I, II and IV.'],
  ['Group orders','Select units by dragging a box and press <kbd>Shift + X</kbd>. Open Attack guide for weapon reach, armour and counters. Attack an enemy to focus fire, or attack open ground to advance. Loot area covers a 16 m radius. Treat requires a medic and a wounded companion.'],
+ ['Equip and train your army','Press <kbd>Ctrl + A</kbd> or use Orders → Select entire army to include wall defenders. Select Upgrade skills, choose a skill, then Train all. Each eligible unit spends one point. Choose Auto-fit all for the best eligible gear in each bag. Auto on loot repeats the check as soldiers collect gear and level up.'],
  ['Recover fallen gear','Select a soldier or worker and right-click the fallen. Each unit carries its own bag. Workers bury the body once all items are collected. If a bag fills, send another unit for the rest.'],
  ['Equip and trade','Press <kbd>U</kbd> or choose Bag. Equip items at your level, trade for gold or salvage spare gear for Veil crystals. Upgrades cost crystals, gold and iron. Share items through the Vault. Each Storehouse adds 24 slots.'],
  ['Automatic gear','In Bag, choose Auto-equip now for the best eligible items you carry. Auto on loot repeats the check on pickups, purchases and level-ups. Heavier equipment slows movement and attacks. Use Trade to send the unit to the shop. You pay only on arrival.'],
@@ -135,7 +136,7 @@ function help(){
  ['City guards','Use Brace with the Watch Halberdier, Aim with the Guild Arbalist, Spur with the Tourney Lancer and Mend with the Banner Knight. Select a group to call several skills. Disperse troops before leaving the protection of a wall.'],
  ['Architecture','Byzantine courts are on by default for non-Viking realms. Choose Classic in Settings to switch back. Modernize your manor and barracks after advancing an era to see their new roofs, arcades and towers.'],
  ['Game navigation','Full restores the Heroes button and 3D Gallery shortcuts. Select Short in the upper right for compact controls. Press <kbd>Shift + N</kbd> to switch back. Settings remembers the choice for future battles.'],
- ['Choose your colors','Select a nation, then open <strong>Ruler &amp; arms</strong>. Choose a name and portrait, design a shield and confirm. Your colors appear on the battlefield.'],
+ ['Choose your colors','Select a nation, then open <strong>Ruler &amp; arms</strong>. Select Crown or Obsidian armour, or let Random choose a style for each ruler. Choose a name and portrait, design a shield and confirm. Your colors appear on the battlefield.'],
  ['Camera mode','Press <kbd>F8</kbd> or open Camera mode in the pause menu. In WebGL, this opens a perspective view of the valley. Select a unit first to follow it or a building to frame it. Scroll to zoom, drag to pan, or drag with the right button to orbit. Shift-scroll tilts toward the horizon. Press Space to freeze the action. Click or press F8 to return.'],
  ['Ride a warhorse','Select Aveline with <kbd>F2</kbd> and choose Mount or press <kbd>Shift + M</kbd>. She starts with a free horse. Within 8 m of a completed Stable, warriors can buy a horse for 60 food. Riding adds 10% attack. The gold bar tracks the horse’s 100 HP. Dismount to leave a horse that any warrior within 5 m can take for free. Loose horses roam 30–45 m in open country. A warrior whose horse falls keeps fighting on foot.'],
  ['Watch the volcano','Choose up to four volcanoes in Match settings. Volcanoes need at least a 3× map. Click the volcano clock or press <kbd>Shift + V</kbd> to locate a crater. Every 18 minutes (two years), lava burns troops and buildings for 18 seconds. Evacuate the ' + RADIUS + ' m ring when the clock turns orange.'],

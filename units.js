@@ -1,4 +1,4 @@
-import {royalHead,royalPlate,royalShoulder,royalCuff,royalBlade} from './royal-art.js'
+import {royalHead,royalPlate,royalShoulder,royalCuff,royalBlade,obsidianShield} from './royal-art.js'
 import {arbalistBow,civicKit,civicHead} from './cityGuard.js'
 import * as T from 'three';
 import {isVikingFigure,norseKit,norseHead,norseMantle,norseArms,norseMotion} from './vikingModels.js';
@@ -622,7 +622,7 @@ function outfit(b,k){
  for(const s of sides){
   const upper='leg'+s,f=s<0?.052:-.052;
   const hip=[s*.1,.811,f*.4],knee=[s*(mount?.439:.134),mount?.626:.448,mount?.224:f],foot=[s*(mount?.463:.157),mount?.321:.115,mount?.14:f];
-  const hose=roman?skin:civ?0x77583e:heavy?iron:dark;
+  const hose=k.obsidian?0x12131a:roman?skin:civ?0x77583e:heavy?iron:dark;
   pivot(upper,'waist',...hip);rod(hose,hip,knee,.102,.083,8);
   pivot('shin'+s,upper,...knee);
   egg(heavy?metal:hose,...knee,.178,.184,.174,null,7);
@@ -632,7 +632,7 @@ function outfit(b,k){
   b.shell(boot,[[y-.044,.071,.077,x,z+.003],[y+.033,.074,.08,x,z],[y+.067,.081,.083,x,z],[y+.103,.073,.079,x,z]],10);
   if(heavy){
    const h=knee[1],u=knee[0],v=knee[2];
-   b.shell(iron,[[h-.082,.087,.085,u,v],[h-.016,.111,.111,u,v+.012],[h+.047,.094,.1,u,v+.006]],12,5,.052);
+   b.shell(k.obsidian?0x141720:iron,[[h-.082,.087,.085,u,v],[h-.016,.111,.111,u,v+.012],[h+.047,.094,.1,u,v+.006]],12,5,.052);
    egg(metal,u,h,v+.088,.146,.126,.112,[-.12,0,0],9);
    for(const a of sides)egg(brass,u+.093*a,h-.01,v+.053,.031,.034,.034,null,5);
   }
@@ -645,10 +645,10 @@ function outfit(b,k){
   if(heavy&&!roman){
    // Flexible overlapping sabaton plates above the sole.
    const toe=(t,u)=>[x+(.09-.026*t*t)*Math.sin(u),y+.058-.084*t-.048*(1-Math.cos(u)),z-.006+t*(.226-.038*(1-Math.cos(u)))];
-   for(let j=0;j<4;j++)for(let k=-2;k<2;k++){
-    const a=k*.653,v=a+.653,t=j/4,f=t+.25;
-    b.panel(j%2?metal:steel,[toe(t,a),toe(t,v),toe(f,v),toe(f,a)]);
-    b.panel(j===3?brass:iron,[toe(f-.038,a),toe(f-.038,v),toe(f,v),toe(f,a)].map(([x,y,z])=>[x,y+.003,z]));
+   for(let j=0;j<4;j++)for(let u=-2;u<2;u++){
+    const a=u*.653,v=a+.653,t=j/4,f=t+.25;
+    b.panel(j%2||k.obsidian?metal:steel,[toe(t,a),toe(t,v),toe(f,v),toe(f,a)]);
+    b.panel(j===3?brass:k.obsidian?0x171820:iron,[toe(f-.038,a),toe(f-.038,v),toe(f,v),toe(f,a)].map(([x,y,z])=>[x,y+.003,z]));
    }
   }
   if(!mount){
@@ -671,14 +671,14 @@ function outfit(b,k){
   }
  }
  b.use('waist');
- const skirtTop=.955,skirtBottom=mount?.769:k.service?.716:k.viking==='volur'?.51:robe?.225:east||era===6?.479:.625;
- if(heavy&&!gun)b.finishAs(roman||east?4:7);
+ const skirtTop=.955,skirtBottom=mount?.769:k.obsidian?.661:k.service?.716:k.viking==='volur'?.51:robe?.225:east||era===6?.479:.625;
+ if(heavy&&!gun&&!k.obsidian)b.finishAs(roman||east?4:7);
  const skirtWidth=mount?.29:robe?.298:.246;
- b.shell(heavy&&!gun?(roman||east?brass:steel):cloth,[
+ b.shell(k.obsidian?0x12131b:heavy&&!gun?(roman||east?brass:steel):cloth,[
   [skirtBottom,skirtWidth,.76*skirtWidth],[skirtBottom+.035,skirtWidth*.988,.74*skirtWidth],
   [(skirtTop+skirtBottom)*.5,skirtWidth*.92,skirtWidth*.72],[skirtTop,.201,.151]],28,9,.033,!mount&&!robe);
  b.finishAs(6);
- b.shell(noble||heavy?gold:dark,[[skirtBottom-.002,skirtWidth+.006,.78*skirtWidth],[skirtBottom+.029,skirtWidth+.005,.776*skirtWidth]],28,9,.033,!mount&&!robe);
+ b.shell(k.obsidian?0x211c22:noble||heavy?gold:dark,[[skirtBottom-.002,skirtWidth+.006,.78*skirtWidth],[skirtBottom+.029,skirtWidth+.005,.776*skirtWidth]],28,9,.033,!mount&&!robe);
  b.finishAs(-1);
  if(livery){
   // Split skirt hangs from the waist, with each lower corner following a thigh.
@@ -799,7 +799,7 @@ function outfit(b,k){
  for(const d of sides)tube(hide,0,.951+d*.039,.002,.224,.224,.008,16,null,.759);
  box(brass,0,.953,.176,.093,.083,.045);box(boot,0,.953,.201,.064,.05,.011);
  box(gold,.015,.953,.208,.058,.011,.006);
- if(!mount&&!k.service&&!robe){
+ if(!mount&&!k.service&&!robe&&!k.obsidian){
   // Scabbard with chased locket and chape, and a leather coin purse.
   const x=.207,y=.898,z=.107;
   egg(hide,x,y-.033,z,.152,.173,.108,null,8);
@@ -1205,7 +1205,7 @@ function arms(b,k){
    rod(linen,sleeve(.616),sleeve(.716),.114,.105,9);
    rod(ivory,sleeve(.731),sleeve(.81),.106,.102,9);
   }
-  if(era<=4&&!civ&&!priest&&!healer&&!mount){
+  if(!k.obsidian&&era<=4&&!civ&&!priest&&!healer&&!mount){
    const sleeve=t=>shoulder.map((v,i)=>v+(elbow[i]-v)*t);
    rod(color,sleeve(.255),sleeve(.548),.126,.111,8);
    rod(noble?gold:ivory,sleeve(.548),sleeve(.648),.113,.104,8);
@@ -1257,7 +1257,9 @@ function arms(b,k){
  if(shield){
   pivot('buckler','hand1',...left);
   const face=lz+.115,scutum=roman&&!greek&&heavy;
-  if(k.medieval&&k.spear&&!mount&&!k.noble){
+  if(k.obsidian){
+   obsidianShield(b,k,lx,ly,face)
+  }else if(k.medieval&&k.spear&&!mount&&!k.noble){
    pavise(b,k,lx,ly,face);
   }else if(k.medieval||k.royal){
    heater(b,k,lx,ly,face);
@@ -1822,10 +1824,14 @@ export function character(item,era=1,nation='France',color='#b42829',gear=0,gem=
  const engine=/howitzer|ironclad|armoured cruiser/i.test(item.n);
  if(!engine&&(item.s==='ships'||item.s==='machines'||(item.s==='newunits'&&['wagon','cannon','fish','ship','flame'].includes(item.i))))return weatherVehicle(upgradeVehicle(vehicle(item,era,nation,color,phaseSeed),gear,gem),item.s==='machines'&&era<=4);
  female=Boolean(female&&(item.n==='Landed lord'||item.n==='Sovereign'));
- const key=[item.n,era,nation,color,gear,gem,female,item.rideOverride,viking].join('|');
+ const key=[item.n,era,nation,color,gear,gem,female,item.rideOverride,viking,item.royalStyle].join('|');
  if(!cache.has(key)){
   const b=sculpt(),k=kit(item,era,nation,color,gear,gem,female);
   if(k.royal){k.roman=false;k.metal=[0x56637b,0x899aa7,0xaabbd2,0xe6b459][gear]||steel}
+  if(k.royal&&item.royalStyle==='obsidian'){
+   k.obsidian=true;k.metal=[0x262934,0x2a2e3b,0x343a47,0x3c404b][gear]||0x252731
+   k.cloth=0x171820;k.dark=0x12141a;k.heavy=true
+  }
   if(item.civic)civicKit(k,item.civic)
   if(viking)norseKit(k,viking,item.rideOverride)
   if(engine)industrialVehicle(b,k,jewels[gem]);

@@ -14,6 +14,8 @@ For maximum visual detail on a capable computer, choose **Settings → Rendering
 
 ## Legends 2.9.0
 
+- **[Army orders](docs/army.jpg)** let you select the entire army with Ctrl + A, including wall defenders. Use [Upgrade skills → Train all](docs/training.jpg) to teach one rank to each eligible soldier. Auto-fit all equips gear from each unit’s own bag. Auto on loot keeps checking as they collect equipment.
+- **[Obsidian armour](docs/obsidian.jpg)** gives your ruler a black crest, lion clasps and a laurel shield. In [Ruler & arms](docs/royal-style.jpg), choose Obsidian, Crown or Random. The choice stays with the ruler on reload and leaves combat stats unchanged.
 - **[Immortal Stones](docs/Rimeward.jpg)** keep a soldier alive beyond two eras. Carry one in the unit’s bag. Activate Bloodfire for 35% more damage, Rimeward for 35% less damage taken, or Roseheart to heal 35% of maximum health. The first two effects last 12 seconds. All three share a 60-second cooldown.
 - **[Bag → Trade → Supplies](docs/bag.jpg)** lets you order a stone for 1,000 gold and 1,000 food. The buyer walks to the Exchange before paying. Explore relic sites to find a free stone. Combat and hazards can still kill the bearer.
 - **[Kings and queens](docs/king.jpg)** grant 10–30% Glory to damage and protection across the realm. Select your ruler to activate Lion’s Call or Sun Aegis.
@@ -74,7 +76,16 @@ same map. Your realm can still fall in Endless Mode.
 
 Select a group by dragging a box around your units. On a touch screen,
 tap the dashed square before dragging. Press G to select workers or F
-to select the army. Open Orders or press Shift + X.
+to select field troops. Open Orders or press Shift + X. Choose Select
+entire army or press Ctrl + A to include wall defenders. On a phone,
+you can also use More → Entire army. Picking defenders
+leaves them at their posts until you issue a movement order.
+
+In Upgrade skills, choose a skill and press Train all. Each eligible
+unit spends one point for one rank. To unlock Fury on fresh recruits,
+train Keen Edge first. Press F6 to activate the group's assigned skills.
+Auto-fit all checks each unit’s own bag. Turn on Auto on loot to repeat
+the check on pickups, purchases and level-ups.
 
 Choose Attack and point at a target. To recover equipment after a
 battle, choose Loot area and point at the ground near the fallen soldiers.
@@ -105,7 +116,7 @@ Select a worker, soldier or hero and use Shop or press F7. A new match starts wi
 ## Source guide
 
 - `main.js` starts the game. `world.js`, `data.json`, `sim.js` and `battle.js` define the world, rules, simulation and battle controls.
-- `treasure.js` defines personal equipment, dropped items and the vault. `worn.js` attaches equipment to the rigs. `talents.js` holds the skill rules.
+- `treasure.js` defines personal equipment, dropped items and the vault. `worn.js` attaches equipment to the rigs. `talents.js` holds the skill rules. `group-training.js` applies training and equipment orders to the selection.
 - `smith.js` handles equipment trading and crafting. `exchange.js` and `relic-view.js` show the shop and animated items. `elements.js` describes elemental combat effects.
 - `relic-plates.js` imports the PNG artwork from `plates/`. The standalone build embeds these images for offline play.
 - `vikings.js` schedules the raids and places the camps. `raven.js` shows the tribe reports. `caldera.js` controls eruptions.

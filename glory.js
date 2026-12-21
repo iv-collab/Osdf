@@ -1,7 +1,18 @@
+export const royalModel=(item,u)=>u?.royal&&u.royalStyle==='obsidian'?{...item,royalStyle:'obsidian'}:item
+export const royalPlateId=u=>u.royalStyle==='obsidian'?(u.female?'obsidianQueen':'obsidianKing'):(u.female?'queen':'king')
+
 // The map seed and the ruler's identity determine a reign. Loading an old
 // battle never advances the simulation's random stream or rerolls the crown.
 export function invest(s,p){
  const d=p.court
+ const ruler=s.index.get(d.lord)
+ if(ruler?.royal&&!['crown','obsidian'].includes(ruler.royalStyle)){
+  const choice=p.id===0?s.cfg.royalStyle:null
+  // Use a separate deterministic roll so a change of costume has no
+  // effect on Glory, loot or any simulation outcome.
+  const roll=Math.imul((s.cfg.seed|0)^Math.imul(d.lord,0x27d4eb2d),0x6c8e9cf5)
+  ruler.royalStyle=['crown','obsidian'].includes(choice)?choice:roll<0?'obsidian':'crown'
+ }
  if(!d.crown||d.lord==null||d.gloryLord===d.lord&&Number.isInteger(d.glory)&&d.glory>=10&&d.glory<=30)return
  let n=(s.cfg.seed|0)^Math.imul(d.lord,0x9e3779b1)^Math.imul(p.id+1,0x85ebca6b)
  n=Math.imul(n^(n>>>16),0x7feb352d)

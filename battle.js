@@ -1,8 +1,9 @@
+import {armySelection,fitSelection as fitBags} from './group-training.js'
 import {art as equipmentArt} from './treasure-art.js'
 import {awaken,activeStone,carriedStones,stones,stoneWait} from './stones.js'
 import {due} from './lifespan.js'
 import {markLegends} from './legend-ring.js'
-import {powers,invoke,powerWait,royalGlory} from './glory.js'
+import {royalPlateId,powers,invoke,powerWait,royalGlory} from './glory.js'
 import {openPeople} from './people.js'
 import {squadOrder} from './sim.js'
 import {readyFor,missingRole,hand} from './squad-orders.js'
@@ -430,12 +431,12 @@ export function battle(s,prefs,api){
  let actions='',title='',sub='',icon=realmPic(i,u?.era,u)
  if(!u){
  title='Command';icon=pic(main);sub=maps[s.cfg.biome]
- actions=cmd('base','keep','Manor','Train workers and scouts')+cmd('workers','worker','Workers','Select all workers')+cmd('barracks','barracks','Barracks','Train military units')+cmd('army','battle','Army','Select military units')
+ actions=cmd('base','keep','Manor','Train workers and scouts')+cmd('workers','worker','Workers','Select all workers')+cmd('barracks','barracks','Barracks','Train military units')+cmd('army','battle','Army','Select field troops · Ctrl + A includes wall defenders')
  }else if(ui.horse){
  title='Loose horse';icon='<span class="pic" style="position:relative">'+ico('horse')+'</span>'
  sub=inReach?'Rider nearby · Free':'Free within 5 m'
  actions=cmd('takehorse','horse',inReach?'Mount':'Send rider',inReach?'Mount the nearest warrior for free · +10% attack':'Send your closest warrior on foot to this horse, then select Mount')
- actions+=cmd('army','battle','Army','Select military units')
+ actions+=cmd('army','battle','Army','Select field troops · Ctrl + A includes wall defenders')
  }else if(u.kind==='node'){
  title=gameNames[u.species]||resourceNames[u.type];sub=({fish:s.w.winter?'Ice fishing':'River fishing',sheep:'Livestock',deer:'Wild game'})[u.species]||(u.type==='food'?'Wild food':'Shared · 0.5/s max')
  icon=pic(u.species?{artKey:u.species}:all('resources')[R.indexOf(u.type)])
@@ -1026,6 +1027,27 @@ export function battle(s,prefs,api){
   cancel();blur();openPeople({s,p,units:units(),select:sel,jump,refresh,notify,act});return
  }
  if(a==='orders'){if(drawerMode==='orders')cancel();else showOrders();return}
+ if(a==='allArmy'){
+  const group=armySelection(s,p),panel=drawerMode==='orders'
+  if(!group.length)return notify('No troops available')
+  sel(group)
+  if(panel)showOrders()
+  else notify('Whole army · '+group.length+' selected')
+  return
+ }
+ if(a==='trainGroup'){menu('kit','skills');return}
+ if(a==='fitGroup'||a==='lootGroup'){
+  const group=units().filter(canPack)
+  const result=fitBags(s,p,group,a==='lootGroup'?!group.every(v=>v.autoEquip):undefined)
+  if(result.total)sound('build')
+  if(drawerMode==='orders'){
+   const scroll=drawer.querySelector('main').scrollTop
+   drawer.innerHTML=squadPanel(s,units(),pic,result.note)
+   drawer.querySelector('main').scrollTop=scroll
+  }else notify(result.note)
+  refresh()
+  return
+ }
  if(a==='hold'||a==='healGroup'){command(a);return}
  if(prompts[a]){
   if(!readyFor(s,units(),a).length)return notify(missingRole[a])
@@ -1127,7 +1149,7 @@ export function battle(s,prefs,api){
   if(['smode','sgroup','sgood','sback','sstock','snext'].includes(a))return showStock(a==='sstock')
  }
  if(a==='drill'){notify(drill(s,p,ui.sel,k));sound('order');refresh();return}
- if(a==='displayhero'||a==='inspect'&&!k){api.showGallery(u?.royal?(u.female?'queen':'king'):modelKey(u)?'raven-'+modelKey(u):u?.species||byzantineKey(prefs,p,items[u?.def],u)||items[u?.def],u?.era,u?.riding);return}
+ if(a==='displayhero'||a==='inspect'&&!k){api.showGallery(u?.royal?royalPlateId(u):modelKey(u)?'raven-'+modelKey(u):u?.species||byzantineKey(prefs,p,items[u?.def],u)||items[u?.def],u?.era,u?.riding);return}
  if(a==='wildlife'){
    const species=['sheep','deer','fish']
    if(u?.species)wildCursor=(species.indexOf(u.species)+1)%3
@@ -1465,7 +1487,8 @@ export function battle(s,prefs,api){
  if(sovereign){jump(sovereign);sel([sovereign])}
  }
  if(a==='army'||a==='workers'){
- let group=a==='army'?owned(s,p,(v,i)=>v.kind==='u'&&!i.civ&&!v.royal&&!v.post):people()
+ const group=a==='army'?armySelection(s,p,false):people()
+ if(a==='army'&&!group.length&&armySelection(s,p).length)return notify(phone?'Only wall defenders remain · More → Entire army':'Only wall defenders remain · Ctrl + A to select')
  if(group.length)sel(group);else notify('No units available')
  }
  if(a==='stop'){order(s,units(),null);cancel()}
@@ -1501,7 +1524,7 @@ export function battle(s,prefs,api){
  function escape(){if(document.getElementById('peopleDialog')?.open)return document.getElementById('peopleDialog').close();if(document.getElementById('relicJournal')?.open)return;if(ui.cinema){cinema();return}if(phone&&(!$('.pPocket').hidden||!$('.missions').classList.contains('folded'))){foldPhone();return}if(navMap().classList.contains('largeMap')){navMap().classList.remove('largeMap');return}if(drawerMode||mode||ui.plan||roads||down)cancel();else pause()}
  function key(e){
  if(document.getElementById('peopleDialog')?.open||document.getElementById('relicJournal')?.open)return
- if(e.target.tagName==='INPUT'||e.altKey||e.metaKey)return
+ if(e.target.matches?.('input,textarea,select,[contenteditable=true]')||e.altKey||e.metaKey)return
  let q=e.key.toLowerCase()
  if(q==='f7'&&!ui.cinema&&(!drawerMode||drawerMode==='kit'&&drawer.classList.contains('armory'))){
   e.preventDefault()
@@ -1517,6 +1540,7 @@ export function battle(s,prefs,api){
  if(drawerMode==='court'&&!['l','k','c','h','b'].includes(q))return
  if(q==='home'&&!drawerMode&&!ui.cinema){e.preventDefault();fitSelection();return}
  if(q===' '){e.preventDefault();act('freeze');return}
+ if(e.ctrlKey&&q==='a'&&!ui.cinema&&(!drawerMode||drawerMode==='orders')){e.preventDefault();act('allArmy',e);return}
  if(e.ctrlKey&&!/^[1-9]$/.test(q))return
  keys.add(q)
  if(/^[1-9]$/.test(q)){e.preventDefault();act('squad-'+q,e);return}
