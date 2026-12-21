@@ -1,0 +1,47 @@
+name: Assemble Ramparts 2.11.2 downloads
+on:
+  push:
+    branches: [downloads-v2.11.2]
+    paths: ['.github/workflows/assemble-ramparts.yml']
+permissions:
+  contents: write
+jobs:
+  publish-assets:
+    if: github.repository == 'iv-collab/Osdf'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Fetch signed package parts
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Check out the exact game source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 14f6dde62b7e960500589c9223e24f25ac3ed94b
+          path: game-src
+          persist-credentials: false
+      - name: Reassemble the original packages and verify all four downloads
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 source.py game-src Empire-Skirmish-Ramparts-Source.zip
+          unzip -tq Empire-Skirmish-Ramparts-Source.zip
+          for name in Browser.zip Windows.zip Android.apk; do
+            file="Empire-Skirmish-Ramparts-$name"
+            cat "$file.head" game.part* "$file.tail" > "$file"
+            unzip -tq "$file"
+          done
+          sha256sum --check SHA256SUMS.txt
+          zip -0 -q Empire-Skirmish-Ramparts-Complete.zip Empire-Skirmish-Ramparts-{Browser.zip,Windows.zip,Android.apk,Source.zip} Field-guide.txt SHA256SUMS.txt
+          unzip -tq Empire-Skirmish-Ramparts-Complete.zip
+          sha256sum Empire-Skirmish-Ramparts-Complete.zip >> SHA256SUMS.txt
+      - name: Attach files only to the 2.11.2 draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view v2.11.2 --json isDraft --jq .isDraft)" = true
+          test "$(gh release view v2.11.2 --json targetCommitish --jq .targetCommitish)" = '14f6dde62b7e960500589c9223e24f25ac3ed94b'
+          gh release upload v2.11.2 Empire-Skirmish-Ramparts-{Browser.zip,Windows.zip,Android.apk,Source.zip} SHA256SUMS.txt Field-guide.txt
+          gh release upload v2.11.2 Empire-Skirmish-Ramparts-Complete.zip
