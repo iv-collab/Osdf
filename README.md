@@ -8,7 +8,7 @@ Get the ready-to-play files from [the latest release](https://github.com/iv-coll
 
 For maximum visual detail on a capable computer, choose **Settings → Rendering → 4K · HDR lighting** before the match. The high-resolution materials and in-game film are included in every edition. If performance drops, choose **High detail** or **Automatic**.
 
-![Castle town in 4K](docs/town-4k.jpg)
+[![Verdant citadel and river at 3840 × 2160](docs/verdant-citadel-4k.jpg)](docs/verdant-citadel-4k.jpg)
 
 [Field controls](docs/field-guide.txt) · [Villagers](docs/people.jpg) · [Group orders](docs/orders.jpg) · [Era progression](docs/progression.jpg) · [Volcanoes](docs/volcano.jpg)
 
@@ -20,7 +20,7 @@ For maximum visual detail on a capable computer, choose **Settings → Rendering
 - **Framing.** Settlement and selection views now account for the HUD, terrain height, tower roofs and the full sweep of windmill blades. Panning and manual zoom still take precedence.
 - **Economy.** Research queues reject duplicates. A passenger keeps paying taxes and eating aboard a ship. Recruitment, health upgrades and harvest timers now agree with their displayed costs and durations.
 
-[New woodland in 4K](docs/verdant-4k.jpg) · [Graphics and testing notes](docs/graphics-audit.md) · [Economy scenarios](docs/economy-audit.md)
+[Rain on Automatic](docs/verdant-rain.jpg) · [Woodland in 4K](docs/verdant-4k.jpg) · [Graphics and testing notes](docs/graphics-audit.md) · [Economy scenarios](docs/economy-audit.md)
 
 ## Touch orders in 2.11.4
 

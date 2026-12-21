@@ -10,7 +10,16 @@ For the most detail, choose **Settings → Rendering → 4K · HDR lighting** on
 | Automatic | Reduces work on phones and software renderers. |
 | Performance and Compatibility | Use procedural terrain. Compatibility uses the Canvas map. |
 
-[View the full 3840 × 2160 woodland render](verdant-4k.jpg)
+## Match captures
+
+Both screenshots use the released game offline with the same French citadel on valley seed 574. The weather and rendering mode differ.
+
+| Capture | Verification |
+| --- | --- |
+| [Citadel in sunlight at 3840 × 2160](verdant-citadel-4k.jpg) | Native mode loaded six 4096-square terrain images at a smaller viewport. After resizing, the WebGL buffer and screenshot both measured 3840 × 2160. The context stayed active with no GL error. |
+| [Spring rain at 1280 × 720](verdant-rain.jpg) | Automatic chose the lighter 960 × 540 scene on the software renderer. The controls and weather overlay followed the full viewport. |
+
+## [Woodland at 3840 × 2160](verdant-4k.jpg)
 
 The fixed-camera landscape test rendered 292,328 triangles with six 4096-square images loaded into WebGL and no GL errors. The test isolates terrain, vegetation and lighting. Starting an entire match directly in the highest 4K mode exceeded the 200-second test timeout on the four-core software renderer. Use Automatic on a machine without GPU acceleration.
 
