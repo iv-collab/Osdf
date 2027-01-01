@@ -1,0 +1,31 @@
+name: Publish Empire Mobile HD Android prerelease
+on:
+  push:
+    branches: [downloads-mobile-hd-2.16.0-1]
+    paths: ['.github/workflows/publish-mobile-hd.yml']
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.repository == 'iv-collab/Osdf'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch signed APK parts
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify APK integrity
+        run: |
+          set -euo pipefail
+          cat android.part{00,01,02,03} > Empire-Mobile-HD.apk
+          sha256sum --check Empire-Mobile-HD.apk.sha256
+          unzip -tq Empire-Mobile-HD.apk
+      - name: Publish verified APK on the existing source tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create mobile-hd-2.16.0-1 --verify-tag --prerelease --latest=false \
+            --title "Empire Mobile HD · Android 2.16.0-mobile.1" \
+            --notes-file release.md Empire-Mobile-HD.apk Empire-Mobile-HD.apk.sha256
