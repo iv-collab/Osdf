@@ -5,14 +5,15 @@ cd "$(dirname "$0")"
 sdk="${ANDROID_HOME:?Set ANDROID_HOME to the Android SDK directory}"
 bt="$sdk/build-tools/35.0.0"
 platform="$sdk/platforms/android-35/android.jar"
-src="../public/empire.html"
+(cd .. && node build.cjs --android)
+src="build/assets/empire.html"
 out="$PWD/build"
 [[ -s $src ]] || { echo 'Run npm run build in the game root first.' >&2; exit 1; }
 mkdir -p "$out"
 tmp=$(mktemp -d "$out/temp.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
 mkdir -p "$tmp"/{classes,assets,dex}
-cp -- "$src" "$tmp/assets/empire.html"
+cp -R build/assets/. "$tmp/assets/"
 "$bt/aapt2" compile --dir res -o "$tmp/res.zip"
 "$bt/aapt2" link -I "$platform" --manifest AndroidManifest.xml -A "$tmp/assets" -o "$tmp/package.apk" "$tmp/res.zip"
 java --module jdk.compiler/com.sun.tools.javac.Main -source 8 -target 8 -Xlint:-options -bootclasspath "$bt/core-lambda-stubs.jar:$platform" \

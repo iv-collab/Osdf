@@ -1,3 +1,4 @@
+import {frameGoal} from './mobile-render.js'
 import {westernPlan,westernArt} from './west.js'
 import {westArt} from './west-stills.js'
 import {goldArt} from './gold-stills.js'
@@ -2766,13 +2767,19 @@ export function battle(s,prefs,api){
  if(spin){focus.angle+=spin*dt*1.6;dirty=true}
  if((ui.plan&&!fullTouch()||roads)&&pointer&&!down&&(x||y||spin))hover(pointer.x,pointer.y)
  }
+ let nextFrame=0
  let lastChime=s.lastOmen?.at||0,lastPaint=0,clang=0,crash=0,crossing=1,riverView=null
  function loop(now){
  if(dead)return
  if(document.getElementById('peopleDialog')?.open||document.getElementById('relicJournal')?.open){
   prev=now;frame=requestAnimationFrame(loop);return
  }
- if(phone&&!locked&&!dirty&&now-prev<(prefs.quality==='low'?40:30)){frame=requestAnimationFrame(loop);return}
+ if(phone&&!locked){
+  // Carry the fractional interval across refreshes on 90 and 120 Hz panels.
+  const interval=1000/frameGoal(prefs)
+  if(!dirty&&now<nextFrame-1){frame=requestAnimationFrame(loop);return}
+  nextFrame=(Math.abs(now-nextFrame)<interval&&!dirty?nextFrame:now)+interval
+ }
  // A frame queued before a slow load or resume can predate the unlock.
  let dt=clamp((now-prev)/1000,0,.48);prev=now
  if(!locked){

@@ -301,3 +301,19 @@ test('A move, stop or explicit release cancels formation orders and pending bonu
  for(let j=0;j<30;j++)step(s)
  assert.ok(group.every(u=>!u.wallOrder&&!u.wallTier&&u.task==='idle'))
 })
+
+test('Open melee awards the rear bonus only for hits from behind',()=>{
+ const hit=angle=>{
+  const s=fixture(),u=troop(s),v=troop(s,guard,1,u.x,u.z-1.6)
+  v.angle=angle
+  const hp=v.hp
+  u.enemy=v.id
+  attack(s,s.players[0],u,.1)
+  s.time=u.releaseAt
+  attack(s,s.players[0],u,.1)
+  const effect=s.fx.find(a=>a.melee&&a.source===u.id)
+  assert.equal(effect.flank,angle===Math.PI)
+  return hp-v.hp
+ }
+ close(hit(Math.PI),1.15*hit(0))
+})

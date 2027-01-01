@@ -44,7 +44,7 @@ export function scannedTerrain(U,biome,fine=false){
  }
  function request(layer){
    const src=layer.files.map(file=>globalThis.hdScans?.[file])
-   if(!src.every(value=>typeof value==='string'&&value.startsWith('data:image/')))return recover(layer)
+   if(!src.every(value=>typeof value==='string'&&(value.startsWith('data:image/')||/^hdtextures\/[a-z0-9_]+_2k\.jpg$/.test(value))))return recover(layer)
    const entry={layer,images:[new Image(),new Image()],loaded:0}
    pending=entry
    entry.images.forEach((image,i)=>{

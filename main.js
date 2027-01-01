@@ -14,7 +14,7 @@ import {openGallery} from './gallery.js'
 import {openLibrary} from './library.js'
 import {battle} from './battle.js'
 const read=k=>{try{return localStorage.getItem('epoch-'+k)}catch{}},write=(k,v)=>{try{localStorage.setItem('epoch-'+k,v);return true}catch{return false}}
-let settings={music:'soft',musicLoop:true,architecture:'byzantine',navigation:'full',zoomSide:'right',tapMode:'direct',sound:true,quality:'auto',effects:true,speed:1,...JSON.parse(read('prefs')||'{}')}
+let settings={music:'soft',musicLoop:true,architecture:'byzantine',navigation:'full',zoomSide:'right',tapMode:'direct',sound:true,quality:'auto',frameRate:'auto',resolution:'adaptive',motion:'full',effects:true,speed:1,...JSON.parse(read('prefs')||'{}')}
 settings.masterVolume=percent(settings.masterVolume)
 settings.sfxVolume=percent(settings.sfxVolume)
 settings.music=musicPercent(settings.music)
@@ -156,7 +156,8 @@ function modal(name,label,title,html,wide=false,force=false){
 }
 function help(){
  optionsBack=overlay==='pause'?'pause':''
- modal('help','Goldfields 2.16.0','How to play','<div class="help">'+(phone?fieldGuide:[
+ modal('help','Goldfields · Mobile','How to play','<div class="help">'+(phone?fieldGuide:[
+ ['Rear strikes','Attack combat troops from behind with melee troops for 15% extra damage. The orange sweep marks a rear hit. Shield formations and troops stationed on walls are exempt.'],
  ['The full panel','Choose Full to see objectives, resources and worker counts. Select the era seal to compare monuments and see their requirements. Open Battle statistics for the running totals.'],
  ['Full navigation','Choose an era in the construction grid or press <kbd>Shift + 1</kbd> through <kbd>Shift + 8</kbd>. Right-click an existing building type to locate it. Choose a notification on the right to see the location or open its controls.'],
  ['Plan a street','Choose a building and move the preview over the map. Leave 1 m between plots. Press <kbd>R</kbd> to turn 45°, <kbd>G</kbd> for grid or free placement, or <kbd>F</kbd> to find a clear spot within 8 m. Click or press Enter to build. Hold Shift to keep placing. Escape discards the preview.'],
@@ -345,15 +346,24 @@ function showFilm(){
  optionsBack=''
  modal('film','Empire Skirmish','On the battlefield','<video playsinline controls muted autoplay class="fieldFilm" aria-label="Battle, destruction, city streets and Byzantine architecture"></video>',true)
  const film=veil.querySelector('video')
- film.src=$('#battleFilm').textContent
- cleanup=()=>{film.pause();film.removeAttribute('src');film.load()}
+ const src=$('#battleFilm').textContent
+ let url
+ const controller=new AbortController()
+ if(src==='chronicle.mp4'){
+  fetch(src,{signal:controller.signal}).then(r=>{if(!r.ok)throw Error();return r.blob()}).then(blob=>{
+   if(!controller.signal.aborted)film.src=url=URL.createObjectURL(blob)
+  }).catch(()=>{if(!controller.signal.aborted)notify('Film unavailable')})
+ }else film.src=src
+ cleanup=()=>{controller.abort();if(url)URL.revokeObjectURL(url);film.pause();film.removeAttribute('src');film.load()}
 }
 function preferences(){
  optionsBack=overlay==='pause'?'pause':''
  modal('settings','Preferences','Settings',
   field('navigation','Game navigation',{full:'Full',short:'Short',...(phone?{special:'Special'}:{})},settings.navigation)+
   (phone?field('zoomSide','Zoom controls',{right:'Right hand',left:'Left hand',off:'Pinch only'},settings.zoomSide)+field('tapMode','Ground orders',{direct:'Double-tap to move',safe:'Use Move first'},settings.tapMode):'')+
-  field('architecture','Architecture',{byzantine:'Byzantine courts',classic:'Classic'},settings.architecture)+field('quality','Rendering',{auto:phone?'Mobile · Balanced':'Automatic',low:'Performance',high:'High detail',ultra:'Native · up to 4K',cinematic:'4K · HDR lighting',canvas:'Compatibility'},settings.quality)+field('speed','Game speed',{'0.5':'0.5×','1':'1×','1.5':'1.5×','2':'2×','3':'3×'},settings.speed)+field('effects','Weather, particles and light',{true:'On',false:'Off'},settings.effects)+field('sound','Master sound',{true:'On',false:'Off'},settings.sound)+trackControls()+'<p class="note">'+(phone?'Full adds touch selection, zoom buttons and a building preview. Short builds with one tap. ':'Full adds Heroes and a 3D Gallery shortcut. ')+'1× runs 30% slower than before. Other speeds run 50% slower. Rendering changes apply next battle. For 4K HDR lighting and ray shadows, turn on effects. Requires a capable WebGL 2 device. The final image is tone-mapped to SDR.</p><div class="stack">'+button('full',ico('fullscreen')+'Toggle fullscreen')+button('close','Done','primary')+'</div>')
+  field('architecture','Architecture',{byzantine:'Byzantine courts',classic:'Classic'},settings.architecture)+field('quality','Rendering',{auto:phone?'Mobile · Adaptive':'Automatic',low:'Performance',high:'High detail',ultra:'Native · up to 4K',cinematic:'4K · HDR lighting',canvas:'Compatibility'},settings.quality)+
+  (phone?field('resolution','Mobile resolution',{adaptive:'Adaptive · 2.1 MP',sharp:'Sharp · 3.2 MP',battery:'Battery · 0.95 MP'},settings.resolution)+field('frameRate','Frame target',{auto:'Automatic',30:'30 FPS',60:'60 FPS'},settings.frameRate):'')+
+  field('motion','Combat motion',{full:'Full',reduced:'Reduced'},settings.motion)+field('speed','Game speed',{'0.5':'0.5×','1':'1×','1.5':'1.5×','2':'2×','3':'3×'},settings.speed)+field('effects','Weather, particles and light',{true:'On',false:'Off'},settings.effects)+field('sound','Master sound',{true:'On',false:'Off'},settings.sound)+trackControls()+'<p class="note">'+(phone?'Mobile resolution applies to Automatic and High detail. Adaptive adjusts the world while keeping the interface sharp. Automatic targets 60 FPS or 30 in Performance. ':'Full adds Heroes and a 3D Gallery shortcut. ')+'1× runs 30% slower than before. Other speeds run 50% slower. Rendering changes apply next battle. For 4K HDR lighting and ray shadows, turn on effects. Requires a capable WebGL 2 device. The final image is tone-mapped to SDR.</p><div class="stack">'+button('full',ico('fullscreen')+'Toggle fullscreen')+button('close','Done','primary')+'</div>')
  refreshTrack()
  if(phone&&settings.navigation==='short')for(const el of [$('#zoomSide'),$('#tapMode')])el.closest('.setting').hidden=true
 }

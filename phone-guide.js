@@ -1,5 +1,6 @@
 import {RADIUS} from './caldera.js'
 export const fieldGuide=[
+ ['Rear strikes','Attack combat troops from behind with melee troops for 15% extra damage. The orange sweep marks a rear hit. Shield formations and troops stationed on walls are exempt.'],
  ['Touch orders','Tap a unit to select it. Double-tap one spot on open ground to move. Triple-tap open ground to stop and deselect your units. You can then tap another unit or building.'],
  ['Full navigation','Open Build and tap an era to filter the list. Tap a lock to check requirements. Choose a notification on the right to see the location or open its controls.'],
  ['Plan a street','In Full or Special, choose a building and tap the map. Leave 1 m between plots. Drag the preview to move it. Grid switches to free placement. Rotate turns 45°. Fit searches within 8 m for a clear plot. Tap Build to pay and start construction. Short mode builds on a single tap.'],

@@ -1,3 +1,5 @@
+import {adaptiveScale,mobileRatio,frameGoal} from './mobile-render.js'
+import {clash} from './clash.js'
 import {workings} from './mine-scene.js'
 import {isMine,oreShare} from './goldfields.js'
 import {fjordStyle} from './fjord.js'
@@ -143,7 +145,7 @@ export function view(s,prefs,f){
   // Animate against the very same timestamps that release the projectile or
   // strike. Standard rigs put contact at the wrap. Hero rigs key it mid-clip.
   const since=t-u.struck, force=u.hitForce||.35
-  const hit=soldier&&since>=0&&since<.41?Math.sin(Math.PI*(since/.41)**.62)*force:0
+  const hit=prefs.motion!=='reduced'&&soldier&&since>=0&&since<.41?Math.sin(Math.PI*(since/.41)**.62)*force:0
   const incoming=(u.hitFrom??yaw)-a.yaw, side=Math.sin(incoming), front=Math.cos(incoming)
   // Fit the wheelbase and hooves to rolling ground. Shorten the stride
   // sample for foot troops and keep the torso mostly upright on slopes.
@@ -166,6 +168,18 @@ export function view(s,prefs,f){
   const phase=inCombat?attackPhase(u,t,special,i.artKey==='ranger'):t*1.15%1
   const exhausted=clamp(1-2*u.hp/u.max,0,1),hailing=u.inspiredAt<=t&&t-u.inspiredAt<2?Math.sin((t-u.inspiredAt)*Math.PI/2):0
   if(special&&!inCombat)pitch+=.052*exhausted-.055*hailing
+  if(soldier&&!mounted&&!u.post&&!u.wallPose&&prefs.motion!=='reduced'){
+   // Shift weight into the strike, then settle back onto the planted foot.
+   const beat=t-u.releaseAt
+   if(inCombat&&u.range<=4&&beat>-.22&&beat<.32){
+    const thrust=Math.sin(Math.PI*(beat+.22)/.54)**2
+    pitch+=.105*thrust
+    o.position.x+=.14*thrust*Math.sin(a.yaw)
+    o.position.z+=.14*thrust*Math.cos(a.yaw)
+   }
+   if(walking)o.position.y+=.032*a.walk*(1-Math.cos(4*Math.PI*a.stride))
+   else if(!inCombat&&u.action!=='climb')pitch+=.012*Math.sin(2.8*t+u.id)
+  }
   o.rotation.set(pitch,u.wallPose?yaw:a.yaw,soldier?a.bank+.18*hit*side:0,'YXZ')
   m.userData.tick?.(t,u.action,phase,a.stride,u,a)
   if(soldier)m.userData.react?.(t+u.id,exhausted,hit,side,hailing,!!(s.w.winter||u.sick>t),!inCombat&&!walking,u.ward>t)
@@ -181,11 +195,15 @@ export function view(s,prefs,f){
  const breaches=breachField(scene,low)
  let blend=1,ruins=[]
  const paintWeather=weatherLayer(s,{low:low||!renderer,phone,cinema4K,canvas:!renderer})
+ const dynamic=phone&&renderer&&!soft&&(balanced||prefs.quality==='high')
+ const sampleScale=adaptiveScale()
+ let factor=1,baseRatio=1
  function resize(){
  w=innerWidth;h=innerHeight;ratio=Math.min(devicePixelRatio||1,phone?(small?1.35:2):2.5,4096/w,phone?4096/h:2400/h)
- const mult=cinema4K?Math.min(3840/Math.max(w,h),2160/Math.min(w,h),renderer?.capabilities.maxTextureSize/Math.max(w,h)||4):balanced&&!soft?Math.min(ratio,1.65,1680/Math.max(w,h),Math.sqrt(1500000/(w*h))):prefs.quality==='ultra'?Math.min(devicePixelRatio||1,4096/w,phone?4096/h:2400/h):low?Math.min(1,1200/w,soft?.75:1):Math.min(ratio,2,4096/w,2400/h)
+ const mult=dynamic?mobileRatio(w,h,devicePixelRatio||1,prefs.resolution):cinema4K?Math.min(3840/Math.max(w,h),2160/Math.min(w,h),renderer?.capabilities.maxTextureSize/Math.max(w,h)||4):balanced&&!soft?Math.min(ratio,1.65,1680/Math.max(w,h),Math.sqrt(1500000/(w*h))):prefs.quality==='ultra'?Math.min(devicePixelRatio||1,4096/w,phone?4096/h:2400/h):low?Math.min(1,1200/w,soft?.75:1):Math.min(ratio,2,4096/w,2400/h)
  if(renderer&&cinema4K&&!phone)ratio=Math.max(mult,ratio)
- if(renderer){renderer.setPixelRatio(mult);renderer.setSize(w,h,false)}else{canvas.width=w*ratio;canvas.height=h*ratio;baseCanvas.setTransform(ratio,0,0,ratio,0,0)}
+ baseRatio=mult
+ if(renderer){renderer.setPixelRatio(mult*factor);renderer.setSize(w,h,false)}else{canvas.width=w*ratio;canvas.height=h*ratio;baseCanvas.setTransform(ratio,0,0,ratio,0,0)}
  over.width=w*ratio;over.height=h*ratio;ctx.setTransform(ratio,0,0,ratio,0,0)
  }
  resize()
@@ -308,12 +326,17 @@ export function view(s,prefs,f){
  if(fort(u))return (deckHeight(items[u.def])+(items[u.def]===B[51]?1.7:1))*progress(u)
  return Math.max(1.3,objects.get(u.id)?.height||(u.viking==='tower'?8.55:u.viking==='hall'?6.5:u.townKeep?(u.timber?10.93:12.83):u.r*1.35))*progress(u)
  }
+ let closeZoom=false
+ function closeDetail(u){
+  return phone&&!small&&u.kind==='u'&&(folkRole(u)||bespoke(items[u.def]))&&
+   closeZoom
+ }
  function makeModel(u){
  const p=s.players[u.team],i=u.keep&&p.nation!=='Ukraine'&&!byzantineKey(prefs,p,items[u.def],u)?B[47]:rideModel(items[u.def],u)
  const b=u.kind==='b'||u.kind==='ruin',wall=fort(u)
  const skin=u.norse||fjordStyle(u)
  const style=skin?'viking-'+skin:b&&['hall','tower','grove','konungr'].includes(u.viking)?'viking-'+u.viking:districtStyle(u,i)||byzantineKey(prefs,p,i,u)
- const detailed=ultra||inPhoto
+ const detailed=ultra||inPhoto||closeDetail(u)
  const m=folkRole(u)?folkModel(u,p,detailed?0:low?2:1):u.kind==='ruin'?ruinModel(u,i,low):u.village?villageModel(p.color,u.villageScale):u.stronghold?strongholdModel(u.style,p.color):wall?fortModel(i,u.era,p.nation,p.color,u.span||5.6,!!u.bastion,!!u.emplacement||hasSpringald(u)):b?building(i,u.era,p.nation,p.color,i===main?p.court?.crown?2:1:0,style,u.attachment,u.stones,u.crop,!!u.emplacement,!!u.sheltering):isNorthShip(u.viking)?vikingShip(u.livery||p.color,u.onboard,u.viking,u.gunners,u.spears):!u.viking&&bespoke(i)?modelFor(i,u.livery||p.color,detailed):character(royalModel(i,u),u.era,p.nation,u.livery||p.color,u.gear,u.gem,u.female,undefined,u.viking)
  if(b&&!wall&&!u.stronghold&&!u.village&&u.kind!=='ruin')m.scale.multiplyScalar(u.keep&&(!u.plotVersion||i===B[47])?6.55:u.viking||skin||u.town||u.plotVersion||s.cfg.layout===2?i.radius*buildingScale(i)*(u.townScale||1)*(u.plotVersion?lotSize(i).scale:1):u.r)
  if(u.kind==='u'){dress(m,u);if(u.wallPose)readyWall(m,u,u.livery||p.color,unitScale(i,u))}
@@ -362,7 +385,7 @@ export function view(s,prefs,f){
  continue
  }
  const p=pose(u),pos=project(p.x,p.z,p.lift)
- const sig=[u.kind,u.def,folkRole(u)?folkKey(u,s.players[u.team]):'',!ultra&&inPhoto&&(folkRole(u)||bespoke(items[u.def])),outfitKey(u),u.viking,u.norse,u.clanHome,u.clanSite,u.attachment,u.stones,u.crop,u.onboard,u.gunners,u.spears,u.riding,u.era,u.gear,u.gem,u.female,u.royalStyle,u.livery,u.wallPose,u.wallStyle,u.wallPose&&u.supplyKit,u.span,u.bastion,u.emplacement,!!u.sheltering,u.emplacement&&u.ammo,u.townKeep,u.timber,u.townScale,u.plot,u.vineyard,u.def===main.id&&s.players[u.team].court?.crown,prefs.architecture,s.players[u.team].nation].join('-')
+ const sig=[!!(!ultra&&!inPhoto&&closeDetail(u)),u.kind,u.def,folkRole(u)?folkKey(u,s.players[u.team]):'',!ultra&&inPhoto&&(folkRole(u)||bespoke(items[u.def])),outfitKey(u),u.viking,u.norse,u.clanHome,u.clanSite,u.attachment,u.stones,u.crop,u.onboard,u.gunners,u.spears,u.riding,u.era,u.gear,u.gem,u.female,u.royalStyle,u.livery,u.wallPose,u.wallStyle,u.wallPose&&u.supplyKit,u.span,u.bastion,u.emplacement,!!u.sheltering,u.emplacement&&u.ammo,u.townKeep,u.timber,u.townScale,u.plot,u.vineyard,u.def===main.id&&s.players[u.team].court?.crown,prefs.architecture,s.players[u.team].nation].join('-')
  if(inPhoto?!inspect.visible(p.x,ground(p.x,p.z)+p.lift,p.z,u.kind==='b'||u.kind==='ruin'?Math.max(7,u.r*1.6):4):(pos.x< -scale*7||pos.x>w+scale*7||pos.y< -scale*7||pos.y>h+scale*13)){if(obj)obj.o.visible=false;continue}
  if(obj&&obj.sig!==sig){sunKey='';disposeModel(obj);objects.delete(u.id);obj=null}
  if(!obj){obj=makeModel(u);obj.sig=sig;objects.set(u.id,obj)}
@@ -892,7 +915,9 @@ export function view(s,prefs,f){
     ellipse(q,r-.05,'#141920',false,.57);ellipse(q,r,v.species==='fish'?'#adfaff':'#f9edab')
    }
  }
+ let budget=prefs.effects&&prefs.motion!=='reduced'&&!inPhoto?(small?6:phone?16:36):0
  for(let a of s.fx){
+ if(budget&&!a.water&&(a.melee||a.ranged)&&clash(ctx,a,contact(s,a,t),t,project,scale,small||factor<.8))budget--
  if(field&&prefs.effects&&!a.water)continue
  const hit=a.water?null:contact(s,a,t)
  let k=hit?flightFraction(a,hit,t):clamp((t-a.t)/a.duration,0,1),q=project(hit?.sx??a.x,hit?.sz??a.z,hit?.origin??a.y*horseScale),v=project(hit?.x??a.tx,hit?.z??a.tz,hit?.ty??a.ty??1)
@@ -1072,9 +1097,13 @@ export function view(s,prefs,f){
  if(ui.rect){let {x,y,x2,y2}=ui.rect;ctx.fillStyle='#fff3cd2a';ctx.strokeStyle='#ffeab4';ctx.lineWidth=1;ctx.fillRect(x,y,x2-x,y2-y);ctx.strokeRect(x,y,x2-x,y2-y)}
  }
  function draw(ui){
+ if(dynamic&&prefs.resolution==='adaptive'){
+  const next=sampleScale(performance.now(),1000/frameGoal(prefs))
+  if(next!==factor){factor=next;renderer.setPixelRatio(baseRatio*factor)}
+ }
  if(w!==innerWidth||h!==innerHeight)resize()
  inPhoto=!!renderer&&!!ui.panorama
- prep();blend=ui.blend??1
+ prep();closeZoom=scale>=(closeZoom?16:20);blend=ui.blend??1
  const t=s.time+(ui.blend||0)*.1
  ruins=s.things.filter(v=>{
  if(v.kind!=='ruin'||!fort(v))return false

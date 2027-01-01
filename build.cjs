@@ -6,9 +6,29 @@ for(let [n,f] of ['cinzel:600','cinzel:800','alegreya-sans:400','alegreya-sans:7
 let license=['three','@fontsource/alegreya-sans','@fontsource/cinzel'].map(n=>n+'\n'+get('node_modules/'+n+'/LICENSE')).join('\n').replaceAll('--','—')
 license+='\n'+get('hdtextures/credits.txt')
 let html=get('shell.html').replace('/*STYLE*/',()=>css).replace('/*CODE*/',()=>script.replace(/<\/script/gi,'<\\/script')).replace('</body>',()=>'<!--\n'+license+'\n--></body>')
-const media=[['battleFilm','chronicle.mp4','video/mp4'],['themeTrack','theme.mp3','audio/mpeg']].filter(([,f])=>fs.existsSync(f)).map(([id,f,type])=>'<script type="application/octet-stream" id="'+id+'">'+uri(f,type)+'</script>').join('')
-html=html.replace('<script>',()=>media+require('./scans.cjs')()+'<script>')
+const mobile=process.argv.includes('--android')
+const media=[['battleFilm','chronicle.mp4','video/mp4'],['themeTrack','theme.mp3','audio/mpeg']].filter(([,f])=>fs.existsSync(f)).map(([id,f,type])=>'<script type="application/octet-stream" id="'+id+'">'+(mobile&&id==='battleFilm'?f:uri(f,type))+'</script>').join('')
+let scans
+if(mobile){
+ // Move large inline pictures out of the startup document. Keep the same
+ // origin so images can still be sampled by canvas and WebGL.
+ fs.mkdirSync('android/build/assets/art',{recursive:true})
+ let index=0
+ html=html.replace(/data:image\/(png|webp|jpeg);base64,([A-Za-z0-9+/]+={0,2})/g,(_,type,bytes)=>{
+  if(bytes.length<4000)return _
+  const path='art/'+(index++)+'.'+type
+  fs.writeFileSync('android/build/assets/'+path,Buffer.from(bytes,'base64'))
+  return path
+ })
+ const files=fs.readdirSync('hdtextures').filter(n=>/_2k\.jpg$/.test(n))
+ const urls=Object.fromEntries(files.map(n=>[n,'hdtextures/'+n]))
+ scans='<script>globalThis.hdScans='+JSON.stringify(urls)+'</script>'
+ fs.mkdirSync('android/build/assets/hdtextures',{recursive:true})
+ for(const file of [...Object.values(urls),'chronicle.mp4'])fs.copyFileSync(file,'android/build/assets/'+file)
+}else scans=require('./scans.cjs')()
+html=html.replace('<script>',()=>media+scans+'<script>')
 fs.mkdirSync('public',{recursive:true})
-fs.writeFileSync('public/empire.html',html)
+const output=mobile?'android/build/assets/empire.html':'public/empire.html'
+fs.writeFileSync(output,html)
 
-console.log('Built public/empire.html')
+console.log('Built '+output)

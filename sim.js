@@ -1,3 +1,4 @@
+import {rearStrike} from './flank.js'
 import {unitReach} from './ranged.js'
 import {recordYield} from './goldfields.js'
 import {plotFor,existingPlot,snapPoint,rowLots} from './plots.js'
@@ -1359,8 +1360,10 @@ function attack(s,p,u,dt){
  if(v.danevirke&&(!ranged&&!i.siege||u.gem==='Fire'))damage=Math.max(1,damage-5)
  const splash=i.x==='5'||i.siege&&ranged,ice=u.gem==='Ice'
  if(!ranged){
+  const flank=u.kind==='u'&&v.kind==='u'&&!i.civ&&!i.siege&&!i.ship&&!j.civ&&!j.siege&&!j.ship&&v.atk>0&&rearStrike(u,v)
+  if(flank)damage*=1.15
   impact(s,u,v,damage,{splash,ice,gem:u.gem,relic:attackOmen(u,s.time),...rune})
-  s.fx.push({source:u.id,end:v.id,t:s.time,duration:.45,melee:true,ranged:false,...rune,x:u.x,z:u.z,
+  s.fx.push({source:u.id,end:v.id,t:s.time,duration:.45,melee:true,flank,ranged:false,...rune,x:u.x,z:u.z,
    tx:v.x,tz:v.z,y:(u.riding?2.1:1.4)+(u.lift||0),ty:aim,team:u.team,hitPower:damage})
   return
  }

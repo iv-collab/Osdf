@@ -232,6 +232,20 @@ public final class GameActivity extends Activity {
         }
 
         @Override public WebResourceResponse shouldInterceptRequest(WebView w, WebResourceRequest request) {
+            String url = request.getUrl().toString();
+            String base = PAGE.substring(0, PAGE.length() - FILE.length());
+            if (!request.isForMainFrame() && "GET".equals(request.getMethod()) && url.startsWith(base)) {
+                String asset = url.substring(base.length());
+                boolean video = asset.equals("chronicle.mp4");
+                boolean art = asset.matches("art/[0-9]+[.](webp|png|jpeg)");
+                if (video || art || asset.matches("hdtextures/[a-z0-9_]+_2k[.]jpg")) {
+                    try {
+                        return new WebResourceResponse(video ? "video/mp4" :
+                                art ? "image/" + asset.substring(asset.lastIndexOf('.') + 1) : "image/jpeg", null,
+                                getAssets().open(asset));
+                    } catch (IOException ignored) { }
+                }
+            }
             if (isGame(request)) {
                 try {
                     return new WebResourceResponse("text/html", "UTF-8", 200, "OK",
